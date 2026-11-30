@@ -11,7 +11,6 @@ classdef GUILDA < handle
 % >> GUILDA.setting()    : Launch settings window (GUI launches); GUILDA.setting(Category, Name=Value) changes settings
 % >> GUILDA.tutorial()   : open Tutorial
 % >> GUILDA.doc()        : open documentation on browser
-% >> GUILDA.publish_doc(): publish reference and developer docs to gh-pages (local commit)
 % >> GUILDA.newclass()   : Create a new class (GUI launches)
 % >> GUILDA.dictionary() : Search classes implemented in this software
 % >> GUILDA.keymap()    : Model keys of a category and the names of their classes
@@ -112,7 +111,6 @@ classdef GUILDA < handle
         addpath()
         rmpath() 
         doc(option)
-        publish_doc()
         dic        = keymap(category)
         update_keymap(opt)
         tab        = disp_equations(Key)
