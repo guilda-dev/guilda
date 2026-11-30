@@ -34,7 +34,7 @@ repository is kept as well, so that every license that may apply travels with th
   fonts are not sold by themselves. The Reserved Font Names restrict only modified
   versions; these fonts are unmodified.
 - Both apply to this repository, to GitHub, and to the published site on GitHub Pages
-  (`GUILDA.publish_doc` copies the whole `_GUILDAdoc` folder, these notices included).
+  (`scripts/publish_doc.m` of guilda-doc copies the whole `_GUILDAdoc` folder, these notices included).
 
 ### Updating
 
