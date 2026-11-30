@@ -40,14 +40,15 @@ classdef classical < component.generator.abstract
 % I_d = \frac{V_\mathrm{field} - V_q}{X_d}, \quad I_q = \frac{V_d}{X_q}, \quad P = V_d I_d + V_q I_q
 % ```
 %
+% The classical model in the cited textbook (a constant voltage behind the transient
+% reactance $X_d'$) is the case $X_d = X_q = X_d'$; with the synchronous reactances, the
+% equations are the steady-state circuit.
+%
 % <@Citations>
 % - P. W. Sauer, M. A. Pai, and J. H. Chow, *Power System Dynamics and Stability: With
 %   Synchrophasor Measurement and Power System Toolbox*, 2nd ed. Hoboken, NJ, USA:
-%   Wiley-IEEE Press, 2017, Sect. 5.6, doi:
+%   Wiley-IEEE Press, 2017, Sects. 3.6, 5.6, pp. 40–41, 84–86, doi:
 %   [10.1002/9781119355755](https://doi.org/10.1002/9781119355755).
-% - P. M. Anderson and A. A. Fouad, *Power System Control and Stability*, 2nd ed.
-%   Piscataway, NJ, USA: IEEE Press / Wiley-Interscience, 2003, doi:
-%   [10.1109/9780470545577](https://doi.org/10.1109/9780470545577).
 % - 加藤政一, 『詳解 電力系統工学』, 東京電機大学出版局, 2017, ISBN 978-4-501-11770-2.
 %
 % <@Examples>
