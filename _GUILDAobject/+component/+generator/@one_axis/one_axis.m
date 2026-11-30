@@ -55,11 +55,8 @@ classdef one_axis < component.generator.abstract
 %   [publisher page](https://www.coronasha.co.jp/np/isbn/9784339033847/).
 % - P. W. Sauer, M. A. Pai, and J. H. Chow, *Power System Dynamics and Stability: With
 %   Synchrophasor Measurement and Power System Toolbox*, 2nd ed. Hoboken, NJ, USA:
-%   Wiley-IEEE Press, 2017, Sect. 5.5, doi:
+%   Wiley-IEEE Press, 2017, Sects. 5.5, 7.9, pp. 83–84, 171–172, doi:
 %   [10.1002/9781119355755](https://doi.org/10.1002/9781119355755).
-% - P. M. Anderson and A. A. Fouad, *Power System Control and Stability*, 2nd ed.
-%   Piscataway, NJ, USA: IEEE Press / Wiley-Interscience, 2003, doi:
-%   [10.1109/9780470545577](https://doi.org/10.1109/9780470545577).
 % - N. Tsolas, A. Arapostathis, and P. Varaiya, "A structure preserving energy function
 %   for power system transient stability analysis," *IEEE Trans. Circuits Syst.*, vol.
 %   CAS-32, no. 10, pp. 1041–1049, 1985, doi:

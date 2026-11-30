@@ -59,9 +59,10 @@ classdef (Sealed = true) AVR_DC1 < controller.avr.abstract
 %   [10.1109/IEEESTD.2016.7553421](https://doi.org/10.1109/IEEESTD.2016.7553421).
 % - P. Kundur, *Power System Stability and Control*. New York, NY, USA: McGraw-Hill, 1994,
 %   Sect. 8.6, ISBN 0-07-035958-X.
-% - P. M. Anderson and A. A. Fouad, *Power System Control and Stability*, 2nd ed.
-%   Piscataway, NJ, USA: IEEE Press / Wiley-Interscience, 2003, doi:
-%   [10.1109/9780470545577](https://doi.org/10.1109/9780470545577).
+% - P. W. Sauer, M. A. Pai, and J. H. Chow, *Power System Dynamics and Stability: With
+%   Synchrophasor Measurement and Power System Toolbox*, 2nd ed. Hoboken, NJ, USA:
+%   Wiley-IEEE Press, 2017, Sects. 4.2–4.3, pp. 53–62, Table 7.3, doi:
+%   [10.1002/9781119355755](https://doi.org/10.1002/9781119355755).
 % - F. Milano, *Power System Modelling and Scripting* (Power Systems). Berlin Heidelberg,
 %   Germany: Springer, 2010, Sect. 16.2.1, pp. 363–364, doi:
 %   [10.1007/978-3-642-13669-6](https://doi.org/10.1007/978-3-642-13669-6).
