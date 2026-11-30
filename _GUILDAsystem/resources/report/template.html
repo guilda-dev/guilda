@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<!-- Page of PowerNetwork.export_report: the title, the table of contents and the body are filled by MATLAB.
+     KaTeX is the copy in ./katex (from _GUILDAdoc/vendor/katex), so the page works offline. -->
+<link rel="stylesheet" href="katex/katex.min.css">
+<script src="katex/katex.min.js"></script>
+<style>
+  :root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --head:#f6f8fa; --accent:#1171be;
+          --fail:#fbe3e4; --failfg:#b3261e; --pass:#1a7f37; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color:var(--fg); }
+  nav { position:fixed; top:0; left:0; bottom:0; width:240px; overflow-y:auto; padding:20px 16px;
+        border-right:1px solid var(--line); background:#fbfcfd; }
+  nav h2 { font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:0 0 8px; }
+  nav ol { margin:0; padding-left:20px; }
+  nav li { margin:4px 0; }
+  nav a { color:var(--fg); text-decoration:none; }
+  nav a:hover { color:var(--accent); text-decoration:underline; }
+  main { margin-left:240px; padding:24px 40px 80px; max-width:1400px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:20px; margin:40px 0 12px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  h3 { font-size:16px; margin:28px 0 8px; }
+  h4 { font-size:14px; margin:16px 0 6px; color:var(--muted); }
+  p.note { color:var(--muted); margin:4px 0 12px; }
+  code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--head); padding:1px 4px; border-radius:4px; }
+  .scroll { overflow-x:auto; max-height:640px; overflow-y:auto; border:1px solid var(--line); border-radius:6px; margin:8px 0 16px; }
+  table { border-collapse:collapse; font-size:13px; width:max-content; min-width:100%; }
+  th, td { padding:4px 10px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+  td { white-space:normal; max-width:32em; vertical-align:top; }
+  td.num { text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap; }
+  th { background:var(--head); position:sticky; top:0; cursor:pointer; user-select:none; z-index:1; }
+  th::after { content:" \2195"; color:#aab3bd; font-size:11px; }
+  th.asc::after { content:" \2191"; color:var(--accent); }
+  th.desc::after { content:" \2193"; color:var(--accent); }
+  tr.fail td { background:var(--fail); color:var(--failfg); font-weight:600; }
+  .cards { display:flex; flex-wrap:wrap; gap:12px; margin:12px 0; }
+  .card { border:1px solid var(--line); border-radius:8px; padding:10px 16px; min-width:120px; }
+  .card .v { font-size:22px; font-weight:600; }
+  .card .k { color:var(--muted); font-size:12px; }
+  .card.bad .v { color:var(--failfg); }
+  .card.good .v { color:var(--pass); }
+  figure { margin:8px 0 16px; }
+  figure img { max-width:100%; border:1px solid var(--line); border-radius:6px; }
+  .math { overflow-x:auto; padding:6px 0; }
+  details { border:1px solid var(--line); border-radius:6px; margin:6px 0; padding:0 12px; }
+  details[open] { padding-bottom:8px; }
+  summary { cursor:pointer; padding:6px 0; font-weight:600; }
+  summary .cls { font-weight:normal; color:var(--muted); margin-left:8px; }
+  .tools { margin:8px 0; }
+  .tools button { font:inherit; font-size:12px; padding:2px 10px; margin-right:6px; cursor:pointer; }
+</style>
+</head>
+<body>
+<nav>
+<h2>Contents</h2>
+{{TOC}}
+</nav>
+<main>
+{{BODY}}
+</main>
+<script>
+// Math: every element with data-tex is typeset by KaTeX (display mode for div.math)
+document.querySelectorAll('[data-tex]').forEach(function (el) {
+  if (window.katex) {
+    katex.render(el.getAttribute('data-tex'), el,
+                 { displayMode: el.tagName === 'DIV', throwOnError: false, output: 'htmlAndMathml' });
+  } else {
+    el.textContent = el.getAttribute('data-tex');
+  }
+});
+// Sorting: a click on a column header sorts the rows by that column (numbers as numbers)
+function cellValue(row, i) {
+  var c = row.cells[i];
+  return c ? (c.getAttribute('data-v') !== null ? c.getAttribute('data-v') : c.textContent.trim()) : '';
+}
+document.querySelectorAll('table.sortable').forEach(function (tab) {
+  var ths = tab.tHead ? tab.tHead.rows[0].cells : [];
+  Array.prototype.forEach.call(ths, function (th, i) {
+    th.addEventListener('click', function () {
+      var asc = !th.classList.contains('asc');
+      Array.prototype.forEach.call(ths, function (h) { h.classList.remove('asc', 'desc'); });
+      th.classList.add(asc ? 'asc' : 'desc');
+      var body = tab.tBodies[0];
+      var rows = Array.prototype.slice.call(body.rows);
+      rows.sort(function (a, b) {
+        var x = cellValue(a, i), y = cellValue(b, i);
+        var nx = parseFloat(x), ny = parseFloat(y);
+        var r = (!isNaN(nx) && !isNaN(ny) && isFinite(x) && isFinite(y)) ? nx - ny
+              : x.localeCompare(y, undefined, { numeric: true });
+        return asc ? r : -r;
+      });
+      rows.forEach(function (r) { body.appendChild(r); });
+    });
+  });
+});
+// Expand or collapse every element of a section
+document.querySelectorAll('[data-toggle]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var open = b.getAttribute('data-toggle') === 'open';
+    document.querySelectorAll('#' + b.getAttribute('data-target') + ' details')
+      .forEach(function (d) { d.open = open; });
+  });
+});
+</script>
+</body>
+</html>
