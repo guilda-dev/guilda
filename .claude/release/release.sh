@@ -8,9 +8,11 @@
 #
 # Switches to main, merges versionX.Y with --no-ff, removes the excluded
 # paths (INTEGRATION_EXCLUDE in common.sh; integrate.sh already keeps them
-# out of versionX.Y) from the merge result, commits "chore: release vX.Y",
-# tags vX.Y, and checks that main has none of those paths. Nothing is
-# pushed: the push command is printed at the end.
+# out of versionX.Y) from the merge result, drops the submodules in
+# INTEGRATION_EXCLUDE_SUBMODULES (gitlink and .gitmodules entry; version4.0
+# was published before integrate.sh dropped them), commits "chore: release
+# vX.Y", tags vX.Y, and checks that main has none of those paths or entries.
+# Nothing is pushed: the push command is printed at the end.
 # Rules: _GUILDAdoc/developer/git-workflow.html#release
 set -u
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -45,6 +47,26 @@ has_ref "MERGE_HEAD" || abort "the merge did not start (nothing new in $branch, 
 # -f: the merged paths are staged; ignored local files (.claude/worktrees/) are untouched.
 git rm -r -q -f --ignore-unmatch -- "${INTEGRATION_EXCLUDE[@]}" >/dev/null ||
   abort "cannot remove the excluded paths from the merge result"
+# Index only, so a populated submodule folder stays on disk (untracked on
+# main); update-index, not git rm, which would also edit .gitmodules.
+git update-index --force-remove -- "${INTEGRATION_EXCLUDE_SUBMODULES[@]}" ||
+  abort "cannot remove the excluded submodules from the merge result"
+# Cut their entries from .gitmodules; drop the file when no entry is left.
+# A conflicted .gitmodules is left to the conflict check below.
+if [ -f .gitmodules ] && [ -z "$(git ls-files -u -- .gitmodules)" ]; then
+  entries=$(git config -f .gitmodules --get-regexp '^submodule\..*\.path$')
+  while read -r key value; do
+    for p in "${INTEGRATION_EXCLUDE_SUBMODULES[@]}"; do
+      [ "$value" != "$p" ] || git config -f .gitmodules --remove-section "${key%.path}" ||
+        abort "cannot remove ${key%.path} from .gitmodules"
+    done
+  done <<<"$entries"
+  if [ -z "$(git config -f .gitmodules --list)" ]; then
+    git rm -q -f .gitmodules || abort "cannot remove the empty .gitmodules from the merge result"
+  else
+    git add .gitmodules || abort "cannot stage the edited .gitmodules"
+  fi
+fi
 
 conflicts=$(git diff --name-only --diff-filter=U)
 [ -z "$conflicts" ] || abort "merge conflicts in:
@@ -54,12 +76,18 @@ Resolve them on $DEV_BRANCH, integrate again (integrate.sh), and run this script
 git commit -q -m "chore: release $tag" || die "commit failed; the merge is still in progress (git merge --abort to undo)"
 git tag -a "$tag" -m "GUILDA $tag" || die "tagging failed"
 
-left=$(git ls-tree -r --name-only main -- "${INTEGRATION_EXCLUDE[@]}")
+left=$(git ls-tree -r --name-only main -- "${INTEGRATION_EXCLUDE[@]}" "${INTEGRATION_EXCLUDE_SUBMODULES[@]}")
 [ -z "$left" ] || die "main still contains excluded files:
+$left"
+left=$(git config --blob "main:.gitmodules" --get-regexp '^submodule\..*\.path$' 2>/dev/null |
+  while read -r key value; do
+    for p in "${INTEGRATION_EXCLUDE_SUBMODULES[@]}"; do [ "$value" != "$p" ] || echo "$key = $value"; done
+  done)
+[ -z "$left" ] || die "main still lists excluded submodules in .gitmodules:
 $left"
 
 git switch -q "$orig" || die "released, but cannot switch back to $orig"
-echo "Released $tag on main ($(git rev-parse --short main)); excluded paths absent: ${INTEGRATION_EXCLUDE[*]}"
+echo "Released $tag on main ($(git rev-parse --short main)); excluded paths absent: ${INTEGRATION_EXCLUDE[*]} ${INTEGRATION_EXCLUDE_SUBMODULES[*]}"
 echo "Review, then push with:"
 echo "  git push origin main $tag"
 echo "Then create the next snapshot branch from main:"

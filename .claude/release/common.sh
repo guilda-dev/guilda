@@ -11,6 +11,12 @@ DEV_BRANCH=refactor/design-alignment
 # notes, editor settings, and the older singular Copilot file name.
 INTEGRATION_EXCLUDE=("${ASSISTANT_PATHS[@]}" notes .vscode .github/copilot-instruction.md)
 
+# Submodule paths left out of every versionX.Y snapshot and of main: the
+# gitlink is dropped and its [submodule] entry is cut from .gitmodules
+# (.gitmodules itself is dropped when no entry is left). Only the development
+# and work branches carry these submodules.
+INTEGRATION_EXCLUDE_SUBMODULES=(_GUILDAverification)
+
 die() {
   echo "error: $*" >&2
   exit 1
