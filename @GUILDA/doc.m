@@ -12,10 +12,8 @@ function doc(option)
 % _GUILDAobject and user classes on the path, and the class images
 % @Class/image.svg.
 % The page holds the class reference (user classes included), the For
-% Developer guides and the update log; GUILDA.publish_doc publishes them,
-% without user classes, at https://guilda-dev.github.io/guilda/. Home, About,
-% Getting Started, Tutorial and the lecture notes are on the separate site
-% https://guilda-dev.github.io/guilda-doc/ (the submodule _GUILDAdocPages).
+% Developer guides and the update log. The public documentation site is
+% https://guilda-dev.github.io/guilda-doc/.
     arguments (Input)
         option.update (1,1) string {mustBeMember(option.update, ["auto","always","never","true","false"])} = "auto"  % "auto" rebuilds changed classes; true/"always" rebuilds everything; false/"never" skips the check.
         option.open   (1,1) logical = true   % Open the page in the browser.

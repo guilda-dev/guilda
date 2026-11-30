@@ -25,9 +25,23 @@ only covers how Claude sessions split the work.
   `bash .claude/release/integrate.sh X.Y` (see `git-workflow.html#integration`);
   never merge into or commit on `versionX.Y` directly.
 - Nothing is pushed without the user's approval.
-- Exception: the submodules `_GUILDAslides` and `_GUILDAverification` use `main`
-  only. Commit directly on `main` (no work branches, no `--no-ff` merges), and
-  Claude may push them, but never force-push or delete their `main`.
+- Exception: the repositories guilda-slides and guilda-verification (the
+  submodule `_GUILDAverification`) use `main` only. Commit directly on `main`
+  (no work branches, no `--no-ff` merges), and Claude may push them, but never
+  force-push or delete their `main`.
+
+## Repository layout
+- guilda-doc (the documentation site) and guilda-slides use GUILDA, so each
+  holds GUILDA as the submodule `guilda/` and finds it with `setup_guilda.m`
+  (`GUILDA_ROOT` first, then the submodule). This repository holds neither:
+  edit them in their own checkouts.
+- `scripts/publish_doc.m` of guilda-doc is the developer script that rebuilds
+  the class reference and copies `_GUILDAdoc` (reference, For Developer, update
+  log) into the site. The sources of those pages stay in `_GUILDAdoc` here.
+  The `gh-pages` branch of this repository holds only redirect pages to the
+  guilda-doc site.
+- `_GUILDAverification` is carried only by the development and work branches;
+  `integrate.sh` and `release.sh` drop it from snapshots and `main`.
 
 ## Assistant files
 - No assistant files at the repository root. Assistant config lives in
