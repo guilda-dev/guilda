@@ -14,7 +14,9 @@ INTEGRATION_EXCLUDE=("${ASSISTANT_PATHS[@]}" notes .vscode .github/copilot-instr
 # Submodule paths left out of every versionX.Y snapshot and of main: the
 # gitlink is dropped and its [submodule] entry is cut from .gitmodules
 # (.gitmodules itself is dropped when no entry is left). Only the development
-# and work branches carry these submodules.
+# and work branches carry these submodules. The documentation site (guilda-doc)
+# and the slides (guilda-slides) are not submodules here: they hold GUILDA as
+# their submodule guilda/ instead.
 INTEGRATION_EXCLUDE_SUBMODULES=(_GUILDAverification)
 
 die() {

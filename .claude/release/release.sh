@@ -9,8 +9,8 @@
 # Switches to main, merges versionX.Y with --no-ff, removes the excluded
 # paths (INTEGRATION_EXCLUDE in common.sh; integrate.sh already keeps them
 # out of versionX.Y) from the merge result, drops the submodules in
-# INTEGRATION_EXCLUDE_SUBMODULES (gitlink and .gitmodules entry; version4.0
-# was published before integrate.sh dropped them), commits "chore: release
+# INTEGRATION_EXCLUDE_SUBMODULES (gitlink and .gitmodules entry; an older
+# versionX.Y may still carry them), commits "chore: release
 # vX.Y", tags vX.Y, and checks that main has none of those paths or entries.
 # Nothing is pushed: the push command is printed at the end.
 # Rules: _GUILDAdoc/developer/git-workflow.html#release
