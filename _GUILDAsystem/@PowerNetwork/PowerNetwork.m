@@ -42,6 +42,7 @@ classdef PowerNetwork < PowerSystemModel
 %   (`plot_spring_model`), the signal connections of the controllers
 %   (`disp_connection`, `plot_connection`) and CSV / MATPOWER import and export
 % - the check of the model functions of every component and local controller (`validate`)
+%   and an HTML report of the whole model (`export_report`)
 %
 % Each analysis runs a solver object stored in a `solver_*` property; a subclass of the
 % network may replace it with a subclass of the solver. `solver_PF` keeps no settings
@@ -195,6 +196,7 @@ classdef PowerNetwork < PowerSystemModel
         varargout = disp_powerflow(obj)
         varargout = disp_connection(obj, opt)
         flag = validate(obj, l_message, opt)
+        s_file = export_report(obj, Folder, opt)
         G = plot_diagram(obj, opt)
         G = plot_single_line_diagram(obj, opt)
         G = plot_spring_model(obj, opt)
