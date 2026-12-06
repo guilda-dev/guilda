@@ -3,7 +3,8 @@ function update_keymap(opt)
 %
 % Clears the cache of GUILDA.keymap, builds it again from the Constant `key` of the
 % Component, Branch, LocalController and GlobalController classes that
-% GUILDA.dictionary finds, and prints the keys. The methods that take a model key
+% GUILDA.dictionary finds (in the GUILDA folder and in the folders of the setting
+% Startup.ModelFolder), and prints the keys. The methods that take a model key
 % (Bus.add_component, Bus.replace_component, PowerNetwork.add_branch,
 % Component.add_local_controller, PowerNetwork.add_global_controller) validate and
 % dispatch the key through GUILDA.keymap, so a new or removed model class is used
@@ -12,7 +13,10 @@ function update_keymap(opt)
 % GUILDA calls it at startup (setting UpdateKeyMap of the Startup section: "disp" prints
 % the keys, "silent" does not, "none" skips it). Call it yourself after adding or
 % removing a model class or changing its key, to use the new keys without restarting
-% GUILDA.
+% GUILDA. A model class of your own may stay outside the GUILDA folder: put its folder
+% in ModelFolder, then run GUILDA.addpath (which puts the folder on the path) and
+% GUILDA.update_keymap. When two classes have the same key, the map keeps one of them
+% without a message.
 %
 % For developers, `Signature=true` also regenerates
 % `_GUILDAsystem/resources/functionSignatures.json`, the code suggestions of the methods
@@ -37,6 +41,9 @@ function update_keymap(opt)
 %
 % <@Examples>
 % ```matlab
+% GUILDA.update_keymap
+% GUILDA.setting("Startup", ModelFolder="/home/user/myModels")   % classes of your own
+% GUILDA.addpath
 % GUILDA.update_keymap
 % GUILDA.update_keymap(Signature=true)
 % ```
@@ -151,7 +158,7 @@ function c_method = sig_methods()
         "Scenario",     "add_fault",                {"target",     "[" + s_bus + "; " + s_branch + "]", "string"}
         "Scenario",     "add_trip",                 {"unit",       s_unit,                            "string"}
         "Scenario",     "add_open_branch",          {"branch",     s_branch,                          "string"}
-        "Scenario",     "add_offset",               {"unit",       s_comp,                            "string"}
+        "Scenario",     "add_offset",               {"unit",       s_unit,                            "string"}
         "Scenario",     "add_input",                {"unit",       s_comp,                            "string"; "name", s_uname, "string"}
         "Scenario",     "remove_event",             {"tag",        s_dist,                            "string"}
         "EventFault",      "EventFault",            cell(0,3)    % constructors: no network, no tags
@@ -162,7 +169,7 @@ function c_method = sig_methods()
         "EventFault",      "edit",                  {"Target", replace("[" + s_bus + "; " + s_branch + "]", "obj.a_PowerNetwork", s_net), "string"}
         "EventTrip",       "edit",                  {"Unit",   replace(s_unit,   "obj.a_PowerNetwork", s_net), "string"}
         "EventOpenBranch", "edit",                  {"Branch", replace(s_branch, "obj.a_PowerNetwork", s_net), "string"}
-        "EventOffset",     "edit",                  {"Unit",   replace(s_comp,   "obj.a_PowerNetwork", s_net), "string"}
+        "EventOffset",     "edit",                  {"Unit",   replace(s_unit,   "obj.a_PowerNetwork", s_net), "string"}
         "EventInput",      "edit",                  {"Unit",   replace(s_comp,   "obj.a_PowerNetwork", s_net), "string"; ...
                                                      "Name",   s_net + ".get_element(obj.s_unit).sv_u",       "string"}
         };

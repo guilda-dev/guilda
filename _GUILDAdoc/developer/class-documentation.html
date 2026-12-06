@@ -15,15 +15,15 @@
     .cd-where { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--dg-s4); }
     .cd-where .cd-code { padding: var(--dg-s3); font-size: 0.74rem; }
     @media (max-width: 760px) { .cd-where { grid-template-columns: minmax(0, 1fr); gap: var(--dg-s5); } }
-    .cd-pin { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin: 0 2px; border-radius: 50%; background: var(--dg-warn); color: var(--dg-ink); font: bold 0.68rem/1 var(--dg-mono); vertical-align: 1px; white-space: normal; }
+    .cd-pin { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin: 0 2px; box-sizing: border-box; border-radius: 50%; border: 1px solid var(--dg-warn-ink); color: var(--dg-warn-ink); font: 600 0.68rem/1 var(--dg-mono); vertical-align: 1px; white-space: normal; }
     .cd-page { overflow: hidden; border: 1px solid var(--dg-line); border-radius: var(--radius); background: var(--dg-card); font-size: 0.82rem; line-height: 1.5; }
     .cd-page-bar { padding: 6px var(--dg-s3); border-bottom: 1px solid var(--dg-line); background: var(--surface-subtle); color: var(--dg-muted); font: 0.72rem var(--dg-mono); }
     .cd-page-body { padding: var(--dg-s3) var(--dg-s4) var(--dg-s4); }
     .cd-page h4 { margin: 0 0 2px; color: var(--dg-accent); font: bold 1.2rem/1.3 var(--dg-mono); }
-    .cd-page-label { display: block; margin: var(--dg-s3) 0 4px; color: var(--dg-muted); font-size: 0.68rem; font-weight: bold; letter-spacing: 0.05em; text-transform: uppercase; }
-    .cd-page table { display: table; width: 100%; margin: 0; border-collapse: collapse; table-layout: fixed; font-size: 0.78rem; box-shadow: none; }
-    .cd-page th, .cd-page td { padding: 4px 6px; border-bottom: 1px solid var(--dg-line); text-align: left; vertical-align: top; white-space: normal; overflow-wrap: anywhere; }
-    .cd-page th { min-width: 0; background: var(--dg-accent); color: var(--dg-card); font-weight: normal; }
+    .cd-page-label { display: block; margin: var(--dg-s3) 0 4px; color: var(--dg-muted); font-size: 0.78rem; }
+    .cd-page table { display: table; width: 100%; margin: 0; border-collapse: collapse; font-size: 0.78rem; box-shadow: none; }
+    .cd-page th, .cd-page td { padding: 4px 6px; border-bottom: 1px solid var(--dg-line); text-align: left; vertical-align: top; white-space: normal; }
+    .cd-page th { color: var(--dg-muted); font-weight: normal; border-bottom-color: var(--line-strong); }
     .cd-page .dg-mono { font-size: 0.95em; overflow-wrap: anywhere; }
     /* Tag map: one row per tag, one column per target; stays a table at every width */
     .dg .cd-map { display: table; width: 100%; }
@@ -178,7 +178,7 @@
       <tbody>
         <tr><td><span lang="en">Change check</span><span lang="ja">変更チェック</span></td><td data-label="How it works" data-label-ja="しくみ"><span lang="en"><code>GUILDA.doc</code> and startup compare each source file's modification time and size with <code>database/manifest.json</code>. Git is not used.<small>Rebuild rules: <a href="#update">Keeping it up to date</a>.</small></span><span lang="ja"><code>GUILDA.doc</code> と起動処理は、各ソースファイルの更新時刻とサイズを <code>database/manifest.json</code> と比べます。Git は使いません。<small>再構築の規則は<a href="#update">最新の状態に保つ</a>にあります。</small></span></td></tr>
         <tr><td><span lang="en">Origin</span><span lang="ja">由来</span></td><td data-label="How it works" data-label-ja="しくみ"><span lang="en">Each class gets a root by its folder: <b>System</b> (<code>_GUILDAsystem</code>), <b>Object</b> (<code>_GUILDAobject</code>) or <b>User</b>.</span><span lang="ja">どのルートに入るかはフォルダで決まり、<b>System</b>（<code>_GUILDAsystem</code>）、<b>Object</b>（<code>_GUILDAobject</code>）、<b>User</b> のいずれかになります。</span></td></tr>
-        <tr><td><span lang="en">User classes</span><span lang="ja">ユーザークラス</span></td><td data-label="How it works" data-label-ja="しくみ"><span lang="en">A class anywhere on the MATLAB path that inherits from a GUILDA class is documented under the User root, with the same comment rules.<small>It stays on your machine. <code>GUILDA.publish_doc</code> never publishes it.</small></span><span lang="ja">GUILDA のクラスを継承するクラスは、MATLAB パス上のどこにあっても、同じコメント規則で User ルートの下に載ります。<small>これらは手元のマシンにとどまり、<code>GUILDA.publish_doc</code> では公開されません。</small></span></td></tr>
+        <tr><td><span lang="en">User classes</span><span lang="ja">ユーザークラス</span></td><td data-label="How it works" data-label-ja="しくみ"><span lang="en">A class anywhere on the MATLAB path that inherits from a GUILDA class is documented under the User root, with the same comment rules.<small>It stays on your machine. The publishing script of guilda-doc never publishes it.</small></span><span lang="ja">GUILDA のクラスを継承するクラスは、MATLAB パス上のどこにあっても、同じコメント規則で User ルートの下に載ります。<small>これらは手元のマシンにとどまり、guilda-doc の公開用スクリプトでは公開されません。</small></span></td></tr>
         <tr><td><span lang="en">Pages</span><span lang="ja">ページ</span></td><td data-label="How it works" data-label-ja="しくみ"><span lang="en">The Reference keeps its index, class and method pages. A folder tree in the left sidebar shows the source folders and highlights the file on screen.</span><span lang="ja">Reference には、索引、クラス、メソッドのページがあります。左サイドバーのフォルダツリーはソースのフォルダを表し、表示中のファイルを強調します。</span></td></tr>
       </tbody>
     </table>
@@ -268,7 +268,7 @@
       <tbody>
         <tr><td><span lang="en">Class</span><span lang="ja">クラス</span></td><td data-label="Put the % block" data-label-ja="% ブロックの位置"><span lang="en">Directly below <code>classdef</code>.</span><span lang="ja"><code>classdef</code> の直下</span></td><td data-label="Notes" data-label-ja="補足"><span lang="en">A blank line or a <code>%%</code> section line ends the block.</span><span lang="ja">空行または <code>%%</code> のセクション行で、ブロックが終わります。</span></td></tr>
         <tr><td><span lang="en">Property</span><span lang="ja">プロパティ</span></td><td data-label="Put the % block" data-label-ja="% ブロックの位置"><span lang="en">One trailing comment on the declaration line: <code>name = default  % Comment.</code> In one class file, all property comments start in the same column, at least two spaces after the longest declaration.</span><span lang="ja">宣言行の行末に、<code>name = default  % Comment.</code> のように 1 行で書きます。1 つのクラスファイルの中では、すべてのプロパティのコメントの開始列をそろえます。その列は、最も長い宣言から 2 つ以上の空白を空けた位置にします。</span></td><td data-label="Notes" data-label-ja="補足"><span lang="en">The comment fits on that line: no comment lines above the property. All <code>properties</code> blocks come before the first <code>methods</code> block. <code>[unit]</code> leads the comment; tags such as <code>&lt;@Type&gt;</code> and <code>&lt;@Stale&gt;</code> end the line.<small>Details that do not fit go in the class help or in the help of the method concerned. <code>tab_parameter</code> only says that it is the <code>para_*</code> tables side by side; each <code>para_*</code> comment lists its entries, with units.</small></span><span lang="ja">コメントはその 1 行に収め、プロパティの上にコメント行は書きません。<code>properties</code> ブロックは、すべて最初の <code>methods</code> ブロックより前に置きます。<code>[unit]</code> はコメントの先頭に、<code>&lt;@Type&gt;</code> や <code>&lt;@Stale&gt;</code> などのタグは行の最後に書きます。<small>1 行に収まらない詳細は、クラスのヘルプか関係するメソッドのヘルプに書きます。<code>tab_parameter</code> のコメントには、<code>para_*</code> の表を並べたものだという説明だけを書き、項目と単位は各 <code>para_*</code> のコメントに書きます。</small></span></td></tr>
-        <tr><td><span lang="en">Method</span><span lang="ja">メソッド</span></td><td data-label="Put the % block" data-label-ja="% ブロックの位置"><span lang="en">Directly after the <code>function</code> line, before the <code>arguments (Input)</code> blocks.</span><span lang="ja"><code>function</code> 行の直後、<code>arguments (Input)</code> ブロックの前</span></td><td data-label="Notes" data-label-ja="補足"><span lang="en">Works in <code>@Class/&lt;method&gt;.m</code>, in a function inside the classdef, and in <code>@Class/private/&lt;method&gt;.m</code>.<small>A method of a class folder lives in <code>@Class/&lt;method&gt;.m</code> (see <a href="folder-structure.html">Folder Structure</a>), with its help.</small><small>Abstract method or signature-only declaration: put the block above the signature in the <code>methods</code> block.</small></span><span lang="ja"><code>@Class/&lt;method&gt;.m</code>、classdef 内の関数、<code>@Class/private/&lt;method&gt;.m</code> のどこに書いてもかまいません。<small>クラスフォルダのメソッドは <code>@Class/&lt;method&gt;.m</code> に置き（<a href="folder-structure.html">フォルダ構成</a>を参照）、ヘルプもそのファイルに書きます。</small><small>抽象メソッドやシグネチャだけの宣言では、<code>methods</code> ブロック内のシグネチャの上にコメントブロックを書きます。</small></span></td></tr>
+        <tr><td><span lang="en">Method</span><span lang="ja">メソッド</span></td><td data-label="Put the % block" data-label-ja="% ブロックの位置"><span lang="en">Directly after the <code>function</code> line, before the <code>arguments (Input)</code> blocks.</span><span lang="ja"><code>function</code> 行の直後、<code>arguments (Input)</code> ブロックの前</span></td><td data-label="Notes" data-label-ja="補足"><span lang="en">Works in <code>@Class/&lt;method&gt;.m</code>, in a function inside the classdef, and in <code>@Class/private/&lt;method&gt;.m</code>.<small>A method of a class folder lives in <code>@Class/&lt;method&gt;.m</code> (see <a href="coding-rules.html#folders">Coding Rules</a>), with its help.</small><small>Abstract method or signature-only declaration: put the block above the signature in the <code>methods</code> block.</small></span><span lang="ja"><code>@Class/&lt;method&gt;.m</code>、classdef 内の関数、<code>@Class/private/&lt;method&gt;.m</code> のどこに書いてもかまいません。<small>クラスフォルダのメソッドは <code>@Class/&lt;method&gt;.m</code> に置き（<a href="coding-rules.html#folders">コーディング規則</a>を参照）、ヘルプもそのファイルに書きます。</small><small>抽象メソッドやシグネチャだけの宣言では、<code>methods</code> ブロック内のシグネチャの上にコメントブロックを書きます。</small></span></td></tr>
       </tbody>
     </table>
 
@@ -330,6 +330,7 @@
       <thead><tr><th><span lang="en">Section</span><span lang="ja">部分</span></th><th><span lang="en">Built from</span><span lang="ja">作成元</span></th></tr></thead>
       <tbody>
         <tr><td><span lang="en">Role</span><span lang="ja">役割</span></td><td data-label="Built from" data-label-ja="作成元"><span lang="en">The H1 line as the lead, the description, then the figure (see <a href="#image">Figure</a>).</span><span lang="ja">冒頭に H1 行、続いて説明、最後に図を表示します（<a href="#image">図</a>を参照）。</span></td></tr>
+        <tr><td><span lang="en">References</span><span lang="ja">参考文献</span></td><td data-label="Built from" data-label-ja="作成元"><span lang="en"><code>&lt;@Citations&gt;</code> of the class itself (not inherited).</span><span lang="ja">そのクラス自身の <code>&lt;@Citations&gt;</code>（継承しません）。</span></td></tr>
         <tr><td><span lang="en">Examples</span><span lang="ja">使用例</span></td><td data-label="Built from" data-label-ja="作成元"><span lang="en"><code>&lt;@Examples&gt;</code>.</span><span lang="ja"><code>&lt;@Examples&gt;</code>。</span></td></tr>
         <tr><td><span lang="en">Properties</span><span lang="ja">プロパティ</span></td><td data-label="Built from" data-label-ja="作成元"><span lang="en">All properties, own and inherited, in one table by property group, with search, the Group / Inherited / Public only filters and one checkbox per column (Description, Details, Unit, Type, Size, Default, Validators, GetAccess, SetAccess, Attributes, Defined in), remembered per table. Access values show as coloured tags. By default Description and Details are shown: under each comment, Points to (the class of a reference property such as <code>a_*</code>), Unit / size (<code>[unit]</code> and the declaration), Set by (the methods that assign it, from the call graph, and its SetAccess) and Edit makes stale (<code>&lt;@Stale&gt;</code>). Then the properties of other classes that point to this class.</span><span lang="ja">自身のプロパティと継承したプロパティを、プロパティのグループごとに 1 つの表にまとめます。検索、表示の切り替え（グループ表示、継承メンバー、public だけ）、列ごとのチェックボックス（説明、詳細、単位、型、サイズ、既定値、検証関数、GetAccess、SetAccess、属性、定義元）があり、チェックの状態は表ごとに記憶されます。アクセスは色付きのタグで示します。既定では説明と詳細を表示し、各コメントの下に、参照先（<code>a_*</code> などの参照プロパティのクラス）、単位 / サイズ（<code>[unit]</code> と宣言）、設定元（代入するメソッドを呼び出しグラフから求めたものと SetAccess）、編集で無効化されるもの（<code>&lt;@Stale&gt;</code>）を示します。最後に、このクラスを指す他クラスのプロパティを並べます。</span></td></tr>
         <tr><td><span lang="en">Methods</span><span lang="ja">メソッド</span></td><td data-label="Built from" data-label-ja="作成元"><span lang="en">All methods in one table with the same tools, by method group: the subclass contract (abstract methods) first, then the groups in source order. Columns: Summary, Details, Signature, Access, Attributes, Defined in. By default Summary and Details are shown: the H1 line and Called by (the call graph).</span><span lang="ja">すべてのメソッドを、プロパティと同じ機能を持つ 1 つの表に、メソッドのグループごとにまとめます。先頭にサブクラスの契約（抽象メソッド）を置き、続けてソースに現れる順にグループを並べます。列は、概要、詳細、シグネチャ、アクセス、属性、定義元です。既定では概要と詳細を表示し、H1 行と、呼び出しグラフから求めた呼び出し元を示します。</span></td></tr>
@@ -353,7 +354,7 @@
       <li><span lang="en">Display: a fenced block with the info string <code>math</code>.</span><span lang="ja">別の行に置く数式は、情報文字列 <code>math</code> を付けたフェンス付きブロックで書きます。</span></li>
       <li><span lang="en">MATLAB <code>help</code> shows the LaTeX source: keep it short and readable.</span><span lang="ja">MATLAB の <code>help</code> は LaTeX のソースをそのまま表示します。数式は短く、読みやすく書いてください。</span></li>
       <li><span lang="en">Rendered with KaTeX 0.19.1, bundled in <code>_GUILDAdoc/vendor/katex/</code> (no CDN, so offline and <code>file://</code> work). Without it the source shows as code.</span><span lang="ja">表示には <code>_GUILDAdoc/vendor/katex/</code> に同梱した KaTeX 0.19.1 を使います（CDN は使わず、オフラインでも <code>file://</code> でも動きます）。KaTeX がない場合は、ソースをコードとして表示します。</span></li>
-      <li><span lang="en">Licenses: MIT for KaTeX (<code>vendor/katex/LICENSE</code>), SIL Open Font License 1.1 for its fonts (<code>vendor/katex/fonts/OFL.txt</code>); the notice is <code>_GUILDAdoc/vendor/README.md</code>. Keep them with the files when KaTeX is updated. The site repository (<code>_GUILDAdocPages</code>) keeps its own copy of <code>vendor/</code> for its lecture notes, which is updated the same way.</span><span lang="ja">ライセンスは、KaTeX が MIT（<code>vendor/katex/LICENSE</code>）、フォントが SIL Open Font License 1.1（<code>vendor/katex/fonts/OFL.txt</code>）です。告知は <code>_GUILDAdoc/vendor/README.md</code> にあります。KaTeX を更新するときも、これらのファイルを一緒に残してください。サイトのリポジトリ（<code>_GUILDAdocPages</code>）は講義ノートのために <code>vendor/</code> の自前のコピーを持つので、同じように更新します。</span></li>
+      <li><span lang="en">Licenses: MIT for KaTeX (<code>vendor/katex/LICENSE</code>), SIL Open Font License 1.1 for its fonts (<code>vendor/katex/fonts/OFL.txt</code>); the notice is <code>_GUILDAdoc/vendor/README.md</code>. Keep them with the files when KaTeX is updated. The site repository guilda-doc keeps its own copy of <code>vendor/</code> for its lecture notes, which is updated the same way.</span><span lang="ja">ライセンスは、KaTeX が MIT（<code>vendor/katex/LICENSE</code>）、フォントが SIL Open Font License 1.1（<code>vendor/katex/fonts/OFL.txt</code>）です。告知は <code>_GUILDAdoc/vendor/README.md</code> にあります。KaTeX を更新するときも、これらのファイルを一緒に残してください。サイトのリポジトリ guilda-doc は講義ノートのために <code>vendor/</code> の自前のコピーを持つので、同じように更新します。</span></li>
     </ul>
 
     <h3 id="dynamics"><span lang="en">Dynamic models</span><span lang="ja">動的モデル</span></h3>
@@ -400,12 +401,13 @@
 
     <!-- ============================== TAGS ============================== -->
     <h2 id="tags"><span lang="en">Tags to use</span><span lang="ja">使うタグ</span></h2>
-    <p class="dg-lead-in" lang="en">A tag is only for what neither the code nor the help conventions can say. There are five.</p>
-    <p class="dg-lead-in" lang="ja">タグは、コードからもヘルプの慣例からも表せない情報にだけ使います。タグは全部で 5 種類です。</p>
+    <p class="dg-lead-in" lang="en">A tag is only for what neither the code nor the help conventions can say. There are six.</p>
+    <p class="dg-lead-in" lang="ja">タグは、コードからもヘルプの慣例からも表せない情報にだけ使います。タグは全部で 6 種類です。</p>
     <table class="dg-table cd-map" aria-label="Tags for classes, properties and methods">
       <thead><tr><th><span lang="en">Tag</span><span lang="ja">タグ</span></th><th><span lang="en">Class</span><span lang="ja">クラス</span></th><th><span lang="en">Property</span><span lang="ja">プロパティ</span></th><th><span lang="en">Method</span><span lang="ja">メソッド</span></th><th><span lang="en">Use when</span><span lang="ja">使う場面</span></th></tr></thead>
       <tbody>
         <tr><td>Examples</td><td><span class="cd-m" role="img" aria-label="Used"></span></td><td></td><td><span class="cd-m" role="img" aria-label="Used"></span></td><td><span lang="en">A short usage example helps. Markdown with fenced code blocks.</span><span lang="ja">短い使用例が役立つときに使います。フェンス付きコードブロックを含む Markdown で書きます。</span></td></tr>
+        <tr><td>Citations</td><td><span class="cd-m" role="img" aria-label="Used"></span></td><td></td><td></td><td><span lang="en">The class is based on literature: cite it, one Markdown bullet per reference, plain text in IEEE-like style, with a DOI or URL as a Markdown link. Japanese titles stay in Japanese. Write only the class's own citations: they are not inherited by subclasses. Shown as References on the class page.</span><span lang="ja">クラスが文献に基づくときに、その文献を挙げます。1 つの文献を Markdown の箇条書き 1 項目にし、IEEE に準じた書式のプレーンテキストで書きます。DOI や URL は Markdown のリンクにします。日本語の題名は日本語のまま書きます。そのクラス自身の文献だけを書きます。サブクラスには継承されません。クラスのページの参考文献に表示します。</span></td></tr>
         <tr><td>Deprecated</td><td><span class="cd-m" role="img" aria-label="Used"></span></td><td><span class="cd-m" role="img" aria-label="Used"></span></td><td><span class="cd-m" role="img" aria-label="Used"></span></td><td><span lang="en">The member will be removed. The text names the replacement.</span><span lang="ja">そのメンバーを削除する予定のときに使います。本文に代わりの手段を書きます。</span></td></tr>
         <tr><td>Type</td><td></td><td><span class="cd-m" role="img" aria-label="Used"></span></td><td></td><td><span lang="en">The declaration cannot state the class, for example an untyped property that holds a <code>SolverPF</code>.</span><span lang="ja">宣言でクラスを示せないときに使います。たとえば、<code>SolverPF</code> を保持する型指定のないプロパティです。</span></td></tr>
         <tr><td>Stale</td><td></td><td><span class="cd-m" role="img" aria-label="Used"></span></td><td></td><td><span lang="en">An edit of the property makes something out of date, e.g. <code>equilibrium</code>, <code>handles equilibrium</code>, <code>nothing (logged)</code>. Shown as "Edit makes stale" in Owned data.</span><span lang="ja">プロパティを編集すると古くなるものがあるときに使います。例: <code>equilibrium</code>、<code>handles equilibrium</code>、<code>nothing (logged)</code>。値は保持データの「編集で無効化」に表示されます。</span></td></tr>
@@ -413,7 +415,7 @@
       </tbody>
     </table>
     <ul>
-      <li><span lang="en">Place: end of the comment block, after the description and the See also line.</span><span lang="ja">タグは、コメントブロックの最後、説明と See also 行の後に書きます。</span></li>
+      <li><span lang="en">Place: end of the comment block, after the description. The See also line may come either before the tags or as the last line (MATLAB's convention).</span><span lang="ja">タグは、コメントブロックの最後、説明の後に書きます。See also 行は、タグの前に書くことも、最後の行に書くこと（MATLAB の慣例）もできます。</span></li>
       <li><span lang="en">Form: <code>% &lt;@Tag&gt; value</code>. A value can continue on the next <code>%</code> lines, up to the next tag or the end of the block.</span><span lang="ja">形式は <code>% &lt;@Tag&gt; value</code> です。値は次のタグかブロックの終わりまで続き、後続の <code>%</code> 行に書き継げます。</span></li>
     </ul>
     <div class="dg-two">
@@ -434,6 +436,12 @@
 <pre class="cd-code" style="margin-top:8px">solver_PF  <span class="cd-c">% Solver of calculate_powerflow. &lt;@Type&gt; SolverPF &lt;@Stale&gt; nothing</span></pre>
       </div>
     </div>
+    <span class="dg-kicker" style="margin-top:12px"><span lang="en">Class comment with citations</span><span lang="ja">文献を挙げるクラスのコメント</span></span>
+<pre class="cd-code" style="margin-top:8px"><span class="cd-c">% Synchronous generator, one-axis model.</span>
+<span class="cd-c">%</span>
+<span class="cd-c">% &lt;@Citations&gt;</span>
+<span class="cd-c">% - P. W. Sauer and M. A. Pai, *Power System Dynamics and Stability*, Prentice Hall, 1998.</span>
+<span class="cd-c">% - R. D. Zimmerman et al., "MATPOWER: ...," *IEEE Trans. Power Syst.*, vol. 26, no. 1, pp. 12–19, 2011, doi: [10.1109/TPWRS.2010.2051168](https://doi.org/10.1109/TPWRS.2010.2051168).</span></pre>
 
     <h3 id="removed"><span lang="en">Unsupported tags</span><span lang="ja">使わないタグ</span></h3>
     <p lang="en">The exporter recognizes these tags and warns with what to write instead. With <code>"strict", true</code>: errors.</p>
@@ -515,7 +523,7 @@ r_Sbase (1,1) double = 100</pre>
       <thead><tr><th><span lang="en">Line style</span><span lang="ja">線の種類</span></th><th><span lang="en">Meaning</span><span lang="ja">意味</span></th></tr></thead>
       <tbody>
         <tr><td><span lang="en">Solid</span><span lang="ja">実線</span></td><td data-label="Meaning" data-label-ja="意味"><span lang="en">Certain: the object itself, a declared class (property validator or <code>arguments</code> block), a constructor or a <code>Class.member</code> reference.</span><span lang="ja">オブジェクト自身、宣言されたクラス（プロパティの検証または <code>arguments</code> ブロック）、コンストラクター、<code>Class.member</code> による参照は、確実にたどれます。</span></td></tr>
-        <tr><td><span lang="en">Dashed</span><span lang="ja">破線</span></td><td data-label="Meaning" data-label-ja="意味"><span lang="en">Inferred, in this order: assignments and <code>obj.p = value</code>, the argument of a helper, the <a href="naming-conventions.html">naming rule</a>, or the only class with a member of that name.</span><span lang="ja">それ以外は推定します。代入と <code>obj.p = value</code>、ヘルパーの引数、<a href="naming-conventions.html">命名規則</a>、その名前のメンバーを持つ唯一のクラスの順に判断します。</span></td></tr>
+        <tr><td><span lang="en">Dashed</span><span lang="ja">破線</span></td><td data-label="Meaning" data-label-ja="意味"><span lang="en">Inferred, in this order: assignments and <code>obj.p = value</code>, the argument of a helper, the <a href="coding-rules.html#naming">naming rule</a>, or the only class with a member of that name.</span><span lang="ja">それ以外は推定します。代入と <code>obj.p = value</code>、ヘルパーの引数、<a href="coding-rules.html#naming">命名規則</a>、その名前のメンバーを持つ唯一のクラスの順に判断します。</span></td></tr>
         <tr><td><span lang="en">Dotted, with branches</span><span lang="ja">点線（枝分かれ）</span></td><td data-label="Meaning" data-label-ja="意味"><span lang="en">The class is not determinable from the source. Every class with that member is listed; none is chosen.</span><span lang="ja">ソースからクラスを決められない場合は、そのメンバーを持つクラスをすべて並べ、どれも選びません。</span></td></tr>
       </tbody>
     </table>
@@ -571,7 +579,7 @@ r_Sbase (1,1) double = 100</pre>
         <tr><td><span class="dg-badge is-warn"><span lang="en">Warning</span><span lang="ja">警告</span></span></td><td data-label="Check" data-label-ja="チェック内容"><span lang="en">A <code>&lt;@Deprecated&gt;</code> tag with no text.<small>The text must name the replacement.</small></span><span lang="ja"><code>&lt;@Deprecated&gt;</code> タグに本文がありません。<small>本文に代わりの手段を書く必要があります。</small></span></td></tr>
         <tr><td><span class="dg-badge is-warn"><span lang="en">Warning</span><span lang="ja">警告</span></span></td><td data-label="Check" data-label-ja="チェック内容"><span lang="en">An unknown tag, or the same tag twice (the last value is used).</span><span lang="ja">未知のタグがあるか、同じタグが重複しています（最後の値を使います）。</span></td></tr>
         <tr><td><span class="dg-badge is-warn"><span lang="en">Warning</span><span lang="ja">警告</span></span></td><td data-label="Check" data-label-ja="チェック内容"><span lang="en">A method declared in the classdef with no implementation file.</span><span lang="ja">classdef で宣言されているのに、実装ファイルがないメソッドがあります。</span></td></tr>
-        <tr><td><span class="dg-badge"><span lang="en">Coverage</span><span lang="ja">カバレッジ</span></span></td><td data-label="Check" data-label-ja="チェック内容"><span lang="en">Documented / total for classes, public methods and public properties. Documented means it has an H1 line.<small>Shown at the top of the Reference tab. Undocumented classes get a <span class="dg-badge is-warn">no docs</span> marker there.</small></span><span lang="ja">クラス、公開メソッド、公開プロパティそれぞれについて「記述済み / 総数」を数えます。H1 行があれば記述済みとみなします。<small>結果は Reference タブの上部に表示され、記述のないクラスにはそこで <span class="dg-badge is-warn">説明なし</span> の印が付きます。</small></span></td></tr>
+        <tr><td><span class="dg-badge"><span lang="en">Coverage</span><span lang="ja">カバレッジ</span></span></td><td data-label="Check" data-label-ja="チェック内容"><span lang="en">Documented / total for classes, public methods and public properties. Documented means it has an H1 line.<small>Printed in the summary line of each export. In the class tree of the Reference tab, an undocumented class gets a <span class="dg-badge is-warn">no docs</span> marker.</small></span><span lang="ja">クラス、公開メソッド、公開プロパティそれぞれについて「記述済み / 総数」を数えます。H1 行があれば記述済みとみなします。<small>結果はエクスポートのたびに最後の要約行に表示されます。Reference タブのクラスツリーでは、記述のないクラスに <span class="dg-badge is-warn">説明なし</span> の印が付きます。</small></span></td></tr>
       </tbody>
     </table>
     <p lang="en">With <code>GUILDA.doc("strict", true)</code> the run fails when there are errors.</p>
@@ -607,7 +615,7 @@ r_Sbase (1,1) double = 100</pre>
     <table class="dg-table">
       <thead><tr><th><span lang="en">Generated file</span><span lang="ja">生成されるファイル</span></th><th><span lang="en">Content</span><span lang="ja">内容</span></th></tr></thead>
       <tbody>
-        <tr><td><code>_GUILDAdoc/database/list_Classes.js</code></td><td data-label="Content" data-label-ja="内容"><span lang="en">Index with the schema, coverage and validation results.</span><span lang="ja">スキーマ、カバレッジ、検証結果を含む索引です。</span></td></tr>
+        <tr><td><code>_GUILDAdoc/database/list_Classes.js</code></td><td data-label="Content" data-label-ja="内容"><span lang="en">Index with the schema and validation results.</span><span lang="ja">スキーマと検証結果を含む索引です。</span></td></tr>
         <tr><td><code>database/GUILDAsystem|GUILDAobject/&lt;Class&gt;.js</code></td><td data-label="Content" data-label-ja="内容"><span lang="en">One file per class, loaded on demand.</span><span lang="ja">クラスごとに 1 ファイルあり、必要なときに読み込みます。</span></td></tr>
         <tr><td><code>database/User/&lt;Class&gt;.js</code></td><td data-label="Content" data-label-ja="内容"><span lang="en">One file per user class. Never published.</span><span lang="ja">ユーザークラスごとに 1 ファイルあります。公開はしません。</span></td></tr>
         <tr><td><code>database/manifest.json</code></td><td data-label="Content" data-label-ja="内容"><span lang="en">Time and size of each source file, and the classes it defines.</span><span lang="ja">各ソースファイルの時刻とサイズ、そのファイルが定義するクラスを記録します。</span></td></tr>
@@ -616,7 +624,7 @@ r_Sbase (1,1) double = 100</pre>
     <ul>
       <li><span lang="en">All use schema version 5.</span><span lang="ja">いずれもスキーマバージョン 5 です。</span></li>
       <li><span lang="en">Generated, not tracked by git. Never edit them.</span><span lang="ja">生成物なので git では管理せず、手で編集もしません。</span></li>
-      <li><span lang="en"><code>GUILDA.publish_doc</code> publishes them, except <code>User/</code>, <code>manifest.json</code> and <code>callgraph_cache.mat</code>, on the <code>gh-pages</code> branch (see <a href="git-workflow.html#publish-docs">Publishing the documentation</a>).</span><span lang="ja"><code>GUILDA.publish_doc</code> が、<code>User/</code>、<code>manifest.json</code>、<code>callgraph_cache.mat</code> を除いて <code>gh-pages</code> ブランチで公開します（<a href="git-workflow.html#publish-docs">ドキュメントの公開</a>を参照）。</span></li>
+      <li><span lang="en">The developer script <code>scripts/publish_doc.m</code> of guilda-doc publishes them, except <code>User/</code>, <code>manifest.json</code> and <code>callgraph_cache.mat</code>, on the guilda-doc site (see <a href="git-workflow.html#publish-docs">Publishing the documentation</a>).</span><span lang="ja">guilda-doc の開発者用スクリプト <code>scripts/publish_doc.m</code> が、<code>User/</code>、<code>manifest.json</code>、<code>callgraph_cache.mat</code> を除いて guilda-doc のサイトで公開します（<a href="git-workflow.html#publish-docs">ドキュメントの公開</a>を参照）。</span></li>
       <li><span lang="en">To rebuild everything: delete <code>manifest.json</code> or run <code>GUILDA.doc("update", true)</code>.</span><span lang="ja">すべて作り直すには、<code>manifest.json</code> を削除するか、<code>GUILDA.doc("update", true)</code> を実行します。</span></li>
     </ul>
   </main>
@@ -624,8 +632,9 @@ r_Sbase (1,1) double = 100</pre>
   <script>
     (function () {
       // kind: text (one comment line per input line), code (Examples, fenced if
-      // not already), rows (an arguments block). declared: hidden while the
-      // "declaration states the class" switch is on.
+      // not already), citations (one bullet per line), rows (an arguments
+      // block). declared: hidden while the "declaration states the class"
+      // switch is on.
       var FIELD_SETS = {
         class: {
           pasteHint: 'Paste this directly under the "classdef ClassName" line, before any properties or methods blocks.',
@@ -635,6 +644,7 @@ r_Sbase (1,1) double = 100</pre>
             { key: 'desc', label: 'Description', rows: 3, placeholder: 'Following comment lines. Markdown is supported.', label_ja: '説明', placeholder_ja: 'H1 行に続くコメント行です。Markdown が使えます。' },
             { key: 'seeAlso', label: 'See also', rows: 1, placeholder: 'e.g. PowerNetwork, Component', label_ja: '関連項目（See also）', placeholder_ja: '例: PowerNetwork, Component' },
             { key: 'examples', label: '<@Examples>', kind: 'code', rows: 3, placeholder: 'MATLAB code; it is put in a ```matlab block.', placeholder_ja: 'MATLAB コードを書きます。```matlab ブロックに入ります。' },
+            { key: 'citations', label: '<@Citations>', kind: 'citations', rows: 3, placeholder: 'Literature the class is based on (own only, not inherited): one reference per line, one bullet each, IEEE-like; DOI/URL as a Markdown link.', placeholder_ja: 'クラスの基になった文献を書きます（自身の文献だけで、継承されません）。1 行に 1 件、1 件が箇条書きの 1 項目になります。IEEE に準じた書式で、DOI や URL は Markdown のリンクにします。' },
             { key: 'deprecated', label: '<@Deprecated>', rows: 1, placeholder: 'Leave empty unless deprecated; name the replacement.', placeholder_ja: '非推奨でなければ空欄のままにします。非推奨なら代わりの手段を書きます。' }
           ]
         },
@@ -932,6 +942,10 @@ r_Sbase (1,1) double = 100</pre>
         if (see) head.push('%', see);
 
         tags = tags.concat(exampleLines(value('examples')));
+        var citations = lines(value('citations')).filter(function (l) { return l.trim() !== ''; });
+        if (citations.length) {
+          tags = tags.concat(['% <@Citations>'], citations.map(function (l) { return '% ' + l.trim().replace(/^(?:[-*+]\s+)?/, '- '); }));
+        }
         tags = tags.concat(tagLines('Type', value('type')));
         tags = tags.concat(tagLines('Stale', value('stale')));
         tags = tags.concat(tagLines('Group', value('group')));

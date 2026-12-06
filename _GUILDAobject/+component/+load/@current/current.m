@@ -11,21 +11,13 @@ classdef current < component.load.abstract
 % **Dynamic model**
 % The model is a dynamical system with state $x$, input $u$ and output $y$, connected
 % to its bus through the bus voltage $V$ and the current $I$ it injects.
-%
-% **State variables** $x$ (`sv_x`)
-% - none
+% The model has no state, no output and no parameter.
 %
 % **Input signals** $u$ (`sv_u`; the ports driven by local controllers and events)
 % - `Ip` [pu]: current in phase with the bus voltage, injected into the bus (negative for consumption).
 % - `Iq` [pu]: current in quadrature with the bus voltage, injected into the bus (negative for consumption).
 %
-% **Output signals** $y$ (`sv_y`; read by local controllers)
-% - none
-%
-% **Parameters** (`sv_para`)
-% - none
-%
-% **Equation**
+% **Equations** ($V$ is the complex bus voltage and $I$ the complex current injected into the bus)
 % ```math
 % I = (I_p - jI_q)\frac{V}{|V|}, \quad P + jQ = V\overline{I} = |V|(I_p + jI_q)
 % ```
@@ -34,6 +26,14 @@ classdef current < component.load.abstract
 % The reactive part has the energy function $-I_q|V|$. The active power $P = |V| I_p$
 % depends on the voltage and has no energy function: `get_hessian` returns the
 % Jacobian of the port balance, which is not symmetric.
+%
+% <@Citations>
+% - 石崎孝幸 編著, 川口貴弘, 河辺賢一 著, 『電力系統のシステム制御工学
+%   ―システム数理とMATLABシミュレーション―』 (計測・制御セレクションシリーズ 4),
+%   計測自動制御学会 編, コロナ社, 2022, Sect. 2.4.1, ISBN 978-4-339-03384-7,
+%   [publisher page](https://www.coronasha.co.jp/np/isbn/9784339033847/).
+% - 電力系統安定運用技術専門委員会, 「電力系統安定運用技術」, 『電気協同研究』, vol. 47,
+%   no. 1, 電気協同研究会, 1991, Sect. 3-1-1, p. 19.
 %
 % <@Examples>
 % ```matlab

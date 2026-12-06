@@ -11,11 +11,11 @@ classdef GUILDA < handle
 % >> GUILDA.setting()    : Launch settings window (GUI launches); GUILDA.setting(Category, Name=Value) changes settings
 % >> GUILDA.tutorial()   : open Tutorial
 % >> GUILDA.doc()        : open documentation on browser
-% >> GUILDA.publish_doc(): publish reference and developer docs to gh-pages (local commit)
 % >> GUILDA.newclass()   : Create a new class (GUI launches)
 % >> GUILDA.dictionary() : Search classes implemented in this software
 % >> GUILDA.keymap()    : Model keys of a category and the names of their classes
 % >> GUILDA.update_keymap(): Rebuild the model key map from the classes on the path
+% >> GUILDA.disp_equations(): Equations and variables of model classes, read from their help
 % >> GUILDA.launch_gui() : Start the GUILDA app (build, analyze and export a script; GUI launches)
 %
 % Major Folders within the @GUILDA Directory
@@ -37,7 +37,7 @@ classdef GUILDA < handle
             % The following operations are executed:
             %
             %   o Print the GUILDA logo
-            %   x Add paths (also _GUILDAverification and _GUILDAtextbook when they exist; the log only when PrintPathLog is true)
+            %   x Add paths (also _GUILDAverification and _GUILDAtextbook when they exist, and the folders of ModelFolder; the log only when PrintPathLog is true)
             %   o Check version requirements
             %   o Update the documentation database
             %   o Update the model key map (UpdateKeyMap: "none", "silent" or "disp")
@@ -111,9 +111,9 @@ classdef GUILDA < handle
         addpath()
         rmpath() 
         doc(option)
-        publish_doc()
         dic        = keymap(category)
         update_keymap(opt)
+        tab        = disp_equations(Key)
         h          = launch_gui(net)
     end
 end

@@ -27,19 +27,19 @@ function sct_summary = export_class_database(sct_scan, option)
 % Schema version 5
 % ----------------
 % list_Classes.js: window.GUILDA_DOC_INDEX = {
-%   schema: {name, version: 5, classDocumentVersion: 5, pathBase, generatedAt,
-%            matlabRelease, modelCategories, coreClasses,
+%   schema: {name, version: 5, classDocumentVersion: 5, pathBase, matlabRelease,
+%            modelCategories, coreClasses,
 %            tags: {class, property, method: [tag name], removed: {Tag: message}}}
 %   classes: [class], sorted by Name
 %   tree: [node], roots System, Object, then one per user root folder
-%   coverage: {Classes, Properties, Methods: {Documented, Total}}
 %   validation: {warningCount, errorCount, classes: [{ClassName, Warnings, Errors}]}
 % }
 % class: Name, Origin ("System"|"Object"|"User"), Folder, Category (= Package),
 %   Type ("PowerSystemModel"|"auxiliary"|"other"), Model, Parent,
 %   Superclasses, Ancestors (nearest first), Subclasses (direct, among the
 %   exported classes), Package, File, Line, Abstract, Sealed, Hidden,
-%   Summary, Desc, SeeAlso, Examples, Deprecated, Documented,
+%   Summary, Desc, SeeAlso, Examples, Citations (own <@Citations>, Markdown;
+%   not inherited), Deprecated, Documented,
 %   PropertyCount {Own, Total}, MethodCount {Own, Total}, path (class JS file),
 %   References [{Name, Type}] (own a_* properties; Type is the class from
 %   <@Type> or the name, '' when unknown),
@@ -79,7 +79,8 @@ function sct_summary = export_class_database(sct_scan, option)
 %   Overrides  nearest GUILDA ancestor that defines the same method
 %   Throws     error IDs in error(msg(...)) and MException(...) calls of the
 %              method body (with the local functions of a method file)
-% Tags: <@Examples> (class, method), <@Deprecated> (all), <@Type> (property),
+% Tags: <@Examples> (class, method), <@Citations> (class: a Markdown list of
+%   the literature the class is based on), <@Deprecated> (all), <@Type> (property),
 %   <@Stale> (property: what an edit of it makes out of date),
 %   <@Group> (method: the purpose group, for methods in their own files).
 %
@@ -101,7 +102,7 @@ function sct_summary = export_class_database(sct_scan, option)
         option.full   (1,1) logical = false  % Ignore database/manifest.json and export every class.
     end
     arguments (Output)
-        sct_summary (1,1) struct  % Export summary (ClassCount, ExportedCount, WarningCount, ErrorCount, Coverage).
+        sct_summary (1,1) struct  % Export summary (ClassCount, ExportedCount, WarningCount, ErrorCount).
     end
     sct_classes = sct_scan.Classes;
     cell_names  = {sct_classes.Name};
@@ -259,7 +260,6 @@ function sct_summary = export_class_database(sct_scan, option)
         'classDocumentVersion', 5, ...
         'pathBase',             '_GUILDAdoc' ...
     );
-    sct_schema.generatedAt = char(datetime('now', 'TimeZone', 'local', 'Format', 'yyyy-MM-dd''T''HH:mm:ssXXX'));
     sct_schema.matlabRelease = version('-release');
     sct_schema.modelCategories = get_model_categories(cell_class_info);
     sct_schema.coreClasses = sct_schema.modelCategories;
@@ -268,11 +268,6 @@ function sct_summary = export_class_database(sct_scan, option)
     sct_database.schema  = sct_schema;
     sct_database.classes = cell_class_info;
     sct_database.tree    = build_tree(sct_scan, sct_ctx);
-    sct_database.coverage = struct( ...
-        'Classes',    coverage_entry(sct_coverage.Classes), ...
-        'Properties', coverage_entry(sct_coverage.Properties), ...
-        'Methods',    coverage_entry(sct_coverage.Methods) ...
-    );
     sct_database.validation = struct();
     sct_database.validation.warningCount = sum(cellfun(@(v) numel(v.Warnings), cell_validation));
     sct_database.validation.errorCount   = sum(cellfun(@(v) numel(v.Errors), cell_validation));
@@ -301,8 +296,7 @@ function sct_summary = export_class_database(sct_scan, option)
         'ClassCount',    numel(cell_class_info), ...
         'ExportedCount', numel(iv_export), ...
         'WarningCount',  sct_database.validation.warningCount, ...
-        'ErrorCount',    sct_database.validation.errorCount, ...
-        'Coverage',      sct_database.coverage ...
+        'ErrorCount',    sct_database.validation.errorCount ...
     );
     fprintf("  %d classes, %d warning(s), %d error(s). Documented: classes %d/%d, public methods %d/%d, public properties %d/%d.\n", ...
         sct_summary.ClassCount, sct_summary.WarningCount, sct_summary.ErrorCount, ...
@@ -538,10 +532,6 @@ function sct_images = image_state(sct_scan, bln_with_path)
     if nargin < 2 || ~bln_with_path
         sct_images = rmfield(sct_images, 'Path');
     end
-end
-
-function sct_entry = coverage_entry(rv_count)
-    sct_entry = struct('Documented', rv_count(1), 'Total', rv_count(2));
 end
 
 function cell_categories = get_model_categories(cell_class_info)
@@ -1823,12 +1813,9 @@ function [s_help, i_next] = collect_following_comment_lines(cell_lines, idx_star
         if i > idx_start && ~isempty(regexp(s_line, '^\s*%%', 'once'))
             break
         end
+        % Like MATLAB help, the help is the contiguous comment lines: a blank
+        % line ends it, so a later comment (e.g. above a properties block) is not help.
         if ~isempty(regexp(s_line, '^\s*%.*$', 'once'))
-            cell_comment{end+1,1} = s_line; %#ok<AGROW>
-            i = i + 1;
-            continue
-        end
-        if isempty(strtrim(s_line)) && ~isempty(cell_comment)
             cell_comment{end+1,1} = s_line; %#ok<AGROW>
             i = i + 1;
             continue
@@ -1970,9 +1957,19 @@ function [sct_info, cell_diagnostics] = apply_help_tags(sct_info, s_raw_help, s_
     end
     sct_info.SeeAlso = cell_see_also;
 
+    % A "See also" line may also follow the tags (MATLAB's convention):
+    % it ends up in a tag value, from which it is moved to SeeAlso.
     for i_tag = 1:numel(cell_tags)
         s_tag_name = cell_tags{i_tag};
         if isfield(sct_parsed_tags, s_tag_name)
+            [cell_value, cell_see_tagged] = take_see_also(regexp(sct_parsed_tags.(s_tag_name), '\n', 'split'));
+            if ~isempty(cell_see_tagged)
+                while ~isempty(cell_value) && isempty(strtrim(cell_value{end}))
+                    cell_value(end) = [];
+                end
+                sct_parsed_tags.(s_tag_name) = strjoin(cell_value, newline);
+                sct_info.SeeAlso = unique([sct_info.SeeAlso, cell_see_tagged], 'stable');
+            end
             sct_info.(s_tag_name) = sct_parsed_tags.(s_tag_name);
         else
             sct_info.(s_tag_name) = '';
@@ -1985,14 +1982,29 @@ function [s_summary, s_desc, cell_see_also] = split_help_text(s_text)
     % "See also" lines, which give the SeeAlso list.
     s_summary = '';
     s_desc = '';
-    cell_see_also = cell(1, 0);
-    cell_lines = regexp(char(s_text), '\n', 'split');
+    [cell_lines, cell_see_also] = take_see_also(regexp(char(s_text), '\n', 'split'));
 
+    i_first = find(~cellfun(@(s) isempty(strtrim(s)), cell_lines), 1, 'first');
+    if isempty(i_first)
+        return
+    end
+    s_summary = strtrim(cell_lines{i_first});
+    s_desc = strtrim(strjoin(cell_lines(i_first+1:end), newline));
+end
+
+function [cell_lines, cell_see_also] = take_see_also(cell_lines)
+    % Removes the "See also A, B" lines outside ``` fences and returns the
+    % names they list (split_help_text, and tag values in apply_help_tags).
+    cell_see_also = cell(1, 0);
     bln_keep = true(size(cell_lines));
+    bln_fence = false;
     i_line = 1;
     while i_line <= numel(cell_lines)
+        if startsWith(strtrim(cell_lines{i_line}), '```')
+            bln_fence = ~bln_fence;
+        end
         cell_tok = regexp(cell_lines{i_line}, '^\s*See also\>:?(.*)$', 'tokens', 'once', 'ignorecase');
-        if isempty(cell_tok)
+        if bln_fence || isempty(cell_tok)
             i_line = i_line + 1;
             continue
         end
@@ -2010,13 +2022,6 @@ function [s_summary, s_desc, cell_see_also] = split_help_text(s_text)
         i_line = i_line + 1;
     end
     cell_lines = cell_lines(bln_keep);
-
-    i_first = find(~cellfun(@(s) isempty(strtrim(s)), cell_lines), 1, 'first');
-    if isempty(i_first)
-        return
-    end
-    s_summary = strtrim(cell_lines{i_first});
-    s_desc = strtrim(strjoin(cell_lines(i_first+1:end), newline));
 end
 
 function [s_unit, s_text] = take_unit(s_text)
@@ -2091,7 +2096,7 @@ function sct_schema = get_tag_schema()
         return
     end
     sct_schema = struct();
-    sct_schema.class    = {'Examples', 'Deprecated'};
+    sct_schema.class    = {'Examples', 'Citations', 'Deprecated'};
     sct_schema.property = {'Type', 'Stale', 'Deprecated'};
     sct_schema.method   = {'Examples', 'Group', 'Deprecated'};
     sct_schema.removed  = struct( ...

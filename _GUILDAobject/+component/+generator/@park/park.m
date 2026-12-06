@@ -66,6 +66,17 @@ classdef park < component.generator.abstract
 % \end{aligned}
 % ```
 %
+% <@Citations>
+% - P. W. Sauer, M. A. Pai, and J. H. Chow, *Power System Dynamics and Stability: With
+%   Synchrophasor Measurement and Power System Toolbox*, 2nd ed. Hoboken, NJ, USA:
+%   Wiley-IEEE Press, 2017, Sects. 3.4, 5.3, pp. 29–35, 76–81, doi:
+%   [10.1002/9781119355755](https://doi.org/10.1002/9781119355755).
+% - P. Kundur, *Power System Stability and Control*. New York, NY, USA: McGraw-Hill, 1994,
+%   Sects. 3.4.9, 4.2, 5.1, ISBN 0-07-035958-X.
+% - F. Milano, *Power System Modelling and Scripting* (Power Systems). Berlin Heidelberg,
+%   Germany: Springer, 2010, Sect. 15.1.5, pp. 329–332, doi:
+%   [10.1007/978-3-642-13669-6](https://doi.org/10.1007/978-3-642-13669-6).
+%
 % <@Examples>
 % ```matlab
 % net = PowerNetwork();

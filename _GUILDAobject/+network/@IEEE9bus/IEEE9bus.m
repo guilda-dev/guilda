@@ -19,7 +19,7 @@ classdef IEEE9bus < PowerNetwork
 % - Lines are pi lines and transformers pi_transformer branches (tap 1); the line
 %   charging is given at each end (`C = b/2`), as in the v2 files.
 % - Generators are gen-1axis models. Their `M`, `D` and reactances are the values of
-%   the earlier simulator, not the textbook (Anderson & Fouad) machine data.
+%   the earlier simulator, not the machine data of the textbook example (Table 7.3).
 % - Loads are load-impedance models (constant impedance at the power-flow solution).
 % - By default (`LocalController=false`) each generator keeps the Static AVR and governor
 %   (`avr-static`, `gov-static`), which hold `Vfield` and `Pmech` at their equilibrium.
@@ -64,6 +64,12 @@ classdef IEEE9bus < PowerNetwork
 %    ===  :   Bus
 %    (.)  :   Bus Number
 % ```
+%
+% <@Citations>
+% - P. W. Sauer, M. A. Pai, and J. H. Chow, *Power System Dynamics and Stability: With
+%   Synchrophasor Measurement and Power System Toolbox*, 2nd ed. Hoboken, NJ, USA:
+%   Wiley-IEEE Press, 2017, Example 7.1, Sect. 7.3.4, pp. 142–145, doi:
+%   [10.1002/9781119355755](https://doi.org/10.1002/9781119355755).
 %
 % <@Examples>
 % Run the power flow and simulate a fault at bus 7:

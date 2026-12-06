@@ -7,24 +7,27 @@ classdef power < component.load.abstract
 % **Dynamic model**
 % The model is a dynamical system with state $x$, input $u$ and output $y$, connected
 % to its bus through the bus voltage $V$ and the current $I$ it injects.
-%
-% **State variables** $x$ (`sv_x`)
-% - none
+% The model has no state, no output and no parameter.
 %
 % **Input signals** $u$ (`sv_u`; the ports driven by local controllers and events)
 % - `Pload` [pu]: active power injected into the bus (negative for consumption).
 % - `Qload` [pu]: reactive power injected into the bus (negative for consumption).
 %
-% **Output signals** $y$ (`sv_y`; read by local controllers)
-% - none
-%
-% **Parameters** (`sv_para`)
-% - none
-%
-% **Equation**
+% **Equations** ($V$ is the complex bus voltage and $I$ the complex current injected into the bus)
 % ```math
 % I = \overline{\left(\frac{P_\mathrm{load} + jQ_\mathrm{load}}{V}\right)}
 % ```
+%
+% <@Citations>
+% - 石崎孝幸 編著, 川口貴弘, 河辺賢一 著, 『電力系統のシステム制御工学
+%   ―システム数理とMATLABシミュレーション―』 (計測・制御セレクションシリーズ 4),
+%   計測自動制御学会 編, コロナ社, 2022, Sect. 2.4.1, ISBN 978-4-339-03384-7,
+%   [publisher page](https://www.coronasha.co.jp/np/isbn/9784339033847/).
+% - 電力系統安定運用技術専門委員会, 「電力系統安定運用技術」, 『電気協同研究』, vol. 47,
+%   no. 1, 電気協同研究会, 1991, Sect. 3-1-1, p. 19.
+% - F. Milano, *Power System Modelling and Scripting* (Power Systems). Berlin Heidelberg,
+%   Germany: Springer, 2010, Sect. 10.3.1, pp. 257–259, doi:
+%   [10.1007/978-3-642-13669-6](https://doi.org/10.1007/978-3-642-13669-6).
 %
 % <@Examples>
 % ```matlab

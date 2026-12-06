@@ -4,16 +4,7 @@ classdef (Sealed) Retrofit < LocalController
 % goes under the Static AVR of a generator (role "pss", like a PSS) and drives its
 % `Vpss` input, so that `Vfield = Vfd_ref + Vpss`. It observes all the states `x` of the
 % generator ("Xall") and holds a copy `hat_x` of them, driven by the generator model
-% with its inputs at the equilibrium:
-%
-% ```math
-% E\,\dot{\hat{x}} = f(x, V, u^*) - A_d\,(x - \hat{x}), \qquad
-% V_\mathrm{pss} = -K\,(x - \hat{x})
-% ```
-%
-% where `E dx/dt = f(x, V, u)` is the generator, `u* = [Pmech*; Vfield*]` its
-% equilibrium input, `A_d = df/dx` and `B = df/dVfield` at the equilibrium (`V` and
-% `u` fixed there), and `K = lqr(E\A_d, E\B, Q, R)`.
+% with its inputs at the equilibrium (see Equations below).
 %
 % Properties:
 %
@@ -58,14 +49,55 @@ classdef (Sealed) Retrofit < LocalController
 %   point is then not exactly an equilibrium of the controller: `E dhat_x/dt = f(x, V, u*)`
 %   is not 0 when the input of the generator there differs from `u*`.
 %
-% **State variables** $x$ (`sv_x`)
-% - `hat_<name>` for each state `<name>` of the generator: the compensator copy of it.
+% **Dynamic model**
+% The controller is a dynamical system with state $\hat{x}$, input $x$ (the states of the
+% generator) and output $V_\mathrm{pss}$.
 %
-% **Input signals** $u$ (`sv_u`)
-% - All the states of the generator ("Xall").
+% **State variables** $\hat{x}$ (`sv_x`)
+% - `hat_<name>`: Compensator copy of the state `<name>` of the generator, one for each of
+%   its states, in the order of its `sv_x`.
+%
+% **Input signals** $x$ (`sv_u`)
+% - `Xall`: All the states of the generator, in the order of its `sv_x`.
 %
 % **Output signals** $y$ (`sv_y`)
-% - `Vpss` [pu]: the `Vpss` input of the Static AVR.
+% - `Vpss` [pu]: Stabilizing signal, the `Vpss` input of the Static AVR.
+%
+% **Equations** ($E\dot{x} = f(x, V, u)$ is the generator, $u^*$ its equilibrium input;
+% $A_d = \partial f/\partial x$ and $B = \partial f/\partial V_\mathrm{field}$ at the
+% equilibrium, with $V$ and $u$ fixed there; $Q$ and $R$ are the properties `Q` and `R`)
+% ```math
+% E\,\dot{\hat{x}} = f(x, V, u^*) - A_d\,(x - \hat{x})
+% ```
+% with
+% ```math
+% V_\mathrm{pss} = -K\,(x - \hat{x}), \quad K = \mathrm{lqr}(E^{-1}A_d,\ E^{-1}B,\ Q,\ R)
+% ```
+%
+% <@Citations>
+% - 石崎孝幸 編著, 川口貴弘, 河辺賢一 著, 『電力系統のシステム制御工学
+%   ―システム数理とMATLABシミュレーション―』 (計測・制御セレクションシリーズ 4),
+%   計測自動制御学会 編, コロナ社, 2022, Sect. 5.4, ISBN 978-4-339-03384-7,
+%   [publisher page](https://www.coronasha.co.jp/np/isbn/9784339033847/).
+% - T. Ishizaki, T. Sadamoto, J. Imura, H. Sandberg, and K. H. Johansson, "Retrofit
+%   control: Localization of controller design and implementation," *Automatica*, vol. 95,
+%   pp. 336–346, 2018, doi:
+%   [10.1016/j.automatica.2018.05.033](https://doi.org/10.1016/j.automatica.2018.05.033).
+% - T. Sadamoto, A. Chakrabortty, T. Ishizaki, and J. Imura, "Retrofit control of
+%   wind-integrated power systems," *IEEE Trans. Power Syst.*, vol. 33, no. 3, pp.
+%   2804–2815, 2018, doi:
+%   [10.1109/TPWRS.2017.2750411](https://doi.org/10.1109/TPWRS.2017.2750411).
+% - H. Sasahara, T. Ishizaki, T. Sadamoto, T. Masuta, Y. Ueda, H. Sugihara, N. Yamaguchi,
+%   and J. Imura, "Damping performance improvement for PV-integrated power grids via
+%   retrofit control," *Control Eng. Pract.*, vol. 84, pp. 92–101, 2019, doi:
+%   [10.1016/j.conengprac.2018.11.004](https://doi.org/10.1016/j.conengprac.2018.11.004).
+% - T. Ishizaki, T. Kawaguchi, H. Sasahara, and J. Imura, "Retrofit control with
+%   approximate environment modeling," *Automatica*, vol. 107, pp. 442–453, 2019, doi:
+%   [10.1016/j.automatica.2019.06.010](https://doi.org/10.1016/j.automatica.2019.06.010).
+% - T. Ishizaki, H. Sasahara, M. Inoue, T. Kawaguchi, and J. Imura, "Modularity-in-design
+%   of dynamical network systems: Retrofit control approach," *IEEE Trans. Autom.
+%   Control*, vol. 66, no. 11, pp. 5205–5220, 2021, doi:
+%   [10.1109/TAC.2020.3035631](https://doi.org/10.1109/TAC.2020.3035631).
 %
 % <@Examples>
 % Put a generator back on its Static AVR, attach the controller and simulate an
