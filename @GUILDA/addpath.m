@@ -2,9 +2,9 @@ function addpath()
 % Add paths for use of this software
 % The root folder (".") comes first: it holds @GUILDA, so GUILDA.config and
 % the other GUILDA methods work from any current folder.
-% The optional folders _GUILDAverification and _GUILDAtextbook at the root are
-% added when they exist, each folder only (not its subfolders); a missing one
-% is skipped without a message.
+% The optional folder _GUILDAtextbook at the root is added when it exists,
+% the folder only (not its subfolders); when it is missing, it is skipped
+% without a message.
 % The folders of the setting Startup.ModelFolder (model classes of the user) are added
 % after them at the end of the path, each with its subfolders except hidden folders and
 % folders named archive (genpath: package and class folders are found through their
@@ -17,7 +17,7 @@ function addpath()
     GUILDApath = GUILDA.pwd;
     pathlist = fileread(fullfile(GUILDApath,"@GUILDA","config","ListPath.txt"));
     pathlist = [".", string( strsplit(strtrim(pathlist)) )];
-    sv_optional  = ["_GUILDAverification", "_GUILDAtextbook"];
+    sv_optional  = "_GUILDAtextbook";
     pathlist = [pathlist, sv_optional(arrayfun(@(s) isfolder(fullfile(GUILDApath,s)), sv_optional))];
     flag_warning = false;
     maxchar      = max(cellfun(@(c) numel(c), pathlist)) + 1;
