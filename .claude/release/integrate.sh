@@ -6,15 +6,14 @@
 #   bash .claude/release/integrate.sh X.Y
 #
 # Makes one commit on top of versionX.Y whose tree is the tip of DEV_BRANCH
-# (common.sh) minus INTEGRATION_EXCLUDE (common.sh), minus the submodules in
-# INTEGRATION_EXCLUDE_SUBMODULES (common.sh; gitlink and .gitmodules entry),
-# and minus the dev-only blocks below, with the message "chore: integrate <DEV_BRANCH> (<short sha>)". The development history is
+# (common.sh) minus INTEGRATION_EXCLUDE (common.sh) and minus the dev-only
+# blocks below, with the message "chore: integrate <DEV_BRANCH> (<short sha>)". The development history is
 # not brought in: the commit's only parent is the previous versionX.Y tip.
 # The branch ref is moved by fast-forward with git plumbing, so no checkout,
 # branch switch or working-tree change is needed. Nothing is pushed: the push
 # command is printed at the end. If the new tree still has an excluded path,
-# an excluded submodule entry in .gitmodules, or a match of ASSISTANT_NAMES,
-# the branch is not moved.
+# a submodule of a private repository (PRIVATE_SUBMODULE_URLS in common.sh),
+# or a match of ASSISTANT_NAMES, the branch is not moved.
 # Rules: _GUILDAdoc/developer/git-workflow.html#integration
 set -u
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -73,28 +72,6 @@ export GIT_INDEX_FILE=$tmp/index
 git read-tree "$dev" || die "cannot read the tree of $DEV_BRANCH"
 git rm -r -q -f --cached --ignore-unmatch -- "${INTEGRATION_EXCLUDE[@]}" >/dev/null ||
   die "cannot remove the excluded paths from the snapshot"
-# update-index, not git rm: git rm on a gitlink refuses when the working
-# tree's .gitmodules differs from the index.
-git update-index --force-remove -- "${INTEGRATION_EXCLUDE_SUBMODULES[@]}" ||
-  die "cannot remove the excluded submodules from the snapshot"
-# Cut the excluded submodules' entries from .gitmodules; drop the file when no
-# entry is left.
-if git cat-file -e "$dev:.gitmodules" 2>/dev/null; then
-  git cat-file blob "$dev:.gitmodules" >"$tmp/gitmodules" || die "cannot read .gitmodules of $DEV_BRANCH"
-  entries=$(git config -f "$tmp/gitmodules" --get-regexp '^submodule\..*\.path$')
-  while read -r key value; do
-    for p in "${INTEGRATION_EXCLUDE_SUBMODULES[@]}"; do
-      [ "$value" != "$p" ] || git config -f "$tmp/gitmodules" --remove-section "${key%.path}" ||
-        die "cannot remove ${key%.path} from .gitmodules"
-    done
-  done <<<"$entries"
-  if [ -z "$(git config -f "$tmp/gitmodules" --list)" ]; then
-    git update-index --force-remove .gitmodules || die "cannot remove the empty .gitmodules from the snapshot"
-  else
-    blob=$(git hash-object -w "$tmp/gitmodules") || die "cannot write the edited .gitmodules"
-    git update-index --cacheinfo "100644,$blob,.gitmodules" || die "cannot stage the edited .gitmodules"
-  fi
-fi
 # Replace each file that has dev-only markers (outside the excluded paths) by
 # a stripped copy.
 not_excluded=()
@@ -117,14 +94,12 @@ unset GIT_INDEX_FILE
 new=$(git commit-tree "$tree" -p "$old" -m "chore: integrate $DEV_BRANCH ($dev_short)") ||
   die "cannot create the integration commit"
 
-left=$(git ls-tree -r --name-only "$new" -- "${INTEGRATION_EXCLUDE[@]}" "${INTEGRATION_EXCLUDE_SUBMODULES[@]}")
+left=$(git ls-tree -r --name-only "$new" -- "${INTEGRATION_EXCLUDE[@]}")
 [ -z "$left" ] || die "the integration commit still contains excluded paths ($branch not moved):
 $left"
-left=$(git config --blob "$new:.gitmodules" --get-regexp '^submodule\..*\.path$' 2>/dev/null |
-  while read -r key value; do
-    for p in "${INTEGRATION_EXCLUDE_SUBMODULES[@]}"; do [ "$value" != "$p" ] || echo "$key = $value"; done
-  done)
-[ -z "$left" ] || die "the integration commit still lists excluded submodules in .gitmodules ($branch not moved):
+left=$(private_submodules "$new")
+[ -z "$left" ] || die "the integration commit has a submodule of a private repository ($branch not moved).
+Remove it from $DEV_BRANCH:
 $left"
 # git grep on a commit does not enter submodules (gitlinks).
 hits=$(git grep -n -i -E "$ASSISTANT_NAMES" "$new" | sed "s|^$new:||")
@@ -137,7 +112,7 @@ git update-ref -m "integrate: $DEV_BRANCH ($dev_short)" "refs/heads/$branch" "$n
 
 echo "Integrated $DEV_BRANCH ($dev_short) into $branch: $(git rev-parse --short "$old") -> $(git rev-parse --short "$new")"
 echo "Excluded paths absent: ${INTEGRATION_EXCLUDE[*]}"
-echo "Excluded submodules absent (gitlink and .gitmodules): ${INTEGRATION_EXCLUDE_SUBMODULES[*]}"
+echo "No submodule of a private repository ('$PRIVATE_SUBMODULE_URLS')"
 echo "Dev-only blocks removed from: ${stripped[*]:-(none)}"
 echo "No match of '$ASSISTANT_NAMES' in the snapshot (submodules not searched)"
 git diff --shortstat "$old" "$new"

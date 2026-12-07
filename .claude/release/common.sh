@@ -11,13 +11,20 @@ DEV_BRANCH=refactor/design-alignment
 # notes, editor settings, and the older singular Copilot file name.
 INTEGRATION_EXCLUDE=("${ASSISTANT_PATHS[@]}" notes .vscode .github/copilot-instruction.md)
 
-# Submodule paths left out of every versionX.Y snapshot and of main: the
-# gitlink is dropped and its [submodule] entry is cut from .gitmodules
-# (.gitmodules itself is dropped when no entry is left). Only the development
-# and work branches carry these submodules. The documentation site (guilda-doc)
-# and the slides (guilda-slides) are not submodules here: they hold GUILDA as
-# their submodule guilda/ instead.
-INTEGRATION_EXCLUDE_SUBMODULES=(_GUILDAverification)
+# Submodule URLs that must never reach versionX.Y or main (private
+# repositories; extended regex). This repository has no submodule: the
+# documentation site (guilda-doc), the slides (guilda-slides) and the
+# verification (guilda-verification, private) hold GUILDA as their submodule
+# guilda/ instead. integrate.sh and release.sh stop when .gitmodules of the
+# snapshot or of main lists one of these URLs.
+PRIVATE_SUBMODULE_URLS='guilda-verification'
+
+# Print the [submodule] url entries of .gitmodules in commit $1 that match
+# PRIVATE_SUBMODULE_URLS (nothing when there is no .gitmodules).
+private_submodules() {
+  git config --blob "$1:.gitmodules" --get-regexp '^submodule\..*\.url$' 2>/dev/null |
+    grep -E "$PRIVATE_SUBMODULE_URLS" || true
+}
 
 die() {
   echo "error: $*" >&2

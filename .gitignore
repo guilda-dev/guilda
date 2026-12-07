@@ -64,4 +64,7 @@ _GUILDAdoc/database/images
 # (.claude/settings.json and .claude/hooks/ are shared and committed)
 .claude/worktrees/
 .claude/settings.local.json
+# The verification folder of older checkouts (guilda-verification is now a
+# separate repository that holds GUILDA as its submodule guilda/)
+_GUILDAverification/
 # <<< dev-only

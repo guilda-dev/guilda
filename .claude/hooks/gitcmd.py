@@ -17,8 +17,9 @@ import urllib.parse
 WORK_BRANCH = re.compile(r"^(feature|fix|refactor|docs|test)/([0-9]+-)?[a-z0-9]+(-[a-z0-9]+)*$")
 # Long-lived branches: main (releases) and the version branch versionX.Y (snapshots).
 PROTECTED_BRANCH = re.compile(r"^(main|version[0-9]+\.[0-9]+)$")
-# Internal repositories that use a single main branch (no work branches): the
-# submodules _GUILDAslides and _GUILDAverification. Matched on the repository
+# Internal repositories that use a single main branch (no work branches):
+# guilda-slides and guilda-verification, separate repositories that hold GUILDA
+# as their submodule guilda/. Matched on the repository
 # name at the end of the origin URL, SSH or HTTPS, with or without ".git".
 MAIN_ONLY_REPO = re.compile(r"(^|[/:])guilda-(slides|verification)(\.git)?/*$")
 # A local-path origin (a local clone) is followed to that clone's own origin, at

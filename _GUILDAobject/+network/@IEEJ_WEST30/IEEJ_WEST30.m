@@ -88,8 +88,8 @@ classdef IEEJ_WEST30 < PowerNetwork
 % only (`LocalController=false`, the default) both are unstable: the largest real
 % eigenvalues are about +0.20 1/s at peak and +0.18 1/s at night.
 %
-% The comparisons with the report are in `_GUILDAverification/IEEJ_WEST30_peak/` and
-% `_GUILDAverification/IEEJ_WEST30_night/` of the repository, one folder per section:
+% The comparisons with the report are in `IEEJ_WEST30_peak/` and `IEEJ_WEST30_night/` of the
+% verification repository guilda-verification, one folder per section:
 % `+PF/README.md` (network data, generator, exciter and governor constants, and the
 % power flow against the flow diagram, fig. 4.24) and `+TimeResponse/README.md` (the
 % transient stability cases of table 4.13), each with its reference, data, script and

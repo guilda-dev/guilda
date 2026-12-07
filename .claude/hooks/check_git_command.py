@@ -6,8 +6,8 @@
 - No `git merge` / `git cherry-pick` on main: releases go through
   .claude/release/release.sh, which keeps assistant config out of main (git-workflow.html#release)
 
-Exception: the internal submodule repositories guilda-slides (_GUILDAslides) and
-guilda-verification (_GUILDAverification) use main only. There, commits on main or a
+Exception: the internal repositories guilda-slides and guilda-verification (separate
+repositories that hold GUILDA as their submodule guilda/) use main only. There, commits on main or a
 detached HEAD and merge/cherry-pick on main are allowed; force-pushing or deleting
 main is still blocked. The repository is recognised by its origin URL
 (gitcmd.is_main_only_repo); a local-path origin (a local clone) is followed to that

@@ -85,8 +85,8 @@ classdef IEEJ_EAST10 < PowerNetwork
 %   (night).
 % - The long-period oscillation is about 2.0 s (peak) and 2.2 s (night) with governors,
 %   2.0 s and 2.3 s without; the report states about 2 s and 3 s for its model.
-% - The verification against the report is in `_GUILDAverification/IEEJ_EAST10_peak/`
-%   and `_GUILDAverification/IEEJ_EAST10_night/`, one folder per section: `+PF` compares
+% - The verification against the report is in `IEEJ_EAST10_peak/` and `IEEJ_EAST10_night/` of the
+%   verification repository guilda-verification, one folder per section: `+PF` compares
 %   the input data with the Y-method data and the power flow with figure 4.3, and
 %   `+TimeResponse` compares the dynamic parameters with the source and the fault cases
 %   of table 4.3 (21 at peak, 23 at night) with the report. See the README.md of each
