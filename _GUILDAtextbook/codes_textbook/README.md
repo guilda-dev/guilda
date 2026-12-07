@@ -166,4 +166,4 @@ v4 の母線の地絡（`add_fault`, 状態 `"BG"`）も地絡中の母線の電
 
 ## 検証
 
-旧版と v4 版の数値の比較は `_GUILDAverification/Textbook/codes/README.md` にあります。
+旧版と v4 版の数値の比較は guilda-verification の `Textbook/codes/README.md` にあります。

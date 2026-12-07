@@ -118,8 +118,8 @@ classdef IEEJ_EAST30 < PowerNetwork
 %
 % Verification:
 %
-% The comparisons with the report are in `_GUILDAverification/IEEJ_EAST30_peak/` and
-% `_GUILDAverification/IEEJ_EAST30_night/` of the repository, one folder per section:
+% The comparisons with the report are in `IEEJ_EAST30_peak/` and `IEEJ_EAST30_night/` of the
+% verification repository guilda-verification, one folder per section:
 % `+PF/README.md` (network data, generator, exciter and governor constants, and the
 % power flow against the flow diagram, fig. 4.17) and `+TimeResponse/README.md` (the
 % transient stability cases of table 4.9, 3LG-O faults), each with its data and script.

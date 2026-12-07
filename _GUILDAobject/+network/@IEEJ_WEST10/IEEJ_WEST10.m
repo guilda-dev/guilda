@@ -97,8 +97,8 @@ classdef IEEJ_WEST10 < PowerNetwork
 %   +0.0011), and of 2.1 s at night, with almost no damping (real part -0.0009). The
 %   slowest swing modes are of 2.5 s (peak) and 2.1 s (night) with governors, and 2.9 s
 %   and 2.3 s without. The report gives periods of about 3 s (peak) and 2.5 s (night).
-% - The verification against the report is in `_GUILDAverification/IEEJ_WEST10_peak/`
-%   and `_GUILDAverification/IEEJ_WEST10_night/`, one folder per section: `+PF` compares
+% - The verification against the report is in `IEEJ_WEST10_peak/` and `IEEJ_WEST10_night/` of the
+%   verification repository guilda-verification, one folder per section: `+PF` compares
 %   the input data with the Y-method data and the power flow with figure 4.10, and
 %   `+TimeResponse` compares the dynamic parameters with the source and the transient
 %   stability cases of table 4.5 (13 per section) with the report. See the README.md of
