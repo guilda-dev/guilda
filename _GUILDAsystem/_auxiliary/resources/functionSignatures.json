@@ -597,10 +597,21 @@
       {"name":"obj","kind":"required","type":"ResultODE"},
       {"name":"Quantity","kind":"namevalue","type":[["string","scalar","choices=cellstr([\"Vabs\"; \"Vangle\"; \"P\"; \"Q\"; unique([strings(0,1); tools.vcellfun(@(T) T.Name(ismember(T.Kind, [\"x\", \"u\", \"y\"]) & ismember(T.Owner, [strings(0,1); vertcat(obj.c_component{:})])), repmat({[obj.tab_variable; obj.tab_output]}, height(obj.tab_variable) > 0, 1))], \"stable\")])"],["string","scalar"]],"purpose":"\"Vabs\", \"Vangle\", \"P\", \"Q\", or a state, input or output name of the components. Default: \"Vabs\"."},
       {"name":"Bus","kind":"namevalue","type":[["string","choices=cellstr([\"all\"; obj.sv_bus])"],["string"]],"purpose":"Tags of the buses to draw (for a component quantity: the buses of the components); \"all\" for every bus. Default: \"all\"."},
+      {"name":"Owner","kind":"namevalue","purpose":"Tags of the owners to draw (buses or components, as get_trajectory); \"all\" for every owner. Default: \"all\"."},
+      {"name":"Reference","kind":"namevalue","type":["string","scalar"],"purpose":"\"none\", \"COI\", \"slack\", or the tag of a component (as get_trajectory). Default: \"none\"."},
+      {"name":"Deviation","kind":"namevalue","type":["logical","scalar"],"purpose":"Draw the change from the value at the first time (as get_trajectory). Default: false."},
+      {"name":"Unit","kind":"namevalue","type":["string","scalar"],"purpose":"\"\" for the default unit; \"rad\" | \"deg\" for delta and Vangle, \"pu\" | \"Hz\" for omega. Default: \"\"."},
+      {"name":"Time","kind":"namevalue","type":["double"],"purpose":"[s] [t0 t1]: range of the time axis and of the data drawn. Default: [-Inf,Inf]."},
+      {"name":"Legend","kind":"namevalue","type":["string","scalar","choices=cellstr([\"auto\",\"on\",\"off\"])"],"purpose":"\"auto\": shown with at most 10 lines; \"on\"; \"off\". Default: \"auto\"."},
+      {"name":"Title","kind":"namevalue","type":["string","scalar"],"purpose":"Title of the chart; missing for the default, \"\" for none. Default: missing."},
+      {"name":"Event","kind":"namevalue","type":["logical","scalar"],"purpose":"Shade the faults and mark the times of the other disturbances of the scenario. Default: false."},
+      {"name":"Compare","kind":"namevalue","type":["cell"],"purpose":"Other results (ResultODE) drawn on the same axes, one color per result. Default: {}."},
+      {"name":"Label","kind":"namevalue","type":["string"],"purpose":"Names of the results, this result first; default \"Result 1\", \"Result 2\", ... Default: strings(0,1)."},
+      {"name":"Limit","kind":"namevalue","type":["double"],"purpose":"Values of horizontal reference lines (yline). Default: zeros(0,1)."},
       {"name":"Parent","kind":"namevalue","purpose":"Container (figure, uifigure, uipanel, uitab, uigridlayout) or axes/uiaxes to draw in; [] for a new figure. Default: []."}
     ],
     "outputs": [
-      {"name":"G","purpose":"The chart (GraphChart), one line per bus or component."}
+      {"name":"G","purpose":"The chart (GraphChart), one line per bus or component (of each result with Compare)."}
     ]
   },
   "ResultODE.get_trajectory": {
@@ -609,7 +620,10 @@
       {"name":"Quantity","kind":"ordered","type":[["string","scalar","choices=cellstr([\"Vabs\"; \"Vangle\"; \"P\"; \"Q\"; unique([strings(0,1); tools.vcellfun(@(T) T.Name(ismember(T.Kind, [\"x\", \"u\", \"y\"]) & ismember(T.Owner, [strings(0,1); vertcat(obj.c_component{:})])), repmat({[obj.tab_variable; obj.tab_output]}, height(obj.tab_variable) > 0, 1))], \"stable\")])"],["string","scalar"]],"purpose":"\"Vabs\", \"Vangle\", \"P\", \"Q\", or a state, input or output name of the components. Default: \"Vabs\"."},
       {"name":"Bus","kind":"namevalue","type":[["string","choices=cellstr([\"all\"; obj.sv_bus])"],["string"]],"purpose":"Tags of the buses (for a component quantity: the buses of the components); \"all\" for every bus. Default: \"all\"."},
       {"name":"Owner","kind":"namevalue","type":[["string","choices=cellstr([\"all\"; obj.sv_bus; vertcat(strings(0,1), obj.c_component{:})])"],["string"]],"purpose":"Tags of the owners to keep (buses or components); \"all\" for every owner. Default: \"all\"."},
-      {"name":"Reference","kind":"namevalue","type":["string","scalar","choices=cellstr([\"none\",\"COI\"])"],"purpose":"\"none\": the values; \"COI\": relative to the center of inertia, with a column COI. Default: \"none\"."}
+      {"name":"Reference","kind":"namevalue","type":["string","scalar"],"purpose":"\"none\", \"COI\" (with a column COI), \"slack\", or the tag of a component. Default: \"none\"."},
+      {"name":"Deviation","kind":"namevalue","type":["logical","scalar"],"purpose":"Subtract the value at the first time, after the reference. Default: false."},
+      {"name":"Unit","kind":"namevalue","type":["string","scalar"],"purpose":"\"\" for the default unit; \"rad\" | \"deg\" for delta and Vangle, \"pu\" | \"Hz\" for omega. Default: \"\"."},
+      {"name":"Time","kind":"namevalue","purpose":"[s] [t0 t1] for an interval, a scalar for one interpolated row, or \"end\" for the last row. Default: [-Inf,Inf]."}
     ],
     "outputs": [
       {"name":"tab","purpose":"Column t [s], then one column per owner named by its tag (and COI with Reference=\"COI\")."}
