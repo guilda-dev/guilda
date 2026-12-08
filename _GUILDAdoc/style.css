@@ -223,6 +223,10 @@ body.home-layout main { max-width: 1000px; width: 100%; box-sizing: border-box; 
 .tab-content > p, .tab-content > ul, .tab-content > ol:not([class]), .tab-content section > p, .tab-content section > ul { max-width: 50em; }
 .tab-content.active { display: block; }
 
+/* Content images: a plain <img> (no class) set as a block in the page body sits centred in its
+   column when it is narrower. Zero specificity, so every class rule (icons, cards, grids) wins. */
+:where(main, main section, main article, main figure, main div) > :where(img:not([class])) { display: block; margin-left: auto; margin-right: auto; }
+
 /* Title block of the Home tab: the name in ink, the full name under it */
 .hero { padding: 16px 0 4px; }
 .hero-text { min-width: 0; }
@@ -1652,12 +1656,12 @@ body.doc-layout .meta-box table th {
 
 /* Getting Started: startup GIF and settings screenshot */
 .gs-demo { margin: 14px 0 18px; }
-.gs-demo img { display: block; width: 100%; max-width: 720px; height: auto; border: 1px solid var(--line); border-radius: var(--radius); }
-.gs-settings-img { display: block; width: 100%; max-width: 420px; height: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); }
+.gs-demo img { display: block; width: 100%; max-width: 720px; height: auto; margin: 0 auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.gs-settings-img { display: block; width: 100%; max-width: 420px; height: auto; margin: 16px auto; border: 1px solid var(--line); border-radius: var(--radius); }
 
 /* Tutorial: Basic Workflow flowchart */
 .tutorial-flow { margin: 16px 0 8px; }
-.tutorial-flow img { display: block; width: 100%; max-width: 720px; height: auto; }
+.tutorial-flow img { display: block; width: 100%; max-width: 720px; height: auto; margin: 0 auto; }
 
 /* Tutorial tab: links to its sections */
 .tutorial-toc { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 24px; padding: 0 0 12px; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
