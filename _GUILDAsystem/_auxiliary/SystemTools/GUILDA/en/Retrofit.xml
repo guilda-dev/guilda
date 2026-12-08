@@ -5,5 +5,6 @@
         <entry key="SingularMass">{0}: the mass matrix E of ''{1}'' is singular; the Retrofit controller needs a generator without algebraic states.</entry>
         <entry key="WeightSize">{0}: Q must be {1}x{2} (states {3}) and R a scalar (input Vfield).</entry>
         <entry key="WeightShape">{0} must be a vector or a square matrix.</entry>
+        <entry key="NotDesigned">{0}: K is not designed yet; run net.initialize first.</entry>
     </message>
 </rsccat>

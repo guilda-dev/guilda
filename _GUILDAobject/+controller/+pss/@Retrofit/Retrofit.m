@@ -171,6 +171,10 @@ classdef (Sealed) Retrofit < LocalController
         end
     end
 
+    methods
+        cv_lambda = get_design_eigenvalue(obj)
+    end
+
     methods (Hidden)
         sv_in = driven_inputs(obj, target)
         sct = get_option(obj)
