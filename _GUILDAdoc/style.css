@@ -262,14 +262,18 @@ body.home-layout main { max-width: 1000px; width: 100%; box-sizing: border-box; 
   .tabs { width: 100%; }
   .tab-button { padding: 10px 12px 9px; }
 }
-/* Phones: the six tabs wrap into a 3 x 2 grid, icon above the label, and the header
-   scrolls away with the page instead of covering a third of the screen (as on guilda-doc). */
+/* Phones: the seven tabs wrap into two rows (four, then three), icon above the label, and
+   the header scrolls away with the page instead of covering a third of the screen (as on guilda-doc). */
 @media (max-width: 560px) {
   body.home-layout > header { position: static; }
   .tab-content { scroll-margin-top: 240px; }
   .header-content { padding: 10px 12px 0; }
-  .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; overflow: visible; }
-  .tab-button { flex-direction: column; justify-content: center; gap: 2px; min-width: 0; padding: 8px 2px 7px; font-size: 0.8rem; line-height: 1.25; white-space: normal; text-align: center; }
+  .tabs { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0; overflow: visible; }
+  .tabs > .tab-button { grid-column: span 3; }
+  .tabs > .tab-button:nth-child(n+5) { grid-column: span 4; }
+  .tab-button { flex-direction: column; justify-content: center; gap: 2px; min-width: 0; padding: 8px 2px 7px; font-size: clamp(0.68rem, 3.1vw, 0.8rem); line-height: 1.25; white-space: normal; text-align: center; }
+  a.tab-button.tab-link::after { content: none; }
+  .tab-icon { width: 20px; height: 20px; }
 }
 
 /* About tab */
@@ -313,15 +317,6 @@ body.home-layout main { max-width: 1000px; width: 100%; box-sizing: border-box; 
 .about-seci .about-seci-logo { position: absolute; left: 50%; top: 50%; width: 15%; height: auto; transform: translate(-50%, -50%) rotate(-8deg); border-radius: 14%; }
 .about-guild { margin: 0 0 8px; }
 
-.about-compare { padding: 44px 0 20px; border-top: 1px solid var(--line); }
-.compare-scroll { overflow-x: auto; }
-.compare-table { display: table; min-width: 480px; margin: 8px 0 10px; }
-.compare-table th:not(:first-child), .compare-table td:not(:first-child) { text-align: center; width: 24%; }
-.compare-table tr:hover { background: none; }
-.mark-yes { color: var(--ink); font-weight: 600; font-size: 1.05rem; }
-.mark-part { color: var(--muted); font-size: 0.88rem; }
-.mark-core { color: var(--ink); font-size: 0.88rem; font-weight: 600; }
-.compare-note { color: var(--muted); font-size: 0.88rem; max-width: 760px; }
 
 .about-reading { padding: 28px 0 0; border-top: 1px solid var(--line); }
 .about-reading h2 { font-size: 1.2rem; }
@@ -1674,31 +1669,7 @@ body.doc-layout .meta-box table th {
 .tutorial-title { margin: 0; font-size: 1rem; color: var(--ink); }
 .tutorial-summary { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
 
-/* What you can analyze with GUILDA: one card per lecture Part (database/list_Lectures.js) */
-.analysis-cards { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 18px 0 8px; padding: 0; }
-.analysis-cards { gap: 0; border-top: 1px solid var(--line); }
-.analysis-card { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(25em, 1fr); gap: 0 24px; margin: 0; border-bottom: 1px solid var(--line); background: var(--surface); scroll-margin-top: 104px; }
-.analysis-card-link { display: flex; flex-direction: column; flex: 1; gap: 4px; box-sizing: border-box; padding: 14px 0; color: var(--ink); text-decoration: none; }
-a.analysis-card-link:hover, a.analysis-card-link:focus-visible { color: var(--ink); }
-a.analysis-card-link:hover .analysis-card-more, a.analysis-card-link:focus-visible .analysis-card-more { color: var(--brand-strong); text-decoration-color: currentColor; }
-/* The Live Script of the Part beside the link: its open command */
-.analysis-card-script { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 12px 0; }
-.analysis-card-script-label { color: var(--muted); font-size: 0.85rem; }
-.analysis-card-script .handson-cmd { margin-top: 0; }
-.analysis-card-script .handson-cmd pre { padding: 6px 10px; font-size: 0.74rem; }
-.analysis-card-script .handson-copy { padding: 0 10px; font-size: 0.76rem; }
 .handson-index .handson-media a { display: block; width: 100%; height: 100%; }
-.analysis-card-head { display: flex; align-items: baseline; gap: 8px; }
-.analysis-card-field { color: var(--muted); font-size: 0.88rem; }
-.analysis-card-title { margin: 0; font-size: 1rem; line-height: 1.45; word-break: auto-phrase; }
-.analysis-card-summary { margin: 0; color: var(--ink-2); font-size: 0.9rem; line-height: 1.6; }
-.analysis-card-more { color: var(--brand); font-size: 0.88rem; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--brand) 45%, transparent); text-underline-offset: 0.18em; }
-.analysis-card.is-pending .analysis-card-title { color: var(--muted); }
-.analysis-card .lec-pending { align-self: flex-start; }
-@media (max-width: 760px) {
-  .analysis-card { grid-template-columns: minmax(0, 1fr); }
-  .analysis-card-script { padding-top: 0; }
-}
 
 /* Hands-on Tutorial: one compact row per Step (number, title and summary, command); the one GIF is in Step 0 */
 /* Step 0 (Main.mlx), the table of contents, above the list of Steps */
@@ -1741,188 +1712,6 @@ a.analysis-card-link:hover .analysis-card-more, a.analysis-card-link:focus-visib
   .tutorial-ref-list li { grid-template-columns: minmax(0, 1fr); }
   .tutorial-ref-title { grid-row: auto; }
 }
-
-/* =========================================
-   Lecture notes (lecture/*.html, <body class="lec">)
-   Knowledge pages that go with the video lectures. Every page has the same parts:
-   top bar, hero, goals, sections with figures, summary, related Parts and Live
-   Scripts, references, pager. They use the light palette and the layout of the
-   developer pages (main of 900px, h1/h2, tables, code, "On this page" beside
-   main from 1440px); only the lecture parts below (lec-*) are their own.
-   Graphs are PNG images drawn by the Live Script of the Part (_GUILDAtutorial/PartN_*.mlx).
-   See notes/lecture-notes.md.
-========================================= */
-body.lec {
-  --lec-c1: var(--brand);    /* series colours; the Live Scripts that draw the graphs use the same */
-  --lec-c2: #2E6B3F;
-  --lec-c3: #9A5B00;
-  --lec-c4: #7A3E8F;
-  --lec-c1-soft: #EEF3F8;    /* soft series fills inside figures only, never page surfaces */
-  --lec-c2-soft: #EEF5F0;
-  --lec-c3-soft: #FAF3E8;
-  --lec-c4-soft: #F5EFF7;
-  --lec-toc-w: 228px;        /* the side column of the developer pages */
-  --lec-toc-gap: 24px;
-  color-scheme: light;
-}
-body.lec main.lec-main { max-width: 900px; width: 100%; margin: 16px auto 48px; min-height: 60vh; box-sizing: border-box; padding: clamp(16px, 5vw, 40px); background: var(--surface); }
-.lec code { font-family: var(--font-mono); background: var(--code-bg); padding: 1px 5px; border-radius: var(--radius); color: var(--ink); overflow-wrap: anywhere; }
-.lec pre { margin: 12px 0 20px; line-height: 1.5; }
-.lec pre code { background: transparent; padding: 0; overflow-wrap: normal; }
-/* Commands to run in MATLAB, one per line, in one block:
-   <pre class="lec-cmd"><code>net = network.IEEE9bus();
-   net.initialize();</code></pre>
-   lecture.js wraps each line in span.lec-cmd-line, which shows a ">>" prompt that
-   is not part of the copied text. A click selects the whole block. */
-.lec pre.lec-cmd { padding: 10px 14px; white-space: pre; }
-.lec pre.lec-cmd + pre.lec-cmd { margin-top: -12px; }  /* pages not yet merged into one block */
-.lec pre.lec-cmd code { user-select: all; -webkit-user-select: all; }
-.lec .lec-cmd-line::before { content: ">>\00a0"; color: var(--muted); user-select: none; -webkit-user-select: none; }
-
-.lec h2, .lec h3 { scroll-margin-top: 16px; }
-
-/* Top bar and pager */
-.lec-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin: 0 0 24px; font-size: 0.9rem; }
-.lec-back { display: inline-block; }
-.lec-series { color: var(--muted); }
-.lec-pager { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 48px 0 0; padding-top: 24px; border-top: 1px solid var(--line); }
-.lec-pager a, .lec-pager span.lec-pager-empty { display: block; padding: 4px 0; color: var(--ink-2); text-decoration: none; }
-.lec-pager a:hover b { color: var(--brand-strong); text-decoration-color: currentColor; }
-.lec-pager .is-next { text-align: right; grid-column: 2; }
-.lec-pager small { display: block; color: var(--muted); font-size: 0.88rem; }
-.lec-pager b { display: block; color: var(--brand); font-weight: 400; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--brand) 45%, transparent); text-underline-offset: 0.18em; }
-.lec-pager span.lec-pager-empty { color: var(--muted); }
-
-/* Hero */
-.lec-kicker { margin: 0 0 4px; color: var(--muted); font-size: 0.95rem; }
-.lec h1 { margin: 0 0 12px; font-size: clamp(1.5rem, 4vw, 1.85rem); }
-.lec-lead { margin: 0 0 8px; color: var(--ink-2); font-size: 1.05rem; }
-
-/* Article and "On this page": the list stays inline above the article, like
-   .dev-toc on the developer pages; from 1440px it moves to a fixed column right
-   of main, where the developer pages show theirs. */
-.lec-layout { display: block; }
-.lec-article { min-width: 0; }
-.lec-toc { margin: 24px 0 8px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 0.9rem; }
-.lec-toc p { margin: 0 0 6px; color: var(--muted); font-size: 0.88rem; }
-.lec-toc a { text-decoration: none; }
-.lec-toc a:hover { text-decoration: underline; }
-.lec-toc ol { margin: 0; padding-left: 1.4em; }
-.lec-toc li { margin: 2px 0; }
-@media (min-width: 1440px) {
-  .lec-layout > .lec-toc { position: fixed; top: 64px; left: calc(50% + 450px + var(--lec-toc-gap)); width: var(--lec-toc-w); max-height: calc(100vh - 88px); overflow-y: auto; margin: 0; padding: 0; background: none; border: 0; font-size: 0.86rem; line-height: 1.4; }
-  .lec-layout > .lec-toc + .lec-article > section:first-child h2 { border-top: 0; padding-top: 0; }
-  .lec-layout > .lec-toc p { padding-left: 12px; }
-  .lec-layout > .lec-toc ol { padding: 0; list-style: none; }
-  .lec-layout > .lec-toc a { display: block; padding: 4px 10px; border-left: 2px solid transparent; color: var(--ink-2); }
-  .lec-layout > .lec-toc a:hover { border-left-color: var(--line-strong); color: var(--brand); text-decoration: none; }
-}
-
-/* Sections */
-.lec-article > section { margin: 0; }
-.lec-article h2 { margin: 48px 0 14px; padding: 24px 0 0; border-top: 1px solid var(--line); font-size: 1.3rem; }
-.lec-article > section:first-child h2 { margin-top: 16px; }
-.lec-article h3 { margin: 24px 0 8px; font-size: 1.05rem; }
-.lec-article p, .lec-article li { line-height: 1.7; }
-.lec-goals ul { margin: 0; padding-left: 1.3em; }
-.lec-summary ul { padding-left: 1.3em; }
-.lec-questions { margin: 12px 0 16px; padding-left: 1.6em; }
-.lec-questions li { margin: 2px 0; }
-
-/* Callout and key terms */
-.lec-callout { margin: 16px 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius); }
-.lec-callout > :first-child { margin-top: 0; }
-.lec-callout > :last-child { margin-bottom: 0; }
-.lec-terms { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 20px; margin: 12px 0 16px; }
-.lec-terms dt { color: var(--ink); font-weight: 600; }
-.lec-terms dd { margin: 0 0 8px; }
-@media (min-width: 700px) {
-  .lec-terms { grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); }
-  .lec-terms dd { margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-  .lec-terms dt { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-}
-
-/* Text beside a figure only where both have room; stacked otherwise */
-.lec-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 28px; align-items: start; }
-@media (min-width: 900px) { .lec-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-
-/* Figures: a white card with a thin border, so that a white PNG or SVG has no
-   grey edge and the figure still stands apart from the text; the caption sits
-   under a hairline. A figure holds an image figure as inline SVG (.lec-svg) or a
-   graph as PNG from images/lecture/partN/ (drawn by the Live Script of the Part). .is-scroll keeps a wide SVG or PNG at its
-   min-width and scrolls it sideways on narrow screens instead of shrinking the text. */
-.lec-figure { margin: 24px 0 28px; padding: 16px 20px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-.lec-figure > svg, .lec-figure > img { display: block; width: 100%; height: auto; margin: 0 auto; }
-.lec-figure img { max-width: 100%; box-sizing: border-box; background: var(--surface); }
-.lec-figure figcaption { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; line-height: 1.55; }
-.lec-figure figcaption + figcaption { margin-top: 0; padding-top: 0; border-top: 0; }
-.lec-figure.is-scroll .lec-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.lec-figure.is-scroll .lec-scroll > svg, .lec-figure.is-scroll .lec-scroll > img { display: block; min-width: var(--lec-min-w, 640px); width: 100%; height: auto; }
-/* .is-compact keeps a small figure from growing past a readable size */
-.lec-figure.is-compact > svg, .lec-figure.is-compact > img, .lec-figure.is-compact .lec-scroll > svg, .lec-figure.is-compact .lec-scroll > img { max-width: var(--lec-fig-max, 560px); margin: 0 auto; }
-
-/* SVG vocabulary: colours come from the tokens, so figures follow the theme.
-   Text in two languages is two <text> elements with lang="en" / lang="ja". */
-.lec-svg { font-family: var(--font-sans); }
-.lec-svg text { fill: var(--ink-2); font-size: 14px; }
-.lec-svg .t-strong { fill: var(--ink); font-weight: 700; }
-.lec-svg .t-muted { fill: var(--muted); font-size: 12.5px; }
-.lec-svg .t-small { font-size: 12px; }
-.lec-svg .t-brand { fill: var(--brand); font-weight: 700; }
-.lec-svg .t-c2 { fill: var(--lec-c2); font-weight: 700; }
-.lec-svg .t-c3 { fill: var(--lec-c3); font-weight: 700; }
-.lec-svg .t-c4 { fill: var(--lec-c4); font-weight: 700; }
-.lec-svg .t-mid { text-anchor: middle; }
-.lec-svg .t-end { text-anchor: end; }
-.lec-svg .s-line { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
-.lec-svg .s-ink { fill: none; stroke: var(--ink-2); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-.lec-svg .s-brand { fill: none; stroke: var(--brand); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.lec-svg .s-c2 { fill: none; stroke: var(--lec-c2); stroke-width: 2; stroke-linecap: round; }
-.lec-svg .s-c3 { fill: none; stroke: var(--lec-c3); stroke-width: 2; stroke-linecap: round; }
-.lec-svg .s-c4 { fill: none; stroke: var(--lec-c4); stroke-width: 2; stroke-linecap: round; }
-.lec-svg .is-dashed { stroke-dasharray: 5 4; }
-.lec-svg .f-card { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.25; }
-.lec-svg .f-brand { fill: var(--lec-c1-soft); stroke: var(--brand); stroke-width: 1.5; }
-.lec-svg .f-c2 { fill: var(--lec-c2-soft); stroke: var(--lec-c2); stroke-width: 1.5; }
-.lec-svg .f-c3 { fill: var(--lec-c3-soft); stroke: var(--lec-c3); stroke-width: 1.5; }
-.lec-svg .f-c4 { fill: var(--lec-c4-soft); stroke: var(--lec-c4); stroke-width: 1.5; }
-.lec-svg .f-ink { fill: var(--ink-2); stroke: none; }
-.lec-svg .f-brand-solid { fill: var(--brand); stroke: none; }
-.lec-svg .f-bg { fill: var(--surface); stroke: none; }
-.lec-svg .f-group { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.25; stroke-dasharray: 4 4; }
-.lec-svg .f-tint { fill: var(--surface-subtle); stroke: none; }
-.lec-svg .m-arrow { fill: var(--ink-2); }
-
-/* Display equations (KaTeX, rendered by lecture.js from data-tex) */
-.lec-math { margin: 16px 0; overflow-x: auto; overflow-y: hidden; text-align: center; color: var(--ink); }
-.lec-math[data-tex]:not(.is-rendered) { font-family: var(--font-mono); font-size: 0.95rem; }
-
-/* Cards: the Part map and the related Parts */
-.lec-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin: 16px 0; padding: 0; list-style: none; }
-.lec-card { display: flex; flex-direction: column; gap: 2px; height: 100%; box-sizing: border-box; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink-2); text-decoration: none; }
-a.lec-card:hover { border-color: var(--line-strong); color: var(--ink-2); }
-a.lec-card:hover b { color: var(--brand-strong); text-decoration: underline; text-underline-offset: 0.18em; }
-.lec-card small { color: var(--muted); font-size: 0.85rem; }
-.lec-card b { color: var(--brand); font-weight: 600; line-height: 1.45; }
-.lec-card > span { color: var(--ink-2); font-size: 0.88rem; line-height: 1.55; }
-.lec-card.is-current { border-color: var(--ink); }
-
-/* Related Live Scripts; a script that is not written yet shows .lec-pending */
-.lec-scripts { margin: 8px 0 16px; padding-left: 1.3em; }
-.lec-pending { display: inline-block; color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
-.lec-draft { margin: 24px 0; padding: 20px; border: 1px dashed var(--line-strong); border-radius: var(--radius); color: var(--muted); text-align: center; }
-
-/* References */
-.lec-refs { padding-left: 1.6em; }
-.lec-refs li { margin: 0 0 8px; }
-.lec-refs cite { font-style: italic; }
-.lec-refs .lec-ref-note { display: block; color: var(--muted); font-size: 0.9rem; }
-
-@media print {
-  body.lec main.lec-main { border: 0; margin: 0; width: auto; max-width: none; }
-  .lec-toc, .lec-pager { display: none; }
-}
-
 
 /* =========================================
    Phones: the sidebar of class.html, method.html and updatelog.html stacks above
