@@ -2,14 +2,13 @@
 
 基準: ブランチ `docs/tutorial-assets`（`refactor/design-alignment` の `727a7924` から）、2026-11-18。
 
-チュートリアル（`_GUILDAtutorial` の Step1〜12、Part0〜8、Main）の UX の改善（Main の流れ図と目次の表、全ページ末尾の前後ボタン、各 Step 冒頭の赤枠つきの流れ図、旧版のイラストの描き直し）のための共通の素材です。Step・Part・Main を書き直すセッションは、このメモを読んで素材を埋め込みます。
+チュートリアル（`_GUILDAtutorial` の Step1〜12、Main）の UX の改善（Main の流れ図と目次の表、全ページ末尾の前後ボタン、各 Step 冒頭の赤枠つきの流れ図、旧版のイラストの描き直し）のための共通の素材です。Step・Main を書き直すセッションは、このメモを読んで素材を埋め込みます。Part0〜8 のライブスクリプトは 2026-12-08 に削除しました。
 
 ## 1. 置き場所
 
-`_GUILDAtutorial/images/`。
+`notes/tutorial-images/`。
 
-- For Developer の folder-structure には画像の置き場所の規則がない。チュートリアルの付属データなので `_GUILDAtutorial/` の下に置いた。
-- `_GUILDAtutorial` はパス上にある（`@GUILDA/config/ListPath.txt`）が、`images/` はそこに載らないのでパス外になる。中身は画像と SVG だけ。
+- 各 `.mlx` は画像を中に埋め込んでいる（zip の `media/`）ので、実行時にこのフォルダは要らない。素材の元として、開発用の `notes/` に置いている（2026-12-08 に `_GUILDAtutorial/images/` から移した。`notes/` はリリースのスナップショットに入らない）。中身は画像と SVG だけ。
 - 名前はドキュメントの画像（`_GUILDAdocPages/images/tutorial/basic-workflow.ja.svg`、`main.gif`）に合わせて、小文字とハイフンにした。
 
 ## 2. 素材の一覧
@@ -52,12 +51,11 @@ Step11・12 は図の箱と 1 対 1 に対応しないので、使うかどう�
 
 ## 4. 置く場所の案
 
-### 全 Step・Part に共通
+### 全 Step に共通
 
-- **冒頭**（Step のみ）: タイトルと導入の直後、「この Step で分かること」の前に `workflow-stepN.png` を置き、「この Step は、GUILDA の基本的な流れの赤枠の部分です。」と 1 行添える（旧版の Step1・2・4・6 と同じ方式）。Part には流れ図を置かない（Part は解析の背景を学ぶテキストで、流れ図の段階と対応しないため）。
+- **冒頭**（Step のみ）: タイトルと導入の直後、「この Step で分かること」の前に `workflow-stepN.png` を置き、「この Step は、GUILDA の基本的な流れの赤枠の部分です。」と 1 行添える（旧版の Step1・2・4・6 と同じ方式）。
 - **末尾**: 「まとめ」（と「次の Step」）の後に、ボタンを横に並べる: `button-prev` 　　 `button-main` 　　 `button-next`（間は全角空白 2 つ）。
-  - Step: Step1 の前は Main、Step12 の次は Main（または Part0）。
-  - Part: Part0 の前は Main、Part8 の次は Main。
+  - Step1 の前は Main、Step12 の次は Main。
   - 端では、無いほうのボタンを省いて `button-main` を置く。
 
 ### Main
@@ -68,9 +66,9 @@ Step11・12 は図の箱と 1 対 1 に対応しないので、使うかどう�
 
 | 素材 | 置く場所の案 |
 |---|---|
-| `bus-types.png` | Step1 の「2. 系統を組み立てる」の冒頭（または「2.5 Slack 母線を決める」）。Part1 の「1. 系統をつくる 4 つの部品」と「5. 母線の種類：Slack・PV・PQ」 |
+| `bus-types.png` | Step1 の「2. 系統を組み立てる」の冒頭（または「2.5 Slack 母線を決める」） |
 | `model-structure.png` | Step1 の「3.1 階層を表示する」（`disp_tree` の出力と並べる）。Step3 の「1. 部品を取り出す」の冒頭（「1.3 親へたどる」で再び参照） |
-| `controller-connection.png` | Step2 の「4. ローカル制御器」の冒頭（「4.4 信号のつながりを確かめる」で再び参照）と「5. グローバル制御器」。Part1 の「8. 制御器：ローカルとグローバル」。Part8 の冒頭 |
+| `controller-connection.png` | Step2 の「4. ローカル制御器」の冒頭（「4.4 信号のつながりを確かめる」で再び参照）と「5. グローバル制御器」 |
 
 図の例は特定の Key（`"gen-1axis"`、`"avr-ST1"`、`"pss-PSS1"`、`"gov-LPT1"`、`"agc-PI"`、`"load-power"`、`"pi"`）を使っている。本文のコードと Key が違うときは、「図は一例です」と添えるか、図に合わせる。
 
@@ -103,7 +101,7 @@ x = 1;
 
 - `.mlx` の中には `matlab:open('X.mlx')` のまま保存される（`docLocation="matlab:open('X.mlx')"`）。
 - `.mlx` を `.m` に保存し直すと、MATLAB は `matlab:open('./X.mlx')` を `file:./X.mlx`、`matlab:open('X.mlx')` を `file:X.mlx` と書く。`file:./X.mlx` と書いた `.m` を `.mlx` にすると `matlab:open('./X.mlx')` に戻る。どちらで書いても同じ。
-- 今の Main.mlx は `matlab:open('Part0_Introduction.mlx')` のように `./` を付けていない。`_GUILDAtutorial` はパス上にあるので、現在のフォルダーによらず開ける。ボタンもこれに合わせて `./` を付けない形を勧める（`./` 付きは現在のフォルダーからの相対パスなので、現在のフォルダーに依存する。旧版はこの形だった）。
+- 今の Main.mlx は `matlab:open('Step1_BuildNetwork.mlx')` のように `./` を付けていない。`_GUILDAtutorial` はパス上にあるので、現在のフォルダーによらず開ける。ボタンもこれに合わせて `./` を付けない形を勧める（`./` 付きは現在のフォルダーからの相対パスなので、現在のフォルダーに依存する。旧版はこの形だった）。
 
 ### リファレンスへのリンク
 
@@ -154,7 +152,7 @@ x = 1;
   - 一番上: macOS のタイトルバー（MATLAB R2026a）と紺の帯のタブ（Home / Plots / Apps / Live Editor / Insert / View、Live Editor が選ばれた状態）、右に検索の欄。
   - リボン: FILE・NAVIGATE・TEXT・CODE・ANALYZE・SECTION・RUN のグループと、New・Open・Save・Run Section・Run などのボタン。アイコンは簡単な図形の SVG で、MathWorks のロゴや画像は使っていない。
   - アドレスバー（`GUILDA ›`）、左に Files（リポジトリ直下のフォルダ）と Workspace（`ans`、`1x1 GUILDA`）、中央にエディター（`Main.mlx` のタブ、Live Script の青い縦線、右に出力の欄）、右に Command Window（`GUILDA` を実行したあとの出力と `>> open _GUILDAtutorial/Main.mlx`）、一番下にステータスバー。
-  - 中央の Main.mlx の中身は、Main.mlx の目次（題、基本的な流れの図、Step1〜12 の表、Part0〜8 の表、参考資料、「まず動かしてみる」、「はじめる」）を英語に訳したものです。英語版を作る予定があるので、日本語のページにも同じ GIF を使います。
+  - 中央の Main.mlx の中身は、Main.mlx の目次（題、基本的な流れの図、Step1〜12 の表、参考資料、「まず動かしてみる」、「はじめる」）を英語に訳したものです。英語版を作る予定があるので、日本語のページにも同じ GIF を使います。2026-12-08 に Main.mlx から Part0〜8 と古いクラスの解説（ClassManual のうち Controller_Retrofit 以外）を外し、モックも合わせて直しました。guilda-doc にある今の GIF は古い目次（Part の表と「Part 0」のボタン）のままなので、作り直す必要があります。
 - 元のファイル: `notes/tutorial-gif/main-mock.html`（モック。流れの図は `_GUILDAdocPages/images/tutorial/basic-workflow.en.svg` を読み込む）と `notes/tutorial-gif/make-main-gif.mjs`（GIF を作るスクリプト）。
 - 作り方（リポジトリの直下で）: `node notes/tutorial-gif/make-main-gif.mjs`。引数は順に 1 コマに動かす px（既定 4）、fps（既定 30）、色の数（既定 64）。Google Chrome と ffmpeg（`/opt/homebrew/bin/ffmpeg`）が要ります。
   1. ヘッドレス Chrome でモックを 960×600 で開く。
