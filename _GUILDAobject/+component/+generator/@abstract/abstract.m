@@ -13,10 +13,11 @@ classdef abstract < Component
 %
 % The `parameter` argument of `add_component` sets the dynamic parameters:
 % - a table whose columns include the names in `sv_para`;
+% - a scalar struct whose fields include the names in `sv_para`, read as a one-row table;
 % - `"NGT2"`, `"NGT6"` or `"NGT8"`, a row of the bundled `parameter.csv`;
 % - anything else but text (default `NaN`): the first row of `parameter.csv` (NGT2).
 %
-% A missing column or another name stops with an error.
+% A missing column (or field) or another name stops with an error.
 %
 % A new generator has a Static AVR (`"avr-static"`) and a Static governor
 % (`"gov-static"`), which keep `Vfield` and `Pmech` at their equilibrium
@@ -51,7 +52,7 @@ classdef abstract < Component
             % the name-value options of `add_component`.
             arguments (Input)
                 index      % Number of the tag: the tag is the bus tag + "SG" + index.
-                parameter  % Dynamic parameters: a table, a name in parameter.csv ("NGT2", "NGT6", "NGT8"), or NaN for its first row.
+                parameter  % Dynamic parameters: a table, a struct, a name in parameter.csv ("NGT2", "NGT6", "NGT8"), or NaN for its first row.
             end
             arguments (Input, Repeating)
                 varargin  % Options of Bus.add_component, passed on to Component.
@@ -67,7 +68,10 @@ classdef abstract < Component
             end
             obj.tab_parameter.powerflow.Q = nan;
             
-            if istable(parameter)
+            if isstruct(parameter)
+                mp = struct2table(parameter, "AsArray", true);
+                s_source = "the given struct";
+            elseif istable(parameter)
                 mp = parameter;
                 s_source = "the given table";
             else 

@@ -1,5 +1,5 @@
-function set_parameter(obj, Group, tab)
-% Write one parameter group of many elements from a table: one row per element.
+function set_parameter(obj, Group, tab, opt)
+% Write one parameter group of many elements from a table (one row per element), or the same values into every selected element.
 %
 % tab has the form of net.get_parameter(Group): the row names are the tags of the elements
 % (a global controller with one row per unit: "<controller tag>/<unit tag>"), the columns
@@ -20,6 +20,15 @@ function set_parameter(obj, Group, tab)
 % GUILDA:PowerNetwork:ParameterClassMismatch; a value that the check of the group rejects
 % (the graph parameters) stops with the error of that check.
 %
+% With `Value` instead of tab, the fields of the struct are written into every element
+% that get_parameter(Group, Key=, Class=, Owner=) selects with the same Key, Class and
+% Owner: `net.set_parameter("dynamics", Key="avr-ST1", Value=struct(kap=20))`. It is the
+% table form with that table: every selected element must have every field (else
+% GUILDA:PowerNetwork:ParameterUnknownColumn), a value of another class than the stored
+% one stops with GUILDA:PowerNetwork:ParameterClassMismatch, and nothing is written when
+% one is wrong. A char value is written as a string. Giving both tab and Value, or Key,
+% Class or Owner without Value, stops with GUILDA:PowerNetwork:ParameterForm.
+%
 % <@Examples>
 % ```matlab
 % net = network.IEEE9bus();
@@ -33,6 +42,9 @@ function set_parameter(obj, Group, tab)
 %
 % tab = net.get_parameter("dynamics", Key="gen-1axis");
 % net.set_parameter("dynamics", tab("B002SG1", "D"));   % one value: D of B002SG1 (unchanged)
+%
+% net.set_parameter("dynamics", Key="gen-1axis", Value=struct(D=2));        % D = 2 of every gen-1axis
+% net.set_parameter("operation", Owner="B002", Value=struct(Pmax=2, Pmin=0)); % below the bus B002
 % ```
 %
 % See also PowerNetwork.get_parameter, PowerNetwork.get_element, Parameter
@@ -41,7 +53,28 @@ function set_parameter(obj, Group, tab)
     arguments (Input)
         obj
         Group (1,1) string  % Parameter group, e.g. "powerflow", "dynamics", "operation", "OPF", "graph".
-        tab   table         % Values: row names = tags of the elements, columns = parameters of the group.
+        tab   table = table()  % Values: row names = tags of the elements, columns = parameters of the group (omit it with Value).
+        opt.Key   (1,:) string = strings(1,0)  % With Value: write into the elements of these model keys, as in get_parameter (e.g. Key="avr-ST1"; none: all).
+        opt.Class (1,:) string = strings(1,0)  % With Value: write into the elements of these classes or their subclasses, as in get_parameter (e.g. Class="component.load.abstract").
+        opt.Owner (1,1) string = ""            % With Value: write into the elements below the element with this tag, as in get_parameter (e.g. Owner="B001SG1"; "": all).
+        opt.Value (1,1) struct = struct()      % Values written into every selected element, one field per parameter, e.g. Value=struct(kap=20, Vap_max=5).
+    end
+    l_select = ~isempty(opt.Key) || ~isempty(opt.Class) || opt.Owner ~= "";
+    sv_value = string(fieldnames(opt.Value));
+    if (~isempty(sv_value) && (width(tab) > 0 || height(tab) > 0)) || (isempty(sv_value) && l_select)
+        error(msg("GUILDA:PowerNetwork:ParameterForm", char(Group)))
+    end
+    if ~isempty(sv_value)
+        % the table form: one row per selected element, the same values in each row
+        tab_sel = obj.get_parameter(Group, Key=opt.Key, Class=opt.Class, Owner=opt.Owner);
+        tab = table('Size', [height(tab_sel), 0], 'VariableTypes', {}, 'RowNames', tab_sel.Properties.RowNames);
+        for s_name = sv_value.'
+            v = opt.Value.(s_name);
+            if ischar(v)
+                v = string(v);
+            end
+            tab.(s_name) = repmat(reshape(v, 1, []), height(tab), 1);
+        end
     end
     sv_row = string(tab.Properties.RowNames);
     if isempty(sv_row) && height(tab) > 0
