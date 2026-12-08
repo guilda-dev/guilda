@@ -138,6 +138,10 @@ classdef local_LQR < LocalController
         end
     end
 
+    methods
+        cv_lambda = get_design_eigenvalue(obj)
+    end
+
     methods (Hidden)
         sv_in = driven_inputs(obj, comp)
         sct = get_option(obj)
