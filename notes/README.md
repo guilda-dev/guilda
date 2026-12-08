@@ -16,6 +16,7 @@
 ## コードの問題の記録
 
 - [dev-pages-code-findings.md](dev-pages-code-findings.md): For Developer のクラスと機能のページを書く途中で見つかったコードと文書の問題(バグ、仕様・コメント不一致、整理)。
+- [ieej-east10-ode-dae.md](ieej-east10-ode-dae.md): IEEJ_EAST10 の `Type="ODE"` と `"DAE"` の固有値の食い違い（handson の (iii)）の調査。GUILDA の固有値は一致し、`eig(A)` で特異な `E` を無視したのが原因とみられる（コードは変更なし）。
 
 ## 要件
 
