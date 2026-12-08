@@ -339,7 +339,9 @@
     "inputs": [
       {"name":"obj","kind":"required","type":"PowerNetwork"},
       {"name":"Factor","kind":"required","type":["double","scalar"],"purpose":"Factor on the base values, e.g. 1.2 for 120 %."},
-      {"name":"Generator","kind":"namevalue","type":["logical","scalar"],"purpose":"Also scale the P of the generators that are not on the slack bus. Default: true."}
+      {"name":"Class","kind":"namevalue","type":["string"],"purpose":"Scale the components of these classes or their subclasses (isa), e.g. Class=\"component.load.abstract\" (no selector: loads and generators). Default: strings(1,0)."},
+      {"name":"Key","kind":"namevalue","type":["string"],"purpose":"Scale the components of these model keys, e.g. Key=\"gfm-vsg-classical\" (no selector: loads and generators). Default: strings(1,0)."},
+      {"name":"Owner","kind":"namevalue","type":["string","scalar"],"purpose":"Scale the components below the element with this tag, e.g. Owner=\"B005\" (\"\": all). Default: \"\"."}
     ]
   },
   "PowerNetwork.add_local_controller": {
