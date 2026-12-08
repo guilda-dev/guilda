@@ -59,7 +59,7 @@ classdef droop < component.generator.abstract
             % Create the generator; called through `Bus.add_component` and `Bus.replace_component`.
             arguments (Input)
                 index      % Number of the tag: the tag is the bus tag + "SG" + index.
-                parameter  % Dynamic parameters: a table, a name in parameter.csv ("NGT2", "NGT6", "NGT8"), or NaN for its first row.
+                parameter  % Dynamic parameters: a table, a struct, a name in parameter.csv ("NGT2", "NGT6", "NGT8"), or NaN for its first row.
             end
             arguments (Input, Repeating)
                 varargin  % Options of Bus.add_component, passed on to Component.

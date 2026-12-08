@@ -12,11 +12,12 @@ classdef abstract < Component
 %
 % The `parameter` argument of `add_component` sets the dynamic parameters:
 % - a table whose columns include the names in `sv_para`;
+% - a scalar struct whose fields include the names in `sv_para`, read as a one-row table;
 % - a name in the column `Name` of the `parameter.csv` bundled with the subclass
 %   (in its class folder);
 % - anything else but text (default `NaN`): the first row of that `parameter.csv`.
 %
-% A missing column or another name stops with an error. A new inverter has no local
+% A missing column (or field) or another name stops with an error. A new inverter has no local
 % controllers: its inputs stay at their equilibrium until a controller drives them.
 %
 % <@Examples>
@@ -40,7 +41,7 @@ classdef abstract < Component
             % the name-value options of `add_component`.
             arguments (Input)
                 index      % Number of the tag: the tag is the bus tag + "GFM" + index.
-                parameter  % Dynamic parameters: a table, a name in the Name column of the parameter.csv of the subclass, or NaN for its first row.
+                parameter  % Dynamic parameters: a table, a struct, a name in the Name column of the parameter.csv of the subclass, or NaN for its first row.
             end
             arguments (Input, Repeating)
                 varargin  % Options of Bus.add_component, passed on to Component.
@@ -56,7 +57,10 @@ classdef abstract < Component
             end
             obj.tab_parameter.powerflow.Q = nan;
 
-            if istable(parameter)
+            if isstruct(parameter)
+                mp = struct2table(parameter, "AsArray", true);
+                s_source = "the given struct";
+            elseif istable(parameter)
                 mp = parameter;
                 s_source = "the given table";
             else

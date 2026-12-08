@@ -193,6 +193,7 @@ classdef PowerNetwork < PowerSystemModel
         a_con = add_local_controller(obj, sv_comp, Key, opt)
         remove_local_controller(obj, sv_comp, opt)
         a_con = replace_local_controller(obj, sv_comp, opt)
+        a_comp = replace_component(obj, sv_compTag, Key, parameter)
 
         % User Interface << Information >>
         disp_summary(obj, opt)
