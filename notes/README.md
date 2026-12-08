@@ -16,6 +16,7 @@
 ## コードの問題の記録
 
 - [dev-pages-code-findings.md](dev-pages-code-findings.md): For Developer のクラスと機能のページを書く途中で見つかったコードと文書の問題(バグ、仕様・コメント不一致、整理)。
+- [gfl-four-unit-stop.md](gfl-four-unit-stop.md): RF で 4 台を GFL にすると 77 秒で止まる原因(負荷が増えたあとの運転点で 0.4 Hz の電気機械モードが不安定になる。GUILDA の誤りではない)と、再現と線形化の手順。
 
 ## 要件
 
