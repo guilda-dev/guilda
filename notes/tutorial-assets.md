@@ -152,7 +152,7 @@ x = 1;
   - 一番上: macOS のタイトルバー（MATLAB R2026a）と紺の帯のタブ（Home / Plots / Apps / Live Editor / Insert / View、Live Editor が選ばれた状態）、右に検索の欄。
   - リボン: FILE・NAVIGATE・TEXT・CODE・ANALYZE・SECTION・RUN のグループと、New・Open・Save・Run Section・Run などのボタン。アイコンは簡単な図形の SVG で、MathWorks のロゴや画像は使っていない。
   - アドレスバー（`GUILDA ›`）、左に Files（リポジトリ直下のフォルダ）と Workspace（`ans`、`1x1 GUILDA`）、中央にエディター（`Main.mlx` のタブ、Live Script の青い縦線、右に出力の欄）、右に Command Window（`GUILDA` を実行したあとの出力と `>> open _GUILDAtutorial/Main.mlx`）、一番下にステータスバー。
-  - 中央の Main.mlx の中身は、Main.mlx の目次（題、基本的な流れの図、Step1〜12 の表、Part0〜8 の表、参考資料、「まず動かしてみる」、「はじめる」）を英語に訳したものです。英語版を作る予定があるので、日本語のページにも同じ GIF を使います。Part0〜8 は 2026-12-08 に Main.mlx から外したので、今の GIF とモックはまだ古い目次（Part の表と「Part 0」のボタン）のままです。モックを直して作り直す必要があります。
+  - 中央の Main.mlx の中身は、Main.mlx の目次（題、基本的な流れの図、Step1〜12 の表、参考資料、「まず動かしてみる」、「はじめる」）を英語に訳したものです。英語版を作る予定があるので、日本語のページにも同じ GIF を使います。2026-12-08 に Main.mlx から Part0〜8 と古いクラスの解説（ClassManual のうち Controller_Retrofit 以外）を外し、モックも合わせて直しました。guilda-doc にある今の GIF は古い目次（Part の表と「Part 0」のボタン）のままなので、作り直す必要があります。
 - 元のファイル: `notes/tutorial-gif/main-mock.html`（モック。流れの図は `_GUILDAdocPages/images/tutorial/basic-workflow.en.svg` を読み込む）と `notes/tutorial-gif/make-main-gif.mjs`（GIF を作るスクリプト）。
 - 作り方（リポジトリの直下で）: `node notes/tutorial-gif/make-main-gif.mjs`。引数は順に 1 コマに動かす px（既定 4）、fps（既定 30）、色の数（既定 64）。Google Chrome と ffmpeg（`/opt/homebrew/bin/ffmpeg`）が要ります。
   1. ヘッドレス Chrome でモックを 960×600 で開く。

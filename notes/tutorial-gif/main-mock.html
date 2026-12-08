@@ -238,10 +238,9 @@
             <div class="fig"><img src="../../_GUILDAdocPages/images/tutorial/basic-workflow.en.svg" alt=""></div>
 
             <h2>Contents</h2>
-            <p>There are two kinds of Live Scripts. The <b>Steps</b> (usage manual) cover the features of GUILDA. The <b>Parts</b> (texts on analysis) teach the background of power system analysis while computing it with GUILDA; they go with the lecture notes and the video lectures.</p>
+            <p>The <b>Steps</b> (usage manual) are Live Scripts that cover the features of GUILDA.</p>
             <ul>
               <li>New to GUILDA? Read from Step 1. Steps 1-4 take you from building a network to a power flow.</li>
-              <li>Want the background of the analyses? Read from Part 0, with its knowledge page.</li>
               <li>Know the feature you need? Open only that Step.</li>
             </ul>
 
@@ -262,25 +261,11 @@
               <tr><td class="n">12</td><td class="m">Data import and export</td><td>Networks, MATPOWER cases and results</td><td class="o"><a>Live Script</a></td></tr>
             </table>
 
-            <h2>Texts on analysis (Parts 0-8)</h2>
-            <table>
-              <tr><th>Part</th><th>Name</th><th>Contents</th><th>Open</th></tr>
-              <tr><td class="n">0</td><td class="m">Introduction</td><td>Role of a power system, supply-demand balance</td><td class="o2"><a>Live Script</a> <a>Page</a></td></tr>
-              <tr><td class="n">1</td><td class="m">Building a power system</td><td>Per-unit values, admittance matrix, bus types</td><td class="o2"><a>Live Script</a> <a>Page</a></td></tr>
-              <tr><td class="n">2</td><td class="m">Power flow</td><td>Power flow equations and Newton's method</td><td class="o2"><a>Live Script</a> <a>Page</a></td></tr>
-              <tr><td class="n">3</td><td class="m">Time-domain simulation</td><td>Swing equation, faults, critical clearing time</td><td class="o2"><a>Live Script</a> <a>Page</a></td></tr>
-              <tr><td class="n">4</td><td class="m">Spring-mass model</td><td>Voltages as masses, lines as springs</td><td class="o2"><a>Live Script</a> <a>Page</a></td></tr>
-              <tr><td class="n">5</td><td class="m">Approximate linearization</td><td>Eigenvalues, damping ratios, participation factors</td><td class="o2"><a>Live Script</a> <a>Page</a></td></tr>
-              <tr><td class="n">6</td><td class="m">Optimal power flow</td><td>Economic dispatch, AC OPF, LMP</td><td class="o2"><a>Live Script</a> <a>Page</a></td></tr>
-              <tr><td class="n">7</td><td class="m">Continuation power flow</td><td>PV curves and the nose point</td><td class="o2"><a>Live Script</a> <a>Page</a></td></tr>
-              <tr><td class="n">8</td><td class="m">Controller design</td><td>AVR, PSS, governor, AGC, LQR, Retrofit</td><td class="o2"><a>Live Script</a> <a>Page</a></td></tr>
-            </table>
-
             <h2>Reference material</h2>
             <ul>
               <li>Command cheat sheet: <code>open _GUILDAtutorial/Supplement_CheetSheet.mlx</code></li>
               <li>Useful tools: <code>open _GUILDAtutorial/Supplement_Tools.mlx</code></li>
-              <li><code>_GUILDAtutorial/ClassManual</code>: the models of the classes</li>
+              <li>Retrofit PSS: <code>open _GUILDAtutorial/ClassManual/Controller_Retrofit.mlx</code></li>
             </ul>
 
             <h2>Try it first</h2>
@@ -289,7 +274,7 @@
 G = net.plot_diagram();</div>
 
             <h2>Get started</h2>
-            <div class="start"><span class="pill">Manual (Step 1) &#9654;</span><span class="pill ghost">Analysis text (Part 0) &#9654;</span></div>
+            <div class="start"><span class="pill">Manual (Step 1) &#9654;</span></div>
           </div>
           <div class="thumb" id="thumb"></div>
         </div>
