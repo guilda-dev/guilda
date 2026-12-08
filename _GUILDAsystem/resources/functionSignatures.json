@@ -64,8 +64,9 @@
   "Component.remove_local_controller": {
     "inputs": [
       {"name":"obj","kind":"required","type":"Component"},
-      {"name":"s_tag","kind":"required","type":[["string","scalar","choices=cellstr([string(obj.a_LocalController); string(cellfun(@(c) strjoin([string(c.a_LocalController); \"\"], \"\"), obj.a_LocalController, \"UniformOutput\", false))])"],["string","scalar"]],"purpose":"Tag (s_tag) of the local controller to remove."},
-      {"name":"RemoveNested","kind":"namevalue","type":["logical","scalar"],"purpose":"Also remove the controller nested in the removed one (the PSS under an AVR). Default: false."}
+      {"name":"s_tag","kind":"ordered","type":[["string","scalar","choices=cellstr([string(obj.a_LocalController); string(cellfun(@(c) strjoin([string(c.a_LocalController); \"\"], \"\"), obj.a_LocalController, \"UniformOutput\", false))])"],["string","scalar"]],"purpose":"Tag (s_tag) of the local controller to remove (\"\": select it by Role). Default: \"\"."},
+      {"name":"RemoveNested","kind":"namevalue","type":["logical","scalar"],"purpose":"Also remove the controller nested in the removed one (the PSS under an AVR). Default: false."},
+      {"name":"Role","kind":"namevalue","type":["string","scalar","choices=cellstr([\"avr\",\"pss\",\"governor\"])"],"purpose":"Select the controller by its slot instead of the tag, e.g. Role=\"pss\"; \"avr\" also removes the PSS under it."}
     ]
   },
   "PowerNetwork.add_bus": {
@@ -327,7 +328,59 @@
     "inputs": [
       {"name":"obj","kind":"required","type":"PowerNetwork"},
       {"name":"Group","kind":"required","type":[["string","scalar","choices=cellstr([\"powerflow\"; \"dynamics\"; \"operation\"; \"OPF\"; \"graph\"])"],["string","scalar"]],"purpose":"Parameter group, e.g. \"powerflow\", \"dynamics\", \"operation\", \"OPF\", \"graph\"."},
-      {"name":"tab","kind":"required","type":["table"],"purpose":"Values: row names = tags of the elements, columns = parameters of the group."}
+      {"name":"tab","kind":"ordered","type":["table"],"purpose":"Values: row names = tags of the elements, columns = parameters of the group (omit it with Value). Default: table()."},
+      {"name":"Key","kind":"namevalue","type":["string"],"purpose":"With Value: write into the elements of these model keys, as in get_parameter (e.g. Key=\"avr-ST1\"; none: all). Default: strings(1,0)."},
+      {"name":"Class","kind":"namevalue","type":["string"],"purpose":"With Value: write into the elements of these classes or their subclasses, as in get_parameter (e.g. Class=\"component.load.abstract\"). Default: strings(1,0)."},
+      {"name":"Owner","kind":"namevalue","type":[["string","scalar","choices=cellstr(obj.get_element_table().Tag)"],["string","scalar"]],"purpose":"With Value: write into the elements below the element with this tag, as in get_parameter (e.g. Owner=\"B001SG1\"; \"\": all). Default: \"\"."},
+      {"name":"Value","kind":"namevalue","type":["struct","scalar"],"purpose":"Values written into every selected element, one field per parameter, e.g. Value=struct(kap=20, Vap_max=5). Default: struct()."}
+    ]
+  },
+  "PowerNetwork.scale_demand": {
+    "inputs": [
+      {"name":"obj","kind":"required","type":"PowerNetwork"},
+      {"name":"Factor","kind":"required","type":["double","scalar"],"purpose":"Factor on the base values, e.g. 1.2 for 120 %."},
+      {"name":"Generator","kind":"namevalue","type":["logical","scalar"],"purpose":"Also scale the P of the generators that are not on the slack bus. Default: true."}
+    ]
+  },
+  "PowerNetwork.add_local_controller": {
+    "inputs": [
+      {"name":"obj","kind":"required","type":"PowerNetwork"},
+      {"name":"sv_comp","kind":"required","type":[["string","choices=cellstr([strings(0,1); tools.vcellfun(@(b) string(b.a_Component(:)), obj.a_Bus)])"],["string"]],"purpose":"Tags of the components, e.g. [\"B001SG1\",\"B002SG1\"]."},
+      {"name":"Key","kind":"required","type":["char","choices=cellstr(keys(GUILDA.keymap(\"LocalController\")))"],"purpose":"Local controller model key, e.g. \"avr-ST1\" or \"pss-PSS1\"."},
+      {"name":"parameter","kind":"namevalue","purpose":"Constructor parameters: a struct or one-row table for all, or a table with one row per component. Default: struct()."}
+    ],
+    "outputs": [
+      {"name":"a_con","purpose":"Added LocalController objects, in the order of sv_comp."}
+    ]
+  },
+  "PowerNetwork.remove_local_controller": {
+    "inputs": [
+      {"name":"obj","kind":"required","type":"PowerNetwork"},
+      {"name":"sv_comp","kind":"required","type":[["string","choices=cellstr([strings(0,1); tools.vcellfun(@(b) string(b.a_Component(:)), obj.a_Bus)])"],["string"]],"purpose":"Tags of the components, e.g. [\"B001SG1\",\"B002SG1\"]."},
+      {"name":"Role","kind":"namevalue","type":["string","scalar","choices=cellstr([\"avr\",\"pss\",\"governor\"])"],"purpose":"Slot of the controller to remove (required), e.g. Role=\"pss\"; \"avr\" also removes the PSS under it."}
+    ]
+  },
+  "PowerNetwork.replace_local_controller": {
+    "inputs": [
+      {"name":"obj","kind":"required","type":"PowerNetwork"},
+      {"name":"sv_comp","kind":"required","type":[["string","choices=cellstr([strings(0,1); tools.vcellfun(@(b) string(b.a_Component(:)), obj.a_Bus)])"],["string"]],"purpose":"Tags of the components, e.g. [\"B001SG1\",\"B002SG1\"]."},
+      {"name":"Role","kind":"namevalue","type":["string","scalar","choices=cellstr([\"avr\",\"pss\",\"governor\"])"],"purpose":"Slot of the controller to replace (required), e.g. Role=\"avr\"."},
+      {"name":"Key","kind":"namevalue","type":["char","choices=cellstr(keys(GUILDA.keymap(\"LocalController\")))"],"purpose":"Model key of the new controller (required), with the role Role, e.g. Key=\"avr-static\"."},
+      {"name":"parameter","kind":"namevalue","purpose":"Constructor parameters: a struct or one-row table for all, or a table with one row per component. Default: struct()."}
+    ],
+    "outputs": [
+      {"name":"a_con","purpose":"Added LocalController objects, in the order of sv_comp."}
+    ]
+  },
+  "PowerNetwork.replace_component": {
+    "inputs": [
+      {"name":"obj","kind":"required","type":"PowerNetwork"},
+      {"name":"sv_compTag","kind":"required","type":[["string","choices=cellstr([strings(0,1); tools.vcellfun(@(b) string(b.a_Component(:)), obj.a_Bus)])"],["string"]],"purpose":"Tags of the components to replace, e.g. [\"B001SG1\",\"B002SG1\"]."},
+      {"name":"Key","kind":"required","type":["char","choices=cellstr(keys(GUILDA.keymap(\"Component\")))"],"purpose":"Component model key, e.g. \"gfl-static\" or \"gfm-vsg-classical\"."},
+      {"name":"parameter","kind":"ordered","purpose":"Dynamic parameters: a table with one row per component, or a one-row table, struct or string for all; NaN uses the class defaults. Default: nan."}
+    ],
+    "outputs": [
+      {"name":"a_comp","purpose":"New Component objects, in the order of sv_compTag."}
     ]
   },
   "PowerSystemModel.get_sys": {

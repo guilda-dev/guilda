@@ -128,6 +128,7 @@ function c_method = sig_methods()
     s_net    = "obj.a_Scenario.a_PowerNetwork";
     s_elem   = "obj.get_element_table().Tag";
     s_group  = "[""powerflow""; ""dynamics""; ""operation""; ""OPF""; ""graph""]";
+    s_netComp = "[strings(0,1); tools.vcellfun(@(b) string(b.a_Component(:)), obj.a_Bus)]";   % the components of a network
     s_lcon = "[string(obj.a_LocalController); string(cellfun(@(c) strjoin([string(c.a_LocalController); """"], """"), obj.a_LocalController, ""UniformOutput"", false))]";
     c_method = {
         "Bus",          "add_component",            cell(0,3)
@@ -151,7 +152,12 @@ function c_method = sig_methods()
         "PowerNetwork", "get_element",              {"Tag",        "[" + s_elem + "; string(obj.a_Scenario(:))]", "string"}
         "PowerNetwork", "get_element_table",        {"Owner",      s_elem,                            "string"}
         "PowerNetwork", "get_parameter",            {"Group",      s_group,                           "string"; "Owner", s_elem, "string"}
-        "PowerNetwork", "set_parameter",            {"Group",      s_group,                           "string"}
+        "PowerNetwork", "set_parameter",            {"Group",      s_group,                           "string"; "Owner", s_elem, "string"}
+        "PowerNetwork", "scale_demand",             cell(0,3)
+        "PowerNetwork", "add_local_controller",     {"sv_comp",    s_netComp,                         "string"}
+        "PowerNetwork", "remove_local_controller",  {"sv_comp",    s_netComp,                         "string"}
+        "PowerNetwork", "replace_local_controller", {"sv_comp",    s_netComp,                         "string"}
+        "PowerNetwork", "replace_component",        {"sv_compTag", s_netComp,                         "string"}
         "PowerSystemModel", "get_sys",              cell(0,3)    % the linearization of every layer (net.get_sys)
         "LocalController", "add_local_controller",  cell(0,3)
         "LocalController", "remove_local_controller", cell(0,3)
@@ -323,7 +329,7 @@ function c_type = argument_type(arg, s_id, c_tag)
         return
     end
     for s_fun = sv_fun'
-        s_cat = regexp(s_fun, "mustBeKeyOf\(\w+,\s*""(\w+)""\)", "tokens", "once");
+        s_cat = regexp(s_fun, "mustBeKeyOf\([\w.]+,\s*""(\w+)""\)", "tokens", "once");
         if ~isempty(s_cat)
             c_type = [c_type, {char("choices=cellstr(keys(GUILDA.keymap(""" + s_cat + """)))")}];    %#ok<AGROW>
             return
