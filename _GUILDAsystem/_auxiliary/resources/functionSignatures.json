@@ -629,6 +629,20 @@
       {"name":"tab","purpose":"Column t [s], then one column per owner named by its tag (and COI with Reference=\"COI\")."}
     ]
   },
+  "ResultODE.get_norm": {
+    "inputs": [
+      {"name":"obj","kind":"required","type":"ResultODE"},
+      {"name":"Quantity","kind":"namevalue","type":["string","scalar"],"purpose":"Quantity of get_trajectory: \"Vabs\", \"Vangle\", \"P\", \"Q\", or a state, input or output name of the components. Default: \"omega\"."},
+      {"name":"Owner","kind":"namevalue","purpose":"Tags of the owners (buses or components, as get_trajectory); \"all\" for every owner. Default: \"all\"."},
+      {"name":"Norm","kind":"namevalue","type":["string","scalar","choices=cellstr([\"L2\",\"Linf\"])"],"purpose":"\"L2\": sqrt(trapz(t, x.^2)); \"Linf\": max(abs(x)). Default: \"L2\"."},
+      {"name":"Time","kind":"namevalue","type":["double"],"purpose":"[s] Interval [t0 t1]; [-Inf Inf] for all the times. Default: [-Inf,Inf]."},
+      {"name":"Reference","kind":"namevalue","type":["string","scalar"],"purpose":"\"none\", \"COI\", \"slack\", or the tag of a component (as get_trajectory). Default: \"none\"."},
+      {"name":"Deviation","kind":"namevalue","type":["logical","scalar"],"purpose":"Subtract the value at the first time, after the reference (as get_trajectory). Default: false."}
+    ],
+    "outputs": [
+      {"name":"tab","purpose":"One row, one column per column of the trajectory (named by its tag)."}
+    ]
+  },
   "ResultODE.plot_spring_model": {
     "inputs": [
       {"name":"obj","kind":"required","type":"ResultODE"},
