@@ -408,15 +408,15 @@
   "Scenario.add_input": {
     "inputs": [
       {"name":"obj","kind":"required","type":"Scenario"},
-      {"name":"unit","kind":"required","type":[["string","scalar","choices=cellstr([strings(0,1); tools.vcellfun(@(b) string(b.a_Component(:)), obj.a_PowerNetwork.a_Bus)])"],["string","scalar"]],"purpose":"Tag of the component."},
+      {"name":"unit","kind":"required","type":[["string","choices=cellstr([strings(0,1); tools.vcellfun(@(b) string(b.a_Component(:)), obj.a_PowerNetwork.a_Bus)])"],["string"]],"purpose":"Tags of the components."},
       {"name":"name","kind":"required","type":[["string","choices=cellstr(obj.a_PowerNetwork.get_element(unit).sv_u)"],["string"]],"purpose":"Names of the inputs (e.g. \"Pmech\", \"Vfield\")."},
-      {"name":"value","kind":"required","purpose":"Constants (one per input or one for all), or a time series [t, v_1, ..., v_n] or table."},
+      {"name":"value","kind":"required","purpose":"Constants (one per input or one for all), a time series [t, v_1, ..., v_n] or table, or constants per unit (a row per unit, a column per input)."},
       {"name":"time","kind":"required","type":["double"],"purpose":"[s] [t_start, t_end] of the input."},
       {"name":"Method","kind":"namevalue","type":["string","scalar","choices=cellstr([\"zoh\",\"foh\",\"spline\"])"],"purpose":"Interpolation of a time series: \"zoh\", \"foh\" or \"spline\". Default: \"foh\"."},
-      {"name":"Tag","kind":"namevalue","type":["string","scalar"],"purpose":"Tag of the input; \"\" for input<n> (not Fault or Parallel followed by digits). Default: \"\"."}
+      {"name":"Tag","kind":"namevalue","type":["string"],"purpose":"Tags of the inputs, one per unit; \"\" for input<n> (not Fault or Parallel followed by digits). Default: \"\"."}
     ],
     "outputs": [
-      {"name":"ev","purpose":"The added event (a handle: edit it with ev.edit)."}
+      {"name":"ev","purpose":"The added events, one per unit (handles: edit them with ev(k).edit)."}
     ]
   },
   "Scenario.remove_event": {
