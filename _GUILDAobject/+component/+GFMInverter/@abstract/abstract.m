@@ -12,13 +12,16 @@ classdef abstract < Component
 %
 % The `parameter` argument of `add_component` sets the dynamic parameters:
 % - a table whose columns include the names in `sv_para`;
-% - a scalar struct whose fields include the names in `sv_para`, read as a one-row table;
+% - a scalar struct with some of the names in `sv_para`: a missing field or a NaN value
+%   takes the value of the first row of the `parameter.csv` bundled with the subclass, and
+%   another field name stops with an error (`ParameterID` is ignored);
 % - a name in the column `Name` of the `parameter.csv` bundled with the subclass
 %   (in its class folder);
 % - anything else but text (default `NaN`): the first row of that `parameter.csv`.
 %
-% A missing column (or field) or another name stops with an error. A new inverter has no local
-% controllers: its inputs stay at their equilibrium until a controller drives them.
+% A table without a column of `sv_para`, or a name not in `parameter.csv`, stops with an error.
+% A new inverter has no local controllers: its inputs stay at their equilibrium until a
+% controller drives them.
 %
 % <@Examples>
 % ```matlab
@@ -41,7 +44,7 @@ classdef abstract < Component
             % the name-value options of `add_component`.
             arguments (Input)
                 index      % Number of the tag: the tag is the bus tag + "GFM" + index.
-                parameter  % Dynamic parameters: a table, a struct, a name in the Name column of the parameter.csv of the subclass, or NaN for its first row.
+                parameter  % Dynamic parameters: a table, a struct with some of sv_para (the rest from the first row of parameter.csv), a name in the Name column of the parameter.csv of the subclass, or NaN for its first row.
             end
             arguments (Input, Repeating)
                 varargin  % Options of Bus.add_component, passed on to Component.
@@ -57,17 +60,30 @@ classdef abstract < Component
             end
             obj.tab_parameter.powerflow.Q = nan;
 
-            if isstruct(parameter)
-                mp = struct2table(parameter, "AsArray", true);
-                s_source = "the given struct";
-            elseif istable(parameter)
+            if istable(parameter)
                 mp = parameter;
                 s_source = "the given table";
             else
                 datapath = fullfile(fileparts(which(class(obj))), "parameter.csv");
                 dataset  = readtable(datapath, "TextType", "string");
                 s_source = "parameter.csv";
-                if ischar(parameter) || isstring(parameter)
+                if isstruct(parameter)
+                    % the given fields over the first row; a missing field or NaN keeps that row's value
+                    mp = dataset(1,:);
+                    sv_field = setdiff(string(fieldnames(parameter)), "ParameterID", "stable");
+                    sv_bad   = setdiff(sv_field, string(obj.sv_para), "stable");
+                    if ~isempty(sv_bad)
+                        error(msg("GUILDA:Component:UnknownParameter", char(strjoin(sv_bad(:)', ", ")), ...
+                              char(obj.s_tag), char(strjoin(string(obj.sv_para(:))', ", "))))
+                    end
+                    for s_field = sv_field'
+                        v = parameter.(s_field);
+                        if ~(isnumeric(v) && isscalar(v) && isnan(v))
+                            mp.(s_field) = v;
+                        end
+                    end
+                    s_source = "the given struct and parameter.csv";
+                elseif ischar(parameter) || isstring(parameter)
                     sv_name = reshape(dataset.Name, [], 1);
                     s_name  = string(parameter);
                     if ~isscalar(s_name) || ~ismember(s_name, sv_name)

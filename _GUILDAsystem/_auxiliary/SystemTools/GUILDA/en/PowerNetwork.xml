@@ -75,6 +75,8 @@
         <entry key="ElementAmbiguous">The tag ''{0}'' belongs to more than one element ({1}): tags are unique only among siblings.&#xA;Reach the element through its parent instead, e.g. net.a_Bus'{'i'}'.a_Component'{'j'}'.</entry>
         <entry key="ParameterGroupNotFound">No element of the network has the parameter group ''{0}''. Groups: {1}.</entry>
         <entry key="ParameterNoElement">No element of ''{1}'' that matches Key, Class and Owner has parameters in the group ''{0}''.&#xA;List the elements with net.get_element_table().</entry>
+        <entry key="ScaleDemandNoComponent">net.scale_demand: no component of ''{0}'' matches Class, Key and Owner.&#xA;List the components with net.get_element_table(Kind="component"). Nothing was changed.</entry>
+        <entry key="ScaleDemandNoP">net.scale_demand: the selected component ''{0}'' ({1}) has no powerflow parameter {2} to scale. Leave it out with Class, Key or Owner. Nothing was changed.</entry>
         <entry key="ParameterNoRowNames">net.set_parameter(''{0}'', tab): tab must have the tags of the elements as row names, as net.get_parameter returns it. Nothing was changed.</entry>
         <entry key="ParameterUnknownRow">net.set_parameter: the row ''{0}'' is not the tag of an element of ''{2}'' with the parameter group ''{1}''. Nothing was changed.</entry>
         <entry key="ParameterUnknownColumn">net.set_parameter: the row ''{0}'' has no {1} parameters named {2}. Known: {3}. Nothing was changed.</entry>
