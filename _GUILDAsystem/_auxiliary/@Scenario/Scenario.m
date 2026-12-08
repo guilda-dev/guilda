@@ -8,7 +8,8 @@ classdef (Sealed = true) Scenario < auxiliary & LayerPackage
 %
 % Each event is an object of a subclass of EventBase: add_fault (EventFault), add_trip
 % (EventTrip), add_open_branch (EventOpenBranch), add_offset (EventOffset) and add_input
-% (EventInput) add one and return it. Change an event with `ev.edit(Name=Value)` (the
+% (EventInput) add one and return it; add_input with several units adds one EventInput
+% per unit and returns them. Change an event with `ev.edit(Name=Value)` (the
 % options of its add_* method): all events are checked again, and a failing edit is
 % undone. remove_event(tag) removes events. The three tables are built from the events:
 %
