@@ -6,10 +6,9 @@
 
 ## 1. 置き場所
 
-`_GUILDAtutorial/images/`。
+`notes/tutorial-images/`。
 
-- For Developer の folder-structure には画像の置き場所の規則がない。チュートリアルの付属データなので `_GUILDAtutorial/` の下に置いた。
-- `_GUILDAtutorial` はパス上にある（`@GUILDA/config/ListPath.txt`）が、`images/` はそこに載らないのでパス外になる。中身は画像と SVG だけ。
+- 各 `.mlx` は画像を中に埋め込んでいる（zip の `media/`）ので、実行時にこのフォルダは要らない。素材の元として、開発用の `notes/` に置いている（2026-12-08 に `_GUILDAtutorial/images/` から移した。`notes/` はリリースのスナップショットに入らない）。中身は画像と SVG だけ。
 - 名前はドキュメントの画像（`_GUILDAdocPages/images/tutorial/basic-workflow.ja.svg`、`main.gif`）に合わせて、小文字とハイフンにした。
 
 ## 2. 素材の一覧
