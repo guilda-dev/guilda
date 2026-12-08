@@ -7,6 +7,13 @@
         <entry key="UnknownOwner">get_trajectory: {0} has no trajectory ''{1}'' on the selected buses. Use Owner="all" or some of: {2}.</entry>
         <entry key="NoCenterOfInertia">Reference "COI": ''{0}'' has no center of inertia. Use it with delta, Vangle or a quantity of the components with the dynamics parameter M (e.g. omega), or give Reference="none".</entry>
         <entry key="TrajectoryNoInertia">Reference "COI": the component "{0}" has no dynamics parameter M (inertia) to weight its value. Give Reference="none".</entry>
+        <entry key="NoTrajectoryReference">Reference "{0}": ''{1}'' has no reference. Use it with delta, Vangle or a quantity of the components, or give Reference="none".</entry>
+        <entry key="NoSlackTrajectory">Reference "slack": the slack bus {0} has no component with ''{1}''. Give Reference="COI" or the tag of a component.</entry>
+        <entry key="UnknownTrajectoryReference">Reference "{0}" is not "none", "COI", "slack" or a component of the result with ''{1}'' ({2}).</entry>
+        <entry key="TrajectoryUnit">Unit "{0}" is not a unit of ''{1}''. Use "" (the default unit) or one of: {2}.</entry>
+        <entry key="TrajectoryTime">Time must be [t0 t1] with t0 &lt;= t1, a scalar time, or "end".</entry>
+        <entry key="CompareResult">Compare must hold ResultODE objects; element {0} is a {1}.</entry>
+        <entry key="CompareLabel">Label has {0} entries; give one per result, this result first ({1}).</entry>
         <entry key="PointTime">t = {0} is outside the simulated time [{1}, {2}].</entry>
         <entry key="InvalidMap">tab_map must be a variable map (columns Kind, Owner, Name, Bus), see get_variable_map.</entry>
         <entry key="UnknownVariable">The simulation result has no values for {0}. Give rows of result.tab_variable (the network as it was simulated).</entry>
