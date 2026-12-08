@@ -66,7 +66,7 @@ function G = plot_eigenvalue(obj, opt)
         opt.Compare {mustBeA(opt.Compare, ["ResultLIN","cell"])} = {}  % ResultLIN, or a cell of them, whose eigenvalues are drawn in light gray under these.
     end
     arguments (Output)
-        G  % The chart (GraphChart), marker sets "compare", "stable" and "unstable".
+        G  % The chart (GraphChart), marker sets "stable" and "unstable" (and "compare" first with Compare).
     end
     n_t = numel(obj.rv_t);
     if opt.Index > n_t

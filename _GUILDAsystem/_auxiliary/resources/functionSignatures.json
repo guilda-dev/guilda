@@ -713,10 +713,14 @@
       {"name":"Type","kind":"namevalue","type":["string","scalar","choices=cellstr([\"ODE\",\"DAE\"])"],"purpose":"Model whose eigenvalues are drawn: \"ODE\" or \"DAE\"; the Type of the result when omitted. Default: obj.Type."},
       {"name":"Tolerance","kind":"namevalue","type":["double","scalar"],"purpose":"Real part above which an eigenvalue is drawn as unstable. Default: 1e-6."},
       {"name":"Parent","kind":"namevalue","purpose":"Container (figure, uifigure, uipanel, uitab, uigridlayout) or axes/uiaxes to draw in; [] for a new figure. Default: []."},
-      {"name":"Index","kind":"namevalue","type":["double","scalar"],"purpose":"Section shown first (1 ... numel(rv_t)); res.Index when omitted. Default: obj.Index."}
+      {"name":"Index","kind":"namevalue","type":["double","scalar"],"purpose":"Section shown first (1 ... numel(rv_t)); res.Index when omitted. Default: obj.Index."},
+      {"name":"XLim","kind":"namevalue","type":["double"],"purpose":"Limits [min max] of the real axis; automatic when omitted."},
+      {"name":"YLim","kind":"namevalue","type":["double"],"purpose":"Limits [min max] of the imaginary axis; automatic when omitted."},
+      {"name":"Title","kind":"namevalue","type":["string","scalar"],"purpose":"Title in place of the default one, without the subtitle (\"\": neither)."},
+      {"name":"Compare","kind":"namevalue","purpose":"ResultLIN, or a cell of them, whose eigenvalues are drawn in light gray under these. Default: {}."}
     ],
     "outputs": [
-      {"name":"G","purpose":"The chart (GraphChart), marker sets \"stable\" and \"unstable\"."}
+      {"name":"G","purpose":"The chart (GraphChart), marker sets \"stable\" and \"unstable\" (and \"compare\" first with Compare)."}
     ]
   },
   "ResultLIN.plot_eigenvalue_path": {
@@ -861,7 +865,8 @@
       {"name":"obj","kind":"required","type":"ResultLIN"},
       {"name":"Type","kind":"ordered","type":["string","scalar","choices=cellstr([\"ODE\",\"DAE\"])"],"purpose":"Model: \"ODE\" or \"DAE\"; the Type of the result when omitted. Default: obj.Type."},
       {"name":"Index","kind":"namevalue","purpose":"Section (1 ... numel(rv_t)) or \"all\" (a table with the columns Time and Index); res.Index when omitted. Default: obj.Index."},
-      {"name":"Time","kind":"namevalue","type":["double","scalar"],"purpose":"[s] Time: the section whose rv_t is nearest; overrides Index."}
+      {"name":"Time","kind":"namevalue","type":["double","scalar"],"purpose":"[s] Time: the section whose rv_t is nearest; overrides Index."},
+      {"name":"ExcludeZero","kind":"namevalue","type":["logical","scalar"],"purpose":"true: leave out the zero modes (|lambda| <= 1e-6*max(1, max|lambda|) in the section). Default: false."}
     ],
     "outputs": [
       {"name":"cv_lambda","purpose":"[1/s] Eigenvalues (complex column), or a table Time [s], Index, Eigenvalue for Index \"all\"."}
