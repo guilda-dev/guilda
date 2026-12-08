@@ -3,7 +3,7 @@
 石崎孝幸 編著『電力系統のシステム制御工学 ―システム数理とMATLABシミュレーション―』（コロナ社, 2022）
 の[サンプルコードとグラフ作成用コード](https://github.com/guilda-dev/textbook)を、GUILDA v4 で動くように書き直したものです。
 旧版（GUILDA v1.1 用）と同じ条件で計算し、同じ図を描きます。
-旧版との数値の比較は `_GUILDAverification/Textbook/`（検証用のサブモジュール）にあります。
+旧版との数値の比較は 検証用のリポジトリ guilda-verification の `Textbook/`にあります。
 
 ## フォルダの内容
 
@@ -61,7 +61,7 @@ net = network_example3bus(flow=Value, comp2=Value, lossless=Value)
 母線 2・3 を PV 母線（その P・|V|）にした潮流設定です。平衡点は表 2.2 の δ\*、E\* に一致します
 （表 2.2 は母線 2 が発電機の場合の値です）。旧版は 3 母線とも PV 母線（|V|・P は表の丸め値）で slack 母線がなく、
 fsolve の解は表 2.2 から偏角が約 0.25 rad 回転し、丸めた |V| のため E が最大 6e-3 ずれています。そのため例 2.3 の数値は
-旧版と違います（`_GUILDAverification/Textbook/README.md`）。
+旧版と違います（guilda-verification の `Textbook/README.md`）。
 
 ### グラフ作成ファイル
 
@@ -106,7 +106,7 @@ v4 版は `linear_model_example3bus.m` で、同じ系統を教科書の点（δ
 表 3.1 の潮流（flow=1、δ3* − δ1* = 0.32）の平衡点とは違います。`example_5_5.m` は flow=1 の系統から E* と負荷のインピーダンスを取り、
 δ* = [π/6, 0] での母線電圧を求めて、母線 1・3 の P と |V|（母線 3 は偏角も）、母線 2 の P と Q を潮流設定にし直して `net.initialize` します。
 AVR は表 5.5 の例 1、PSS は表 5.7 の例 2（`kpss=20`）、初期値は δ1(0) = 0、δ3(0) = −1 と −π/2 で、ほかの状態（AVR・PSS を含む）は平衡点の値です。
-旧版の `example_5_5` は E3* の取り出しと PSS の符号が教科書と違い、図 5.12 と違う結果になります（`_GUILDAverification/Textbook/README.md`）。
+旧版の `example_5_5` は E3* の取り出しと PSS の符号が教科書と違い、図 5.12 と違う結果になります（guilda-verification の `Textbook/README.md`）。
 図の横軸の題は、計算の設定どおり δ3(0) − δ1(0) にしています（教科書の図 5.12 の題は δ1(0) − δ3(0)）。
 
 ## 旧版（GUILDA v1.1）との書き方の違い

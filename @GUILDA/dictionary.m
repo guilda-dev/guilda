@@ -118,8 +118,8 @@ function data = make_classlist(data, s_root, cell_dirlist, l_disp)
             continue
         end
 
-        % 検証・教科書のフォルダ：スキップ (ルートの _GUILDAverification、_GUILDAtextbook)
-        if  list(idx).isdir && ismember(char_name, {'_GUILDAverification', '_GUILDAtextbook'})
+        % 教科書のフォルダ：スキップ (ルートの _GUILDAtextbook)
+        if  list(idx).isdir && strcmp(char_name, '_GUILDAtextbook')
             continue
         end
 
