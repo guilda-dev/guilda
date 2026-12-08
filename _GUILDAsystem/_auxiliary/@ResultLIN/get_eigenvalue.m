@@ -57,7 +57,7 @@ function cv_lambda = get_eigenvalue(obj, Type, opt)
         return
     end
     n_k = cellfun(@numel, c_lam);
-    cv_lambda = table(repelem(reshape(obj.rv_t(iv_sec), [], 1), n_k), repelem(reshape(iv_sec, [], 1), n_k), vertcat(c_lam{:}), ...
+    cv_lambda = table(reshape(repelem(obj.rv_t(iv_sec), n_k), [], 1), reshape(repelem(iv_sec, n_k), [], 1), vertcat(c_lam{:}), ...
         'VariableNames', ["Time","Index","Eigenvalue"]);
     cv_lambda.Properties.VariableUnits = ["s", "", "1/s"];
 end
