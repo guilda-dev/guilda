@@ -189,7 +189,7 @@ classdef PowerNetwork < PowerSystemModel
         obj_elem = get_element(obj, Tag)
         tab = get_element_table(obj, opt)
         tab = get_parameter(obj, Group, opt)
-        set_parameter(obj, Group, tab)
+        set_parameter(obj, Group, tab, opt)
         a_con = add_local_controller(obj, sv_comp, Key, opt)
         remove_local_controller(obj, sv_comp, opt)
         a_con = replace_local_controller(obj, sv_comp, opt)
