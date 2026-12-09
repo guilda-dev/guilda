@@ -44,6 +44,7 @@ If you want to use any utility functions, you can call them as follows:
 >> GUILDA.addpath()     % Re-add GUILDA paths if needed
 >> GUILDA.setting()     % Check settings and environment
 >> GUILDA.tutorial()    % Access tutorials
+>> GUILDA.tutorial("Step5")  % Open a tutorial page by name (Tab completion lists the names)
 >> GUILDA.dictionary()  % dictionary for GUILDA-specific classes
 ```
 
@@ -175,6 +176,7 @@ GUILDAは、本研究室と川口助教（群馬大）を中心に開発を進�
 はじめて使用する方向けにライブエディタを使用したTutorialを用意しています。
 ```matlab
 >> GUILDA.tutorial
+>> GUILDA.tutorial("TransientStability", Stage=2)  % ページを名前で開く（Tab で候補が出ます）
 ```
 
 [**<span style="color: red; "><u>研究室HP</u></span>**](https://lim.ishizaki-lab.jp/guilda)**<span style="color: red; ">のTutorialサイトは旧バージョンのGUILDAに対応するため、現バージョンでは一部実行方法が変更されています。
