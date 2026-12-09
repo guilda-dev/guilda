@@ -11,8 +11,8 @@ function doc(option)
 % and everything when the exporter changed. The scan covers _GUILDAsystem,
 % _GUILDAobject and user classes on the path, and the class images
 % @Class/image.svg.
-% The page holds the class reference (user classes included), the For
-% Developer guides and the update log. The public documentation site is
+% The page holds the class reference (user classes included) and the For
+% Developer guides. The public documentation site is
 % https://guilda-dev.github.io/guilda-doc/.
     arguments (Input)
         option.update (1,1) string {mustBeMember(option.update, ["auto","always","never","true","false"])} = "auto"  % "auto" rebuilds changed classes; true/"always" rebuilds everything; false/"never" skips the check.

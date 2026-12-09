@@ -197,15 +197,13 @@ body.home-layout > header { background-color: var(--surface); border-bottom: 1px
 .tab-button { position: relative; display: inline-flex; align-items: center; gap: 7px; text-decoration: none; }
 .tab-button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 /* Tab icons: power-system line icons (images/icons/*.svg, drawn inline), 24x24 grid, stroke 1.75,
-   the same as on guilda-doc; the update log has a meter */
+   the same as on guilda-doc */
 .tab-icon { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .tab-button.active .tab-icon { color: var(--brand); }
 @media (prefers-reduced-motion: no-preference) {
   .tab-button:hover .tab-icon { animation: tab-icon-nudge 0.45s ease; }
 }
 @keyframes tab-icon-nudge { 40% { transform: translateY(-2px); } }
-.heading-icon { display: flex; align-items: center; gap: 10px; }
-.heading-icon > .tab-icon { width: 22px; height: 22px; color: var(--muted); }
 
 /* Page: white, no card. The column is wide enough for the About figures; prose keeps its own measure. */
 body.home-layout main { max-width: 1000px; width: 100%; box-sizing: border-box; margin: 16px auto 48px; min-height: 60vh; }
@@ -446,30 +444,6 @@ html[data-lang="ja"] body [lang="en"] { display: none !important; }
   font-size: 0.8rem;
   line-height: 1.4;
 }
-
-/* Update log (doc-updatelog.js): a dated list, newest first. Home (.is-compact) shows the
-   latest entries with the text clamped; updatelog.html shows every entry in full. */
-.ulog { margin: 8px 0 0; }
-.ulog-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.ulog-item {
-  display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 4px 18px; padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
-.ulog-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.ulog-date { display: block; color: var(--muted); font-family: var(--font-mono); font-size: 0.8rem; }
-.ulog-type { flex: none; color: var(--muted); font-size: 0.82rem; line-height: 1.6; }
-/* The legend keyed the type colours; the types are now plain text beside the date, so it is not shown */
-.ulog-legend { display: none; }
-.ulog-title { margin: 0 0 4px; font-size: 1rem; line-height: 1.35; color: var(--ink); border: none; padding: 0; }
-.ulog-text { margin: 0; color: var(--ink-2); font-size: 0.88rem; line-height: 1.55; overflow-wrap: anywhere; }
-.ulog.is-compact .ulog-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.ulog-empty { color: var(--muted); }
-.ulog-more { margin: 14px 0 0; }
-@media (max-width: 560px) {
-  .ulog-item { grid-template-columns: minmax(0, 1fr); }
-  .ulog-meta { flex-direction: row; align-items: center; gap: 10px; }
-}
-
 
 /* --- Referenceタブ：セクションごとのカード背景 --- */
 .reference-section {
@@ -1705,7 +1679,7 @@ body.doc-layout .meta-box table th {
 }
 
 /* =========================================
-   Phones: the sidebar of class.html, method.html and updatelog.html stacks above
+   Phones: the sidebar of class.html and method.html stacks above
    the page in a compact form (small logo, the way back, the folded source tree,
    this page's sections in one wrapping line, the method list folded)
 ========================================= */
@@ -1722,5 +1696,5 @@ body.doc-layout .meta-box table th {
 .ref-method-nav-panel > summary { cursor: pointer; }
 .ref-method-nav-panel > summary.ref-nav-title { display: list-item; color: var(--ink); font-size: 1rem; font-weight: 600; }
 
-/* Sidebar buttons of class.html, method.html and updatelog.html: centred in their full width */
+/* Sidebar buttons of class.html and method.html: centred in their full width */
 body.doc-layout #sidebar .btn { justify-content: center; }
