@@ -18,6 +18,7 @@
         <entry key="ZeroLengthTimeSpan">Disturbance "{0}" of scenario "{1}": TimeSpan {2} has no duration, but a fault or an input needs one. Specify [t_start, t_end] with t_start earlier than t_end, e.g. [1, 1.05]. Only an offset can use a single time.</entry>
         <entry key="ValueCountMismatch">Disturbance "{0}" of scenario "{1}": {2} has {3} element(s) for {4} element(s) of {5}. Give at least one name, and one value per name or a single value for all names.</entry>
         <entry key="OutsideTimeSpan">Disturbance "{0}" of scenario "{1}" (time {2}) lies entirely outside the simulation time {3} and has no effect. Change its time or the simulation time.</entry>
+        <entry key="InputTagCountMismatch">Scenario "{0}": add_input has {1} unit(s) but {2} tag(s). Give one tag per unit, or "" for the tags input&lt;n&gt;.</entry>
         <entry key="DuplicateTag">Scenario "{1}" already has an event with the tag "{0}" (in tab_event, tab_offset or tab_input). Give each offset and input its own tag; add_fault, add_trip and add_open_branch number theirs.</entry>
         <entry key="ReservedTag">The disturbance tag "{0}" of scenario "{1}" is reserved. Use another tag; t1, t2, Properties, Row, Variables, an empty tag, NoAction followed by digits (the phase table), and Fault or Parallel followed by digits (the tags of add_fault, add_trip and add_open_branch) are not available.</entry>
         <entry key="DisturbanceNotFound">Scenario "{1}" has no event with the tag {0}. See the Tag columns of tab_event, tab_offset and tab_input.</entry>

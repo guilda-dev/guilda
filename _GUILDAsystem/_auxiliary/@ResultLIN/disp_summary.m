@@ -14,10 +14,12 @@ function varargout = disp_summary(obj, opt)
 % - Size: the numbers of states n_x, bus variables n_v and inputs n_u.
 % - Status: the issue of the section (output.sv_issue, "none" when usable) and the
 %   reciprocal condition number of Avv (output.rv_rcond_Avv); then its message, if any.
-% - Modes: the largest real part of the eigenvalues of get_eigenvalue(Type), the number of
-%   unstable modes (real part above 1e-6) and of zero modes (|lambda| up to
-%   1e-6*max(1, max|lambda|), as in get_mode); "not available" with the reason when the
-%   model of the Type cannot be made.
+% - Modes: the number of eigenvalues of get_eigenvalue(Type), the largest real part of
+%   those other than the zero modes (get_eigenvalue(Type, ExcludeZero=true): the stability
+%   margin; -Inf when every mode is zero), the number of unstable modes (real part above
+%   1e-6) and of zero modes (|lambda| up to 1e-6*max(1, max|lambda|), the modes that
+%   ExcludeZero leaves out); "not available" with the reason when the model of the Type
+%   cannot be made.
 % - Kernel: the dimension of the kernel of the Jacobian of the DAE (get_kernel: one
 %   rotation per island), for the network.
 %
@@ -103,10 +105,9 @@ function varargout = disp_summary(obj, opt)
         end
         try
             cv_lam = obj.get_eigenvalue(obj.Type, Index=k);
-            r_max = max([real(cv_lam); -Inf]);
-            n_zero = nnz(abs(cv_lam) <= 1e-6*max([1; abs(cv_lam)]));
-            sv(end+1) = sprintf("- Modes (%s): %d eigenvalues, largest real part %.4g 1/s, %d unstable, %d zero", ...
-                obj.Type, numel(cv_lam), r_max, nnz(real(cv_lam) > 1e-6), n_zero); %#ok<AGROW>
+            cv_nonzero = obj.get_eigenvalue(obj.Type, Index=k, ExcludeZero=true);
+            sv(end+1) = sprintf("- Modes (%s): %d eigenvalues, largest real part %.4g 1/s (zero modes excluded), %d unstable, %d zero", ...
+                obj.Type, numel(cv_lam), max([real(cv_nonzero); -Inf]), nnz(real(cv_lam) > 1e-6), numel(cv_lam) - numel(cv_nonzero)); %#ok<AGROW>
         catch ME
             sv(end+1) = "- Modes (" + obj.Type + "): not available (" + strip(string(ME.message)) + ")"; %#ok<AGROW>
         end

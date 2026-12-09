@@ -64,8 +64,9 @@
   "Component.remove_local_controller": {
     "inputs": [
       {"name":"obj","kind":"required","type":"Component"},
-      {"name":"s_tag","kind":"required","type":[["string","scalar","choices=cellstr([string(obj.a_LocalController); string(cellfun(@(c) strjoin([string(c.a_LocalController); \"\"], \"\"), obj.a_LocalController, \"UniformOutput\", false))])"],["string","scalar"]],"purpose":"Tag (s_tag) of the local controller to remove."},
-      {"name":"RemoveNested","kind":"namevalue","type":["logical","scalar"],"purpose":"Also remove the controller nested in the removed one (the PSS under an AVR). Default: false."}
+      {"name":"s_tag","kind":"ordered","type":[["string","scalar","choices=cellstr([string(obj.a_LocalController); string(cellfun(@(c) strjoin([string(c.a_LocalController); \"\"], \"\"), obj.a_LocalController, \"UniformOutput\", false))])"],["string","scalar"]],"purpose":"Tag (s_tag) of the local controller to remove (\"\": select it by Role). Default: \"\"."},
+      {"name":"RemoveNested","kind":"namevalue","type":["logical","scalar"],"purpose":"Also remove the controller nested in the removed one (the PSS under an AVR). Default: false."},
+      {"name":"Role","kind":"namevalue","type":["string","scalar","choices=cellstr([\"avr\",\"pss\",\"governor\"])"],"purpose":"Select the controller by its slot instead of the tag, e.g. Role=\"pss\"; \"avr\" also removes the PSS under it."}
     ]
   },
   "PowerNetwork.add_bus": {
@@ -327,7 +328,61 @@
     "inputs": [
       {"name":"obj","kind":"required","type":"PowerNetwork"},
       {"name":"Group","kind":"required","type":[["string","scalar","choices=cellstr([\"powerflow\"; \"dynamics\"; \"operation\"; \"OPF\"; \"graph\"])"],["string","scalar"]],"purpose":"Parameter group, e.g. \"powerflow\", \"dynamics\", \"operation\", \"OPF\", \"graph\"."},
-      {"name":"tab","kind":"required","type":["table"],"purpose":"Values: row names = tags of the elements, columns = parameters of the group."}
+      {"name":"tab","kind":"ordered","type":["table"],"purpose":"Values: row names = tags of the elements, columns = parameters of the group (omit it with Value). Default: table()."},
+      {"name":"Key","kind":"namevalue","type":["string"],"purpose":"With Value: write into the elements of these model keys, as in get_parameter (e.g. Key=\"avr-ST1\"; none: all). Default: strings(1,0)."},
+      {"name":"Class","kind":"namevalue","type":["string"],"purpose":"With Value: write into the elements of these classes or their subclasses, as in get_parameter (e.g. Class=\"component.load.abstract\"). Default: strings(1,0)."},
+      {"name":"Owner","kind":"namevalue","type":[["string","scalar","choices=cellstr(obj.get_element_table().Tag)"],["string","scalar"]],"purpose":"With Value: write into the elements below the element with this tag, as in get_parameter (e.g. Owner=\"B001SG1\"; \"\": all). Default: \"\"."},
+      {"name":"Value","kind":"namevalue","type":["struct","scalar"],"purpose":"Values written into every selected element, one field per parameter, e.g. Value=struct(kap=20, Vap_max=5). Default: struct()."}
+    ]
+  },
+  "PowerNetwork.scale_demand": {
+    "inputs": [
+      {"name":"obj","kind":"required","type":"PowerNetwork"},
+      {"name":"Factor","kind":"required","type":["double","scalar"],"purpose":"Factor on the base values, e.g. 1.2 for 120 %."},
+      {"name":"Class","kind":"namevalue","type":["string"],"purpose":"Scale the components of these classes or their subclasses (isa), e.g. Class=\"component.load.abstract\" (no selector: loads and generators). Default: strings(1,0)."},
+      {"name":"Key","kind":"namevalue","type":["string"],"purpose":"Scale the components of these model keys, e.g. Key=\"gfm-vsg-classical\" (no selector: loads and generators). Default: strings(1,0)."},
+      {"name":"Owner","kind":"namevalue","type":["string","scalar"],"purpose":"Scale the components below the element with this tag, e.g. Owner=\"B005\" (\"\": all). Default: \"\"."}
+    ]
+  },
+  "PowerNetwork.add_local_controller": {
+    "inputs": [
+      {"name":"obj","kind":"required","type":"PowerNetwork"},
+      {"name":"sv_comp","kind":"required","type":[["string","choices=cellstr([strings(0,1); tools.vcellfun(@(b) string(b.a_Component(:)), obj.a_Bus)])"],["string"]],"purpose":"Tags of the components, e.g. [\"B001SG1\",\"B002SG1\"]."},
+      {"name":"Key","kind":"required","type":["char","choices=cellstr(keys(GUILDA.keymap(\"LocalController\")))"],"purpose":"Local controller model key, e.g. \"avr-ST1\" or \"pss-PSS1\"."},
+      {"name":"parameter","kind":"namevalue","purpose":"Constructor parameters: a struct or one-row table for all, or a table with one row per component. Default: struct()."}
+    ],
+    "outputs": [
+      {"name":"a_con","purpose":"Added LocalController objects, in the order of sv_comp."}
+    ]
+  },
+  "PowerNetwork.remove_local_controller": {
+    "inputs": [
+      {"name":"obj","kind":"required","type":"PowerNetwork"},
+      {"name":"sv_comp","kind":"required","type":[["string","choices=cellstr([strings(0,1); tools.vcellfun(@(b) string(b.a_Component(:)), obj.a_Bus)])"],["string"]],"purpose":"Tags of the components, e.g. [\"B001SG1\",\"B002SG1\"]."},
+      {"name":"Role","kind":"namevalue","type":["string","scalar","choices=cellstr([\"avr\",\"pss\",\"governor\"])"],"purpose":"Slot of the controller to remove (required), e.g. Role=\"pss\"; \"avr\" also removes the PSS under it."}
+    ]
+  },
+  "PowerNetwork.replace_local_controller": {
+    "inputs": [
+      {"name":"obj","kind":"required","type":"PowerNetwork"},
+      {"name":"sv_comp","kind":"required","type":[["string","choices=cellstr([strings(0,1); tools.vcellfun(@(b) string(b.a_Component(:)), obj.a_Bus)])"],["string"]],"purpose":"Tags of the components, e.g. [\"B001SG1\",\"B002SG1\"]."},
+      {"name":"Role","kind":"namevalue","type":["string","scalar","choices=cellstr([\"avr\",\"pss\",\"governor\"])"],"purpose":"Slot of the controller to replace (required), e.g. Role=\"avr\"."},
+      {"name":"Key","kind":"namevalue","type":["char","choices=cellstr(keys(GUILDA.keymap(\"LocalController\")))"],"purpose":"Model key of the new controller (required), with the role Role, e.g. Key=\"avr-static\"."},
+      {"name":"parameter","kind":"namevalue","purpose":"Constructor parameters: a struct or one-row table for all, or a table with one row per component. Default: struct()."}
+    ],
+    "outputs": [
+      {"name":"a_con","purpose":"Added LocalController objects, in the order of sv_comp."}
+    ]
+  },
+  "PowerNetwork.replace_component": {
+    "inputs": [
+      {"name":"obj","kind":"required","type":"PowerNetwork"},
+      {"name":"sv_compTag","kind":"required","type":[["string","choices=cellstr([strings(0,1); tools.vcellfun(@(b) string(b.a_Component(:)), obj.a_Bus)])"],["string"]],"purpose":"Tags of the components to replace, e.g. [\"B001SG1\",\"B002SG1\"]."},
+      {"name":"Key","kind":"required","type":["char","choices=cellstr(keys(GUILDA.keymap(\"Component\")))"],"purpose":"Component model key, e.g. \"gfl-static\" or \"gfm-vsg-classical\"."},
+      {"name":"parameter","kind":"ordered","purpose":"Dynamic parameters: a table with one row per component, or a one-row table, struct or string for all; NaN uses the class defaults. Default: nan."}
+    ],
+    "outputs": [
+      {"name":"a_comp","purpose":"New Component objects, in the order of sv_compTag."}
     ]
   },
   "PowerSystemModel.get_sys": {
@@ -408,15 +463,15 @@
   "Scenario.add_input": {
     "inputs": [
       {"name":"obj","kind":"required","type":"Scenario"},
-      {"name":"unit","kind":"required","type":[["string","scalar","choices=cellstr([strings(0,1); tools.vcellfun(@(b) string(b.a_Component(:)), obj.a_PowerNetwork.a_Bus)])"],["string","scalar"]],"purpose":"Tag of the component."},
+      {"name":"unit","kind":"required","type":[["string","choices=cellstr([strings(0,1); tools.vcellfun(@(b) string(b.a_Component(:)), obj.a_PowerNetwork.a_Bus)])"],["string"]],"purpose":"Tags of the components."},
       {"name":"name","kind":"required","type":[["string","choices=cellstr(obj.a_PowerNetwork.get_element(unit).sv_u)"],["string"]],"purpose":"Names of the inputs (e.g. \"Pmech\", \"Vfield\")."},
-      {"name":"value","kind":"required","purpose":"Constants (one per input or one for all), or a time series [t, v_1, ..., v_n] or table."},
+      {"name":"value","kind":"required","purpose":"Constants (one per input or one for all), a time series [t, v_1, ..., v_n] or table, or constants per unit (a row per unit, a column per input)."},
       {"name":"time","kind":"required","type":["double"],"purpose":"[s] [t_start, t_end] of the input."},
       {"name":"Method","kind":"namevalue","type":["string","scalar","choices=cellstr([\"zoh\",\"foh\",\"spline\"])"],"purpose":"Interpolation of a time series: \"zoh\", \"foh\" or \"spline\". Default: \"foh\"."},
-      {"name":"Tag","kind":"namevalue","type":["string","scalar"],"purpose":"Tag of the input; \"\" for input<n> (not Fault or Parallel followed by digits). Default: \"\"."}
+      {"name":"Tag","kind":"namevalue","type":["string"],"purpose":"Tags of the inputs, one per unit; \"\" for input<n> (not Fault or Parallel followed by digits). Default: \"\"."}
     ],
     "outputs": [
-      {"name":"ev","purpose":"The added event (a handle: edit it with ev.edit)."}
+      {"name":"ev","purpose":"The added events, one per unit (handles: edit them with ev(k).edit)."}
     ]
   },
   "Scenario.remove_event": {
@@ -938,10 +993,21 @@
       {"name":"obj","kind":"required","type":"ResultODE"},
       {"name":"Quantity","kind":"namevalue","type":[["string","scalar","choices=cellstr([\"Vabs\"; \"Vangle\"; \"P\"; \"Q\"; unique([strings(0,1); tools.vcellfun(@(T) T.Name(ismember(T.Kind, [\"x\", \"u\", \"y\"]) & ismember(T.Owner, [strings(0,1); vertcat(obj.c_component{:})])), repmat({[obj.tab_variable; obj.tab_output]}, height(obj.tab_variable) > 0, 1))], \"stable\")])"],["string","scalar"]],"purpose":"\"Vabs\", \"Vangle\", \"P\", \"Q\", or a state, input or output name of the components. Default: \"Vabs\"."},
       {"name":"Bus","kind":"namevalue","type":[["string","choices=cellstr([\"all\"; obj.sv_bus])"],["string"]],"purpose":"Tags of the buses to draw (for a component quantity: the buses of the components); \"all\" for every bus. Default: \"all\"."},
+      {"name":"Owner","kind":"namevalue","purpose":"Tags of the owners to draw (buses or components, as get_trajectory); \"all\" for every owner. Default: \"all\"."},
+      {"name":"Reference","kind":"namevalue","type":["string","scalar"],"purpose":"\"none\", \"COI\", \"slack\", or the tag of a component (as get_trajectory). Default: \"none\"."},
+      {"name":"Deviation","kind":"namevalue","type":["logical","scalar"],"purpose":"Draw the change from the value at the first time (as get_trajectory). Default: false."},
+      {"name":"Unit","kind":"namevalue","type":["string","scalar"],"purpose":"\"\" for the default unit; \"rad\" | \"deg\" for delta and Vangle, \"pu\" | \"Hz\" for omega. Default: \"\"."},
+      {"name":"Time","kind":"namevalue","type":["double"],"purpose":"[s] [t0 t1]: range of the time axis and of the data drawn. Default: [-Inf,Inf]."},
+      {"name":"Legend","kind":"namevalue","type":["string","scalar","choices=cellstr([\"auto\",\"on\",\"off\"])"],"purpose":"\"auto\": shown with at most 10 lines; \"on\"; \"off\". Default: \"auto\"."},
+      {"name":"Title","kind":"namevalue","type":["string","scalar"],"purpose":"Title of the chart; missing for the default, \"\" for none. Default: missing."},
+      {"name":"Event","kind":"namevalue","type":["logical","scalar"],"purpose":"Shade the faults and mark the times of the other disturbances of the scenario. Default: false."},
+      {"name":"Compare","kind":"namevalue","type":["cell"],"purpose":"Other results (ResultODE) drawn on the same axes, one color per result. Default: {}."},
+      {"name":"Label","kind":"namevalue","type":["string"],"purpose":"Names of the results, this result first; default \"Result 1\", \"Result 2\", ... Default: strings(0,1)."},
+      {"name":"Limit","kind":"namevalue","type":["double"],"purpose":"Values of horizontal reference lines (yline). Default: zeros(0,1)."},
       {"name":"Parent","kind":"namevalue","purpose":"Container (figure, uifigure, uipanel, uitab, uigridlayout) or axes/uiaxes to draw in; [] for a new figure. Default: []."}
     ],
     "outputs": [
-      {"name":"G","purpose":"The chart (GraphChart), one line per bus or component."}
+      {"name":"G","purpose":"The chart (GraphChart), one line per bus or component (of each result with Compare)."}
     ]
   },
   "ResultODE.get_trajectory": {
@@ -950,10 +1016,27 @@
       {"name":"Quantity","kind":"ordered","type":[["string","scalar","choices=cellstr([\"Vabs\"; \"Vangle\"; \"P\"; \"Q\"; unique([strings(0,1); tools.vcellfun(@(T) T.Name(ismember(T.Kind, [\"x\", \"u\", \"y\"]) & ismember(T.Owner, [strings(0,1); vertcat(obj.c_component{:})])), repmat({[obj.tab_variable; obj.tab_output]}, height(obj.tab_variable) > 0, 1))], \"stable\")])"],["string","scalar"]],"purpose":"\"Vabs\", \"Vangle\", \"P\", \"Q\", or a state, input or output name of the components. Default: \"Vabs\"."},
       {"name":"Bus","kind":"namevalue","type":[["string","choices=cellstr([\"all\"; obj.sv_bus])"],["string"]],"purpose":"Tags of the buses (for a component quantity: the buses of the components); \"all\" for every bus. Default: \"all\"."},
       {"name":"Owner","kind":"namevalue","type":[["string","choices=cellstr([\"all\"; obj.sv_bus; vertcat(strings(0,1), obj.c_component{:})])"],["string"]],"purpose":"Tags of the owners to keep (buses or components); \"all\" for every owner. Default: \"all\"."},
-      {"name":"Reference","kind":"namevalue","type":["string","scalar","choices=cellstr([\"none\",\"COI\"])"],"purpose":"\"none\": the values; \"COI\": relative to the center of inertia, with a column COI. Default: \"none\"."}
+      {"name":"Reference","kind":"namevalue","type":["string","scalar"],"purpose":"\"none\", \"COI\" (with a column COI), \"slack\", or the tag of a component. Default: \"none\"."},
+      {"name":"Deviation","kind":"namevalue","type":["logical","scalar"],"purpose":"Subtract the value at the first time, after the reference. Default: false."},
+      {"name":"Unit","kind":"namevalue","type":["string","scalar"],"purpose":"\"\" for the default unit; \"rad\" | \"deg\" for delta and Vangle, \"pu\" | \"Hz\" for omega. Default: \"\"."},
+      {"name":"Time","kind":"namevalue","purpose":"[s] [t0 t1] for an interval, a scalar for one interpolated row, or \"end\" for the last row. Default: [-Inf,Inf]."}
     ],
     "outputs": [
       {"name":"tab","purpose":"Column t [s], then one column per owner named by its tag (and COI with Reference=\"COI\")."}
+    ]
+  },
+  "ResultODE.get_norm": {
+    "inputs": [
+      {"name":"obj","kind":"required","type":"ResultODE"},
+      {"name":"Quantity","kind":"namevalue","type":["string","scalar"],"purpose":"Quantity of get_trajectory: \"Vabs\", \"Vangle\", \"P\", \"Q\", or a state, input or output name of the components. Default: \"omega\"."},
+      {"name":"Owner","kind":"namevalue","purpose":"Tags of the owners (buses or components, as get_trajectory); \"all\" for every owner. Default: \"all\"."},
+      {"name":"Norm","kind":"namevalue","type":["string","scalar","choices=cellstr([\"L2\",\"Linf\"])"],"purpose":"\"L2\": sqrt(trapz(t, x.^2)); \"Linf\": max(abs(x)). Default: \"L2\"."},
+      {"name":"Time","kind":"namevalue","type":["double"],"purpose":"[s] Interval [t0 t1]; [-Inf Inf] for all the times. Default: [-Inf,Inf]."},
+      {"name":"Reference","kind":"namevalue","type":["string","scalar"],"purpose":"\"none\", \"COI\", \"slack\", or the tag of a component (as get_trajectory). Default: \"none\"."},
+      {"name":"Deviation","kind":"namevalue","type":["logical","scalar"],"purpose":"Subtract the value at the first time, after the reference (as get_trajectory). Default: false."}
+    ],
+    "outputs": [
+      {"name":"tab","purpose":"One row, one column per column of the trajectory (named by its tag)."}
     ]
   },
   "ResultODE.plot_spring_model": {
@@ -1054,10 +1137,14 @@
       {"name":"Type","kind":"namevalue","type":["string","scalar","choices=cellstr([\"ODE\",\"DAE\"])"],"purpose":"Model whose eigenvalues are drawn: \"ODE\" or \"DAE\"; the Type of the result when omitted. Default: obj.Type."},
       {"name":"Tolerance","kind":"namevalue","type":["double","scalar"],"purpose":"Real part above which an eigenvalue is drawn as unstable. Default: 1e-6."},
       {"name":"Parent","kind":"namevalue","purpose":"Container (figure, uifigure, uipanel, uitab, uigridlayout) or axes/uiaxes to draw in; [] for a new figure. Default: []."},
-      {"name":"Index","kind":"namevalue","type":["double","scalar"],"purpose":"Section shown first (1 ... numel(rv_t)); res.Index when omitted. Default: obj.Index."}
+      {"name":"Index","kind":"namevalue","type":["double","scalar"],"purpose":"Section shown first (1 ... numel(rv_t)); res.Index when omitted. Default: obj.Index."},
+      {"name":"XLim","kind":"namevalue","type":["double"],"purpose":"Limits [min max] of the real axis; automatic when omitted."},
+      {"name":"YLim","kind":"namevalue","type":["double"],"purpose":"Limits [min max] of the imaginary axis; automatic when omitted."},
+      {"name":"Title","kind":"namevalue","type":["string","scalar"],"purpose":"Title in place of the default one, without the subtitle (\"\": neither)."},
+      {"name":"Compare","kind":"namevalue","purpose":"ResultLIN, or a cell of them, whose eigenvalues are drawn in light gray under these. Default: {}."}
     ],
     "outputs": [
-      {"name":"G","purpose":"The chart (GraphChart), marker sets \"stable\" and \"unstable\"."}
+      {"name":"G","purpose":"The chart (GraphChart), marker sets \"stable\" and \"unstable\" (and \"compare\" first with Compare)."}
     ]
   },
   "ResultLIN.plot_eigenvalue_path": {
@@ -1202,7 +1289,8 @@
       {"name":"obj","kind":"required","type":"ResultLIN"},
       {"name":"Type","kind":"ordered","type":["string","scalar","choices=cellstr([\"ODE\",\"DAE\"])"],"purpose":"Model: \"ODE\" or \"DAE\"; the Type of the result when omitted. Default: obj.Type."},
       {"name":"Index","kind":"namevalue","purpose":"Section (1 ... numel(rv_t)) or \"all\" (a table with the columns Time and Index); res.Index when omitted. Default: obj.Index."},
-      {"name":"Time","kind":"namevalue","type":["double","scalar"],"purpose":"[s] Time: the section whose rv_t is nearest; overrides Index."}
+      {"name":"Time","kind":"namevalue","type":["double","scalar"],"purpose":"[s] Time: the section whose rv_t is nearest; overrides Index."},
+      {"name":"ExcludeZero","kind":"namevalue","type":["logical","scalar"],"purpose":"true: leave out the zero modes (|lambda| <= 1e-6*max(1, max|lambda|) in the section). Default: false."}
     ],
     "outputs": [
       {"name":"cv_lambda","purpose":"[1/s] Eigenvalues (complex column), or a table Time [s], Index, Eigenvalue for Index \"all\"."}

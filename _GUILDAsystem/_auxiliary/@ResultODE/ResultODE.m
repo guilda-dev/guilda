@@ -5,7 +5,7 @@ classdef ResultODE < ResultBase
 % inputs of the components and controllers, and of their outputs. It is built from data
 % only: the trajectories of the solver, the variable map and the output functions of the
 % run, a struct snapshot of the network (sct_network = struct(net, false)) and the solver
-% information. It keeps no reference to the network: its methods (get_trajectory, plot_trajectory,
+% information. It keeps no reference to the network: its methods (get_trajectory, get_norm, plot_trajectory,
 % get_point, export, judge_out_of_step, odeResults) work after the network is edited or
 % deleted.
 % flag is 1 when the simulation reached the end time, 2 when it stopped by StopOnOutOfStep
@@ -19,7 +19,9 @@ classdef ResultODE < ResultBase
 % of the components and the inputs of the controllers. odeResults is a view of it per bus and component, and get_point gives
 % the values at a time, for example for net.get_sys({sim, t}). get_trajectory returns a
 % trajectory of the buses or components as a table (one column per bus or component, also
-% relative to the center of inertia) and plot_trajectory draws it, plot_spring_model an animated spring-mass
+% relative to the center of inertia, the slack generator or a component, in a chosen unit
+% and time interval), get_norm its L2 or Linf norm over time, and plot_trajectory draws it
+% (also with other results on the same axes), plot_spring_model an animated spring-mass
 % picture of the phasors and plot_diagram a 3D network diagram of every output time.
 % plot_pqv draws the path of each bus in (P, Q, |V|) as a 3D line over the output times.
 % export writes all trajectories as a table (CSV, Excel) or as a MAT-file.
@@ -72,6 +74,7 @@ classdef ResultODE < ResultBase
 % x = result.get_point(2);             % all variables at t = 2, in variable-map order
 % tab = result.get_trajectory("omega");          % t and one column per generator
 % result.plot_trajectory(Quantity="omega");       % the same columns as a figure
+% n = result.get_norm(Quantity="omega");          % L2 norm of each column over time
 % result.export("sim.mat");
 % verdict = result.judge_out_of_step();   % "stable" / "out-of-step" / "incomplete"
 % ```
@@ -172,6 +175,7 @@ classdef ResultODE < ResultBase
 
         rv = get_point(obj, t, tab_map, opt)
         tab = get_trajectory(obj, Quantity, opt)
+        tab = get_norm(obj, opt)
         G = plot_trajectory(obj, opt)
         G = plot_pqv(obj, opt)
         [G, G_chart] = plot_spring_model(obj, opt)

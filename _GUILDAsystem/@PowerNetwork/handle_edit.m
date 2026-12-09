@@ -16,6 +16,8 @@ function handle_edit(obj, a_layer, tag, log)
 % - The stale tag odefcn is marked for a Hz edit of the network (base, told from baseMVA
 %   by s_lastEdited of its base container): the edit does not reach the models, whose handles bind
 %   the frequency.
+% - The base of scale_demand is cleared (the next call captures it again) by an edit of
+%   the powerflow of a component, the Topology of a bus or of the network, and Slack.
 % Other edits are ignored here (the components and controllers mark their own tags).
 %
 % <@Group> Called by analyses
@@ -48,6 +50,9 @@ function handle_edit(obj, a_layer, tag, log)
     end
     if l_powerflow
         obj.sct_stale.powerflow(end+1,1) = log;
+        if ~isa(a_layer, "Branch") && ~(isa(a_layer, "Bus") && matches(tag, ["dynamics","powerflow"])) && ~(a_layer == obj && tag == "base")
+            obj.tab_demandBase = table();
+        end
     end
 end
 

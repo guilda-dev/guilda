@@ -14,7 +14,8 @@ classdef Branch < PowerSystemModel
 % - R, X and C are the values of all circuits together; `circuit` (default 2) is the number
 %   of parallel circuits. One circuit has n*R, n*X and C/n, so its closed matrix is the
 %   closed matrix of the branch divided by n. Only the states that act on one circuit
-%   ("3LG", "3open") depend on `circuit`.
+%   ("3LG", "3open") depend on `circuit`. set_circuit(n) changes the number of circuits
+%   and keeps the values of one circuit (R, X times n_old/n, C times n/n_old).
 % - get_admittance_matrix(Status=, Point=) gives the matrix of the branch in one of five
 %   states: "close" (default, the normal matrix), "3LG" (one circuit grounded at Point),
 %   "6LG" (all circuits grounded at Point), "3open" (one circuit open) and "6open" (all
@@ -149,6 +150,8 @@ classdef Branch < PowerSystemModel
     methods
         % OPF(optimal power-flow) condition
         varargout = get_opf_condition(obj, opt)
+        % Number of circuits
+        set_circuit(obj, n)
     end
     methods(Hidden)
         [out, sct_visited] = struct(obj, l_disp, s_header, sct_visited)

@@ -2,7 +2,7 @@ function [c_elem, sv_kind, sv_parent, sv_bus] = element_list(net)
 % Elements of the network, one row each: buses, branches, components (bus by bus), local
 % controllers (component by component, depth first), global controllers, scenarios.
 %
-% Shared by get_element, get_element_table, get_parameter and set_parameter.
+% Shared by get_element, get_element_table, get_parameter, set_parameter and scale_demand.
     arguments (Input)
         net PowerNetwork  % Network whose elements are listed.
     end

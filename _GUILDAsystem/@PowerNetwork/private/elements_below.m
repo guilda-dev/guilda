@@ -2,7 +2,7 @@ function lv_below = elements_below(net, sv_tag, sv_parent, s_owner)
 % Rows of the elements below the element s_owner (children, their children, ...; not
 % s_owner itself), from the tags and parent tags of element_list.
 %
-% Shared by get_element_table and get_parameter. An s_owner that is not a tag stops with
+% Shared by get_element_table, get_parameter and scale_demand. An s_owner that is not a tag stops with
 % GUILDA:PowerNetwork:ElementNotFound.
     arguments (Input)
         net       PowerNetwork    % Network of the elements (for the message).

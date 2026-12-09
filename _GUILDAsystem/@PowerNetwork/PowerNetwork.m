@@ -111,6 +111,9 @@ classdef PowerNetwork < PowerSystemModel
         solver_ODE SolverODE {mustBeScalarOrEmpty}  % Solver of simulate (returns a ResultODE); no settings (GUILDA.setting). <@Type> SolverODE <@Stale> nothing
         solver_LIN SolverLIN {mustBeScalarOrEmpty}  % Connector of get_sys (SolverLIN.solve; get_sys returns a ResultLIN); no settings (GUILDA.setting). <@Type> SolverLIN <@Stale> nothing
     end
+    properties(Access=private) % Demand scaling
+        tab_demandBase table = table()              % Base P, Q of scale_demand (row names: component tags); cleared by an edit of them.
+    end
     properties(Dependent) % Steady State
         cv_Vequilibrium                             % [pu] Bus voltage phasors at the equilibrium, one per bus.
         cv_Iequilibrium                             % [pu] Bus current injections at the equilibrium, one per bus.
@@ -189,7 +192,12 @@ classdef PowerNetwork < PowerSystemModel
         obj_elem = get_element(obj, Tag)
         tab = get_element_table(obj, opt)
         tab = get_parameter(obj, Group, opt)
-        set_parameter(obj, Group, tab)
+        set_parameter(obj, Group, tab, opt)
+        scale_demand(obj, Factor, opt)
+        a_con = add_local_controller(obj, sv_comp, Key, opt)
+        remove_local_controller(obj, sv_comp, opt)
+        a_con = replace_local_controller(obj, sv_comp, opt)
+        a_comp = replace_component(obj, sv_compTag, Key, parameter)
 
         % User Interface << Information >>
         disp_summary(obj, opt)

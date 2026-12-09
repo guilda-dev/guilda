@@ -13,10 +13,13 @@ classdef abstract < Component
 %
 % The `parameter` argument of `add_component` sets the dynamic parameters:
 % - a table whose columns include the names in `sv_para`;
+% - a scalar struct with some of the names in `sv_para`: a missing field or a NaN value
+%   takes the value of the first row of the bundled `parameter.csv` (NGT2), and another
+%   field name stops with an error (`ParameterID` is ignored);
 % - `"NGT2"`, `"NGT6"` or `"NGT8"`, a row of the bundled `parameter.csv`;
 % - anything else but text (default `NaN`): the first row of `parameter.csv` (NGT2).
 %
-% A missing column or another name stops with an error.
+% A table without a column of `sv_para`, or a name not in `parameter.csv`, stops with an error.
 %
 % A new generator has a Static AVR (`"avr-static"`) and a Static governor
 % (`"gov-static"`), which keep `Vfield` and `Pmech` at their equilibrium
@@ -51,7 +54,7 @@ classdef abstract < Component
             % the name-value options of `add_component`.
             arguments (Input)
                 index      % Number of the tag: the tag is the bus tag + "SG" + index.
-                parameter  % Dynamic parameters: a table, a name in parameter.csv ("NGT2", "NGT6", "NGT8"), or NaN for its first row.
+                parameter  % Dynamic parameters: a table, a struct with some of sv_para (the rest from the first row of parameter.csv), a name in parameter.csv ("NGT2", "NGT6", "NGT8"), or NaN for its first row.
             end
             arguments (Input, Repeating)
                 varargin  % Options of Bus.add_component, passed on to Component.
@@ -74,7 +77,23 @@ classdef abstract < Component
                 datapath = fullfile(fileparts(mfilename("fullpath")), "parameter.csv");
                 dataset  = readtable(datapath);                
                 s_source = "parameter.csv";
-                if ischar(parameter) || isstring(parameter)                
+                if isstruct(parameter)
+                    % the given fields over the first row; a missing field or NaN keeps that row's value
+                    mp = dataset(1,:);
+                    sv_field = setdiff(string(fieldnames(parameter)), "ParameterID", "stable");
+                    sv_bad   = setdiff(sv_field, string(obj.sv_para), "stable");
+                    if ~isempty(sv_bad)
+                        error(msg("GUILDA:Component:UnknownParameter", char(strjoin(sv_bad(:)', ", ")), ...
+                              char(obj.s_tag), char(strjoin(string(obj.sv_para(:))', ", "))))
+                    end
+                    for s_field = sv_field'
+                        v = parameter.(s_field);
+                        if ~(isnumeric(v) && isscalar(v) && isnan(v))
+                            mp.(s_field) = v;
+                        end
+                    end
+                    s_source = "the given struct and parameter.csv";
+                elseif ischar(parameter) || isstring(parameter)                
                     sv_name = ["NGT2";"NGT6";"NGT8"];
                     s_name = string(parameter);
                     if ~isscalar(s_name) || ~ismember(s_name, sv_name)

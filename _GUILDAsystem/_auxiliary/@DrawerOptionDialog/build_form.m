@@ -156,7 +156,20 @@ function build_form(obj, h_container, sv_exclude, history, sct_value)
     % (refer_args), and those referred to before they are made (evaluated after the loop)
     sv_arg = strings(1, 0);
     sv_arg_default = strings(1, 0);
+    c_type = cell(size(c_input));    % types: the class and the choices expression, from a list or alternatives of lists
     for k = 2:numel(c_input)
+        c_type{k} = strings(0, 1);
+        if isfield(c_input{k}, "type")
+            c_stack = {c_input{k}.type};
+            while ~isempty(c_stack)
+                if iscell(c_stack{1})
+                    c_stack = [reshape(c_stack{1}, 1, []), c_stack(2:end)];
+                else
+                    c_type{k} = [c_type{k}; string(c_stack{1})];
+                    c_stack(1) = [];
+                end
+            end
+        end
         if ~ismember(string(c_input{k}.name), sv_exclude)
             sv_arg(end+1) = string(c_input{k}.name);    %#ok<AGROW>
             s_arg = strings(1, 0);
@@ -164,6 +177,15 @@ function build_form(obj, h_container, sv_exclude, history, sct_value)
                 s_arg = string(regexp(string(c_input{k}.purpose), "Default: (.*)\.$", "tokens", "once"));
             end
             sv_arg_default(end+1) = join([s_arg, ""], "");    %#ok<AGROW> "" for none
+        end
+    end
+    % The inputs that the choices of another input refer to (unit of Scenario.add_input)
+    sv_source = strings(1, 0);
+    for k = 2:numel(c_input)
+        s_choices = c_type{k}(startsWith(c_type{k}, "choices="));
+        if ~isempty(s_choices) && ismember(string(c_input{k}.name), sv_arg)
+            [~, sv_ref] = refer_args(extractAfter(s_choices(1), "choices="), sv_arg, sv_arg_default, string(c_input{k}.name));
+            sv_source = union(sv_source, sv_ref, "stable");
         end
     end
     sv_late = strings(1, 0);
@@ -177,19 +199,7 @@ function build_form(obj, h_container, sv_exclude, history, sct_value)
         if isfield(sct_in, "purpose")
             s_purpose = string(sct_in.purpose);
         end
-        % Types: the class and the choices expression, from a list or alternatives of lists
-        sv_type = strings(0, 1);
-        if isfield(sct_in, "type")
-            c_stack = {sct_in.type};
-            while ~isempty(c_stack)
-                if iscell(c_stack{1})
-                    c_stack = [reshape(c_stack{1}, 1, []), c_stack(2:end)];
-                else
-                    sv_type = [sv_type; string(c_stack{1})];    %#ok<AGROW>
-                    c_stack(1) = [];
-                end
-            end
-        end
+        sv_type = c_type{k};
         l_scalar  = any(sv_type == "scalar");    % (1,1): one value
         s_choices = sv_type(startsWith(sv_type, "choices="));
         s_class   = sv_type(~startsWith(sv_type, "choices=") & sv_type ~= "scalar");
@@ -350,6 +360,13 @@ function build_form(obj, h_container, sv_exclude, history, sct_value)
         end
         % The default as a value of the widget, and the text of the default in a text field
         sct = field_baseline(sct, default, l_default);
+        % A required list of tags without a default that the choices of another input refer to
+        % (unit of Scenario.add_input) starts with its first item, so that those choices are listed
+        if sct.kind == "required" && ismember(s_name, sv_source) && ismember(sct.widget, ["tags", "tagtext"]) ...
+                && isempty(sct.baseline) && ~isempty(sct.items)
+            sct.baseline = sct.items(1);
+            sct.s_base   = tags_text(sct.baseline);
+        end
         % The value shown first: the default, or the code text of Value (written as it is in a
         % number or expression field, evaluated for the others)
         sct.shown = sct.baseline;

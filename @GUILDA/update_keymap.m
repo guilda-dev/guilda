@@ -128,6 +128,7 @@ function c_method = sig_methods()
     s_net    = "obj.a_Scenario.a_PowerNetwork";
     s_elem   = "obj.get_element_table().Tag";
     s_group  = "[""powerflow""; ""dynamics""; ""operation""; ""OPF""; ""graph""]";
+    s_netComp = "[strings(0,1); tools.vcellfun(@(b) string(b.a_Component(:)), obj.a_Bus)]";   % the components of a network
     s_lcon = "[string(obj.a_LocalController); string(cellfun(@(c) strjoin([string(c.a_LocalController); """"], """"), obj.a_LocalController, ""UniformOutput"", false))]";
     c_method = {
         "Bus",          "add_component",            cell(0,3)
@@ -151,7 +152,12 @@ function c_method = sig_methods()
         "PowerNetwork", "get_element",              {"Tag",        "[" + s_elem + "; string(obj.a_Scenario(:))]", "string"}
         "PowerNetwork", "get_element_table",        {"Owner",      s_elem,                            "string"}
         "PowerNetwork", "get_parameter",            {"Group",      s_group,                           "string"; "Owner", s_elem, "string"}
-        "PowerNetwork", "set_parameter",            {"Group",      s_group,                           "string"}
+        "PowerNetwork", "set_parameter",            {"Group",      s_group,                           "string"; "Owner", s_elem, "string"}
+        "PowerNetwork", "scale_demand",             cell(0,3)
+        "PowerNetwork", "add_local_controller",     {"sv_comp",    s_netComp,                         "string"}
+        "PowerNetwork", "remove_local_controller",  {"sv_comp",    s_netComp,                         "string"}
+        "PowerNetwork", "replace_local_controller", {"sv_comp",    s_netComp,                         "string"}
+        "PowerNetwork", "replace_component",        {"sv_compTag", s_netComp,                         "string"}
         "PowerSystemModel", "get_sys",              cell(0,3)    % the linearization of every layer (net.get_sys)
         "LocalController", "add_local_controller",  cell(0,3)
         "LocalController", "remove_local_controller", cell(0,3)
@@ -180,7 +186,7 @@ function c_method = sig_methods()
         "ResultOPF", ["plot_dispatch", "plot_lmp", "plot_iteration", "disp_summary", "disp_binding", "get_lmp", "get_summary", "export"], ...
         "ResultCPF", ["plot_pvcurve", "plot_diagram", "plot_spring_model", "plot_stability_index", "plot_generator", ...
                       "plot_branch", "plot_pqv", "get_point", "export"], ...
-        "ResultODE", ["plot_trajectory", "get_trajectory", "plot_spring_model", "plot_diagram", "plot_pqv", "get_point", "export"], ...
+        "ResultODE", ["plot_trajectory", "get_trajectory", "get_norm", "plot_spring_model", "plot_diagram", "plot_pqv", "get_point", "export"], ...
         "ResultLIN", ["plot_eigenvalue", "plot_eigenvalue_path", "plot_matrix", "plot_kernel", "plot_participation", "plot_eigenvector", ...
                       "plot_reduced_matrix", "plot_contribution", "get_mode", "get_participation", "get_ss", "get_contribution", "get_eigenvalue", "get_eigenvector", ...
                       "get_kernel", "get_reduced_matrix", "disp_summary", "disp_mode"]);
@@ -323,7 +329,7 @@ function c_type = argument_type(arg, s_id, c_tag)
         return
     end
     for s_fun = sv_fun'
-        s_cat = regexp(s_fun, "mustBeKeyOf\(\w+,\s*""(\w+)""\)", "tokens", "once");
+        s_cat = regexp(s_fun, "mustBeKeyOf\([\w.]+,\s*""(\w+)""\)", "tokens", "once");
         if ~isempty(s_cat)
             c_type = [c_type, {char("choices=cellstr(keys(GUILDA.keymap(""" + s_cat + """)))")}];    %#ok<AGROW>
             return
