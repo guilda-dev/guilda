@@ -1481,6 +1481,8 @@ body.doc-layout .meta-box table th {
 .dg-callout { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: var(--dg-s3); margin: var(--dg-s4) 0 var(--dg-s5); padding: var(--dg-s3) var(--dg-s4); border: 1px solid var(--dg-line); border-radius: var(--radius); line-height: 1.6; }
 .dg-callout > .dg-icon { width: 20px; height: 20px; margin-top: 2px; color: var(--dg-muted); }
 .dg-callout p { margin: 0; }
+/* Every block after the icon goes in the text column, so a second paragraph does not fall into the 20px icon column */
+.dg-callout > :not(.dg-icon) { grid-column: 2; }
 .dg-callout p + p { margin-top: var(--dg-s2); }
 .dg-callout.is-ok > .dg-icon { color: var(--dg-ok); }
 .dg-callout.is-warn > .dg-icon { color: var(--dg-warn-ink); }

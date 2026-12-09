@@ -27,7 +27,7 @@
     .cd-page .dg-mono { font-size: 0.95em; overflow-wrap: anywhere; }
     /* Tag map: one row per tag, one column per target; stays a table at every width */
     .dg .cd-map { display: table; width: 100%; }
-    .dg .cd-map th:nth-child(n+2):nth-child(-n+4), .dg .cd-map td:nth-child(n+2):nth-child(-n+4) { width: 5.5rem; text-align: center; }
+    .dg .cd-map th:nth-child(n+2):nth-child(-n+4), .dg .cd-map td:nth-child(n+2):nth-child(-n+4) { width: 5rem; min-width: 0; text-align: center; }
     .dg .cd-map td { padding-top: 7px; padding-bottom: 7px; }
     .dg .cd-map td:first-child { font-family: var(--dg-mono); font-size: 0.88rem; }
     .dg .cd-map td:last-child { color: var(--dg-muted); font-size: 0.85rem; }
@@ -49,8 +49,9 @@
       .dg .cd-map tr { display: table-row; padding: 0; }
       .dg .cd-map th, .dg .cd-map td { display: table-cell; padding: 6px 6px 6px 0; border-bottom: 1px solid var(--dg-line); }
       .dg .cd-map td:first-child { font-size: 0.8rem; }
-      .dg .cd-map th:nth-child(n+2):nth-child(-n+4), .dg .cd-map td:nth-child(n+2):nth-child(-n+4) { width: 2.6rem; }
+      .dg .cd-map th:nth-child(n+2):nth-child(-n+4), .dg .cd-map td:nth-child(n+2):nth-child(-n+4) { width: 2.6rem; min-width: 2.6rem; }
       .dg .cd-map th { font-size: 0.62rem; letter-spacing: 0; }
+      .dg .cd-map td:last-child { min-width: 15rem; }
       .cd-checks td:first-child, .cd-opts td:first-child, .cd-removed td:first-child, .cd-collected td:first-child, .cd-collected td:nth-child(2) { width: auto; }
     }
   </style>
