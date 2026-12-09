@@ -9,7 +9,7 @@ classdef GUILDA < handle
 % >> GUILDA.rmpath()     : Remove paths for use of this software
 % >> GUILDA.addpath()    : Add paths for use of this software
 % >> GUILDA.setting()    : Launch settings window (GUI launches); GUILDA.setting(Category, Name=Value) changes settings
-% >> GUILDA.tutorial()   : open Tutorial
+% >> GUILDA.tutorial()   : open Tutorial; GUILDA.tutorial(Page) opens a page, e.g. GUILDA.tutorial("Step5")
 % >> GUILDA.doc()        : open documentation on browser
 % >> GUILDA.newclass()   : Create a new class (GUI launches)
 % >> GUILDA.dictionary() : Search classes implemented in this software
@@ -106,7 +106,7 @@ classdef GUILDA < handle
         data       = config(category,parameter,option)
 
         newclass()
-        tutorial(mode)
+        s_file     = tutorial(Page, opt)
         setting(s_category, varargin)
         addpath()
         rmpath() 
