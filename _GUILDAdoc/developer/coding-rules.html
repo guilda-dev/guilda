@@ -114,7 +114,7 @@
     <!-- ============================== OVERVIEW ============================== -->
     <h2 id="overview"><span lang="en">Overview of the folders</span><span lang="ja">フォルダ構成の概要</span></h2>
     <figure class="dg-figure fs-figure">
-      <svg class="dg-svg" viewBox="0 0 480 624" role="img" aria-labelledby="fs-map-title">
+      <svg class="dg-svg" viewBox="0 0 480 524" role="img" aria-labelledby="fs-map-title">
         <title id="fs-map-title" lang="en">Map of the GUILDA top-level folders and how they depend on each other</title>
         <title lang="ja">GUILDA のトップレベルのフォルダと依存関係を示す図です。</title>
         <defs>
@@ -178,10 +178,6 @@
         <rect x="276" y="440" width="180" height="72" rx="4" stroke-width="1.5" style="fill:var(--surface-subtle); stroke:var(--muted)"/>
         <text x="366" y="470" text-anchor="middle" font-size="13" font-weight="bold" class="dg-mono" style="fill:var(--muted)">guilda-verification</text>
         <text lang="en" x="366" y="492" text-anchor="middle" font-size="12" style="fill:var(--ink-2)">vs literature · separate repo</text><text lang="ja" x="366" y="492" text-anchor="middle" font-size="12" style="fill:var(--ink-2)">文献との比較 · 別リポジトリ</text>
-
-        <rect x="276" y="540" width="180" height="72" rx="4" stroke-width="1.5" stroke-dasharray="5 4" style="fill:var(--surface-subtle); stroke:var(--muted)"/>
-        <text x="366" y="570" text-anchor="middle" font-size="15" font-weight="bold" class="dg-mono" style="fill:var(--muted)">_GUILDAexport</text>
-        <text lang="en" x="366" y="592" text-anchor="middle" font-size="12" style="fill:var(--ink-2)">output · created on demand</text><text lang="ja" x="366" y="592" text-anchor="middle" font-size="12" style="fill:var(--ink-2)">出力 · 必要時に作成</text>
       </svg>
       <figcaption><span lang="en">Arrows: which folder uses or produces another. Only folders on the MATLAB path can be called from user scripts; <code>@GUILDA</code> adds them at startup.</span><span lang="ja">矢印は、あるフォルダが別のフォルダを使う・生成する関係を表します。ユーザースクリプトから呼び出せるのは MATLAB パス上のフォルダだけです。これらは <code>@GUILDA</code> が起動時にパスへ追加します。</span></figcaption>
     </figure>
@@ -251,19 +247,10 @@
           <p><span lang="en">Verification of the bundled models against published results, one subfolder per network, and the tests. It is not a folder of this repository: guilda-verification holds GUILDA as its submodule <code>guilda/</code>, and this repository does not refer to it.</span><span lang="ja">同梱のモデルを公表された結果と比較する検証（ネットワークごとに 1 つのサブフォルダ）と、テストです。このリポジトリのフォルダではありません。guilda-verification が GUILDA をサブモジュール <code>guilda/</code> として持ち、このリポジトリからは参照しません。</span></p>
           <dl>
             <dt><span lang="en">What belongs there</span><span lang="ja">そこに置くもの</span></dt><dd><span lang="en">For each network (details in its <code>README.md</code>):</span><span lang="ja">ネットワークごとに次のものを置きます（詳細はその <code>README.md</code>）:</span><ul><li><span lang="en"><code>README.md</code>: the literature reference (link and bibliographic data only, never a copy of the paper or its figures), the criterion, the modelling differences, the latest measured agreement</span><span lang="ja"><code>README.md</code>: 文献の参照（リンクと書誌情報のみ。論文や図のコピーは置きません）、判定基準、モデル化の違い、最新の一致状況</span></li><li><span lang="en">The cases as Scenario CSV files; the published verdicts as CSV</span><span lang="ja">Scenario の CSV ファイルとしてのケース、公表された判定の CSV</span></li><li><span lang="en">A comparison function</span><span lang="ja">比較用の関数</span></li></ul></dd><dd><span lang="en">At its root, the test package <code>+DebugScript/</code> (<code>DebugScript.run_all</code>, see <a href="#testing">Testing</a>).</span><span lang="ja">ルートにはテスト用のパッケージ <code>+DebugScript/</code>（<code>DebugScript.run_all</code>。<a href="#testing">テスト</a>を参照）を置きます。</span></dd>
-            <dt><span lang="en">Relation to GUILDA</span><span lang="ja">GUILDA との関係</span></dt><dd><span lang="en">Uses the public API of <code>_GUILDAsystem</code> and <code>_GUILDAobject</code> and is never called by them. Its <code>setup_guilda.m</code> puts GUILDA and the root of guilda-verification on the path: the environment variable <code>GUILDA_ROOT</code> (a GUILDA checkout or worktree under development) first, then the submodule <code>guilda/</code> (<code>git submodule update --init --depth 1</code>). The comparison scripts and <code>DebugScript.run_all</code> call it when GUILDA is not on the path. A folder <code>_GUILDAverification/</code> left in an older checkout of this repository is ignored by Git and is no longer added to the path.</span><span lang="ja"><code>_GUILDAsystem</code> と <code>_GUILDAobject</code> の公開 API を使い、それらからは呼ばれません。guilda-verification の <code>setup_guilda.m</code> が、GUILDA と guilda-verification のルートをパスに加えます。先に環境変数 <code>GUILDA_ROOT</code>（開発中の GUILDA のチェックアウトやワークツリー）を、次にサブモジュール <code>guilda/</code>（<code>git submodule update --init --depth 1</code>）を使います。比較のスクリプトと <code>DebugScript.run_all</code> は、GUILDA がパスに無ければこれを呼びます。このリポジトリの古いチェックアウトに残ったフォルダ <code>_GUILDAverification/</code> は Git が無視し、パスにも加えません。</span></dd>
+            <dt><span lang="en">Relation to GUILDA</span><span lang="ja">GUILDA との関係</span></dt><dd><span lang="en">Uses the public API of <code>_GUILDAsystem</code> and <code>_GUILDAobject</code> and is never called by them. Its <code>setup_guilda.m</code> puts GUILDA and the root of guilda-verification on the path: the environment variable <code>GUILDA_ROOT</code> (a GUILDA checkout or worktree under development) first, then the submodule <code>guilda/</code> (<code>git submodule update --init --depth 1</code>). The comparison scripts and <code>DebugScript.run_all</code> call it when GUILDA is not on the path.</span><span lang="ja"><code>_GUILDAsystem</code> と <code>_GUILDAobject</code> の公開 API を使い、それらからは呼ばれません。guilda-verification の <code>setup_guilda.m</code> が、GUILDA と guilda-verification のルートをパスに加えます。先に環境変数 <code>GUILDA_ROOT</code>（開発中の GUILDA のチェックアウトやワークツリー）を、次にサブモジュール <code>guilda/</code>（<code>git submodule update --init --depth 1</code>）を使います。比較のスクリプトと <code>DebugScript.run_all</code> は、GUILDA がパスに無ければこれを呼びます。</span></dd>
           </dl>
         </div>
       </div>
-      <div class="dg-row fs-c-other">
-        <div><code class="fs-name">_GUILDAexport/</code><span class="dg-badge is-muted"><span lang="en">not on path</span><span lang="ja">パス外</span></span><span class="dg-badge is-err"><span lang="en">Git-ignored</span><span lang="ja">Git 管理外</span></span></div>
-        <div>
-          <p><span lang="en">Default output folder for exported data.</span><span lang="ja">エクスポートしたデータの既定の出力フォルダです。</span></p>
-          <dl>
-            <dt><span lang="en">What belongs here</span><span lang="ja">このフォルダに置くもの</span></dt><dd><span lang="en">Files written by GUILDA's export functions. Nothing hand-written.</span><span lang="ja">GUILDA のエクスポート関数が書き出すファイルです。手書きのファイルは置きません。</span></dd>
-            <dt><span lang="en">Relation to other folders</span><span lang="ja">他のフォルダとの関係</span></dt><dd><span lang="en">Created on demand; safe to delete.</span><span lang="ja">必要に応じて作成されます。削除しても問題ありません。</span></dd>
-          </dl>
-        </div>
       </div>
     </div>
     <div class="dg-callout">
