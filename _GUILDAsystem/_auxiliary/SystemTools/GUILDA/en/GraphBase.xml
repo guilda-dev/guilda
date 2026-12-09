@@ -5,6 +5,7 @@
         <entry key="ParentNeedsContainer">The {0} has {1} panels: its Parent must be a container (figure, uifigure, uipanel, uitab or uigridlayout), not an axes.</entry>
         <entry key="NoAxes">The axes of the {0} were deleted. Draw the graph again.</entry>
         <entry key="OneSample">The graph has one sample: {0} needs data with two or more times.</entry>
+        <entry key="VideoProfile">This MATLAB has no MPEG-4 video profile: the video is written as Motion JPEG AVI to {0}.</entry>
         <entry key="UnknownTag">The {1} has no element with the tag {0}. See its tab_element.</entry>
         <entry key="StyleNotApplicable">The option {0} of set_style does not apply to the element {1}. Options by kind: {2}.</entry>
         <entry key="StyleValue">The option {0} of set_style must be {1}.</entry>

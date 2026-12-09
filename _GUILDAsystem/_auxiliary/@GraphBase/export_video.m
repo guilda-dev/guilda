@@ -1,6 +1,10 @@
 function export_video(obj, s_file, opt)
 % Write the animation to an MPEG-4 video file.
 %
+% Where VideoWriter has no MPEG-4 profile (as on Linux), the video is written as Motion
+% JPEG AVI instead: the extension of the file becomes .avi, and the warning
+% GUILDA:GraphBase:VideoProfile names the file written.
+%
 % Frames are taken every TimeStep seconds of the data (the nearest sample each) and
 % written at FrameRate frames per second; FrameRate x TimeStep = 1 is real time. When the
 % data names its samples (s_sampleName, e.g. steps) and TimeStep is not given, every sample
@@ -21,7 +25,7 @@ function export_video(obj, s_file, opt)
 % ```
     arguments (Input)
         obj
-        s_file (1,1) string                                % Path of the video file (.mp4).
+        s_file (1,1) string                                % Path of the video file (.mp4; .avi where MPEG-4 is not available).
         opt.FrameRate (1,1) double {mustBePositive} = 20   % [1/s] Frames per second of the video.
         opt.TimeStep (1,1) double {mustBePositive}         % Time of the data between frames [s] (default 0.05), or the step of the sample values for samples named by the data (default: one frame per sample).
         opt.HoldTime (1,1) double {mustBeNonnegative} = 1  % [s] Time the last frame is held.
@@ -49,7 +53,8 @@ function export_video(obj, s_file, opt)
         h_capture = obj.ax(1);
     end
 
-    vw = VideoWriter(s_file, "MPEG-4");
+    [s_profile, s_file] = video_profile(s_file, string({VideoWriter.getProfiles().Name}));
+    vw = VideoWriter(s_file, s_profile);
     vw.FrameRate = opt.FrameRate;
     vw.Quality   = 95;
     open(vw);
