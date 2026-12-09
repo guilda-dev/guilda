@@ -10,6 +10,12 @@
   <style>
     /* Header links to the tabs of the guilda-doc top page (Home, About, Getting Started, Tutorial, Background) */
     a.tab-button.tab-link { text-decoration: none; }
+    /* Opened from GUILDA (GUILDA.doc): the links still point to the public site, so they are hidden
+       and one link to that site is shown. On the site, publish_doc turns them into ../index.html#... */
+    .tabs a.tab-link[href^="https://guilda-dev.github.io/"] { display: none; }
+    .tabs .tab-public { display: none; padding-left: 12px; padding-right: 4px; font-size: 0.85rem; font-weight: 500; }
+    .tabs a.tab-link[href^="https://guilda-dev.github.io/"] ~ .tab-public { display: inline-flex; }
+    .tabs .tab-public .tab-icon { width: 16px; height: 16px; }
   </style>
   <script>
     // Home, About, Getting Started, Tutorial and Background are on the guilda-doc top page.
@@ -45,6 +51,7 @@
         <button class="tab-button active" onclick="openTab('tab-reference')"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/><path d="M1.5 12h2M20.5 12h2"/></svg><span lang="en">Reference</span><span lang="ja">リファレンス</span></button>
         <a class="tab-button tab-link" href="https://guilda-dev.github.io/guilda-doc/#tab-background"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6.5C10 5 6.5 4.5 3 5v13.5c3.5-.5 7 0 9 1.5 2-1.5 5.5-2 9-1.5V5c-3.5-.5-7 0-9 1.5ZM12 6.5V20"/></svg><span lang="en">Background</span><span lang="ja">背景知識</span></a>
         <button class="tab-button" onclick="openTab('tab-developer')"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="6.5" width="10" height="11" rx="1.5"/><path d="M1.5 12H7M4.5 9.5 7 12l-2.5 2.5M17 12h5.5M20 9.5l2.5 2.5-2.5 2.5M9.5 12h5M11 9.5h2M10.5 14.5h3"/></svg><span lang="en">For Developer</span><span lang="ja">開発者向け</span></button>
+        <a class="tab-button tab-public" href="https://guilda-dev.github.io/guilda-doc/"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span lang="en">Public site</span><span lang="ja">公開サイトへ</span></a>
       </div>
     </div>
   </header>
