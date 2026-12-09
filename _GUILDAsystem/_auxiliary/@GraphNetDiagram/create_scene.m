@@ -195,7 +195,7 @@ function create_scene(obj)
 
     fig = ancestor(ax, "figure");
     try                                 % a uifigure may not take these settings
-        set(fig, "Renderer", "opengl", "GraphicsSmoothing", "on");
+        fig.Renderer = "opengl";
     catch
     end
     dcm = datacursormode(fig);
