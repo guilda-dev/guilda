@@ -38,8 +38,8 @@ only covers how Claude sessions split the work.
   To test a GUILDA checkout or worktree, run `DebugScript.run_all` in a
   guilda-verification checkout with `GUILDA_ROOT` set to it.
 - `scripts/publish_doc.m` of guilda-doc is the developer script that rebuilds
-  the class reference and copies `_GUILDAdoc` (reference, For Developer, update
-  log) into the site. The sources of those pages stay in `_GUILDAdoc` here.
+  the class reference and copies `_GUILDAdoc` (reference, For Developer) into the
+  site. The sources of those pages stay in `_GUILDAdoc` here.
   The `gh-pages` branch of this repository holds only redirect pages to the
   guilda-doc site.
 - `integrate.sh` and `release.sh` stop when a snapshot or `main` would list a
