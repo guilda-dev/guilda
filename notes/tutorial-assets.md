@@ -20,47 +20,49 @@ PNG はすべて 2 倍の解像度で書き出した。ライブスクリプト�
 | `button-prev.png`（`.svg`） | 480×128 | 210×56 | 「◀ 前のステップへ」。青の塗り（`#0059A7`）、白の文字、背景は透明 |
 | `button-next.png`（`.svg`） | 480×128 | 210×56 | 「次のステップへ ▶」。同上 |
 | `button-main.png`（`.svg`） | 480×128 | 210×56 | 「目次へ（Main）」。白地に青の枠と文字 |
-| `workflow.png` | 1440×2064 | 480×688 | 基本的な流れの図（`_GUILDAdocPages/images/tutorial/basic-workflow.ja.svg` をそのまま PNG にしたもの）。Main 用 |
-| `workflow-step1.png`〜`workflow-step12.png` | 1440×2064 | 480×688 | 基本的な流れの図に、その Step の部分の赤枠（`#D0312D`）と「Step N」の札を足したもの（3 節） |
+| `workflow.png` | 1440×2836 | 480×945 | 基本的な流れの図（`_GUILDAdocPages/images/tutorial/basic-workflow.ja.svg` をそのまま PNG にしたもの）。Main 用。2026-12-09 に Step の順（1 構築・読み込み → 2 制御器 → 3 系統データ → 4 潮流計算と初期化 → 5 時間応答シミュレーション → 6 可視化 → 7 そのほかの解析 → 8 設定と入出力）に描き直した |
+| `workflow-step1.png`〜`workflow-step12.png` | 1440×2836 | 480×945 | 基本的な流れの図に、その Step の部分の赤枠（`#D0312D`）と「Step N」の札を足したもの（3 節） |
 | `bus-types.png`（`.svg`） | 1720×940 | 760×415 | 母線の種類（Slack・PV・PQ・機器のない母線）と、系統・母線・ブランチ・機器の積み木の図。各母線で決める量と求める量、どこで決まるか（`bus.l_isSlack = true`、発電機、負荷） |
 | `model-structure.png`（`.svg`） | 1920×1224 | 760×485 | 系統モデルの中身の格納構造。`net` → `a_Bus{1}` → `a_Component{1}` → `a_LocalController{1}`（AVR）→ `a_LocalController{1}`（PSS）、`a_LocalController{2}`（ガバナ）、`a_Branch`、`a_GlobalController`、`a_Scenario` → `a_Event`。右に取り出し方（`gen.avr`、`gen.pss`、`gen.governor` など）、下に親へのたどり方（`a_PowerNetwork`、`a_Bus`、`a_Component`） |
 | `controller-connection.png`（`.svg`） | 1840×1100 | 760×455 | 制御器の付き方と信号の向き。発電機に付くローカル制御器（PSS → AVR → `Vfield`、AVR は発電機の `Ifield` を観測、ガバナ → `Pmech`）と、系統に付くグローバル制御器（AGC が各発電機の `omega` を観測し、`Pmech` を出す）。駆動（実線）と名前での観測（破線）、同じ入力に入る出力の足し合わせ（⊕） |
 
 名前と構造は 2026-11-18 の実物で確かめた（`PowerNetwork`・`Bus`・`Component`・`LocalController`・`GlobalController`・`Scenario` のプロパティ、`generator.abstract` の `avr`/`pss`/`governor`、各制御器の `sv_u`/`sv_y`（2026-11-18 の `ddc2f87a` で発電機の出力が `omega, Ifield`、avr-ST1 の入力が `Vref, Vpss, Ifield` になったのに合わせた）、`notes/controller-signal-routing.md` の GC の出力の振り分け）。旧版の画像は使っていない。
 
-色はドキュメントの図と同じ（PowerNetwork 灰、Bus 橙、Branch 黄、Component 緑、制御器 青、Scenario 白）。PNG は 64 色に減色している（見た目は変わらず、大きさは約 1/3。workflow で 1 枚約 100 KB）。
+色はドキュメントの図と同じ（PowerNetwork 灰、Bus 橙、Branch 黄、Component 緑、制御器 青、Scenario 白）。PNG は 64 色に減色している（見た目は変わらず、大きさは約 1/3。workflow で 1 枚約 135 KB）。
 
 ## 3. 各 Step の赤枠
 
+2026-12-09 に図を Step の順に描き直した（ブランチ `docs/tutorial-workflow-order`）。赤枠は Step が進むにつれて上から下へ動く（Step 5→6 と 8→9→10 は同じ段の中で右へ動く）。制御器の追加が潮流計算と初期化の前に来たので、旧版の「制御器の構成の変更後に再初期化」の箱はなくした（Step 2 の「付け外しの後に initialize」は、流れの 4 の初期化にあたる）。
+
 | Step | 赤枠で囲む部分（図の中の名前） |
 |---|---|
-| 1 系統と機器 | 「1 系統モデルの構築・読み込み」の区画全体と、「母線に機器を Key で追加」の箱 |
-| 2 制御器 | 「3 制御器の追加（任意）」の区画全体 |
-| 3 系統データの見方と編集 | 「1 系統モデルの構築・読み込み」の区画全体と、「潮流計算の条件を設定」〜「初期化」の 3 つの箱（パラメータの表と平衡点の値） |
-| 4 潮流計算 | 「2 動作点の設定と初期化」の区画全体 |
-| 5 時間シミュレーションの条件 | 「シナリオで外乱を定義」と「時間応答シミュレーション」の 2 つの箱（まとめて 1 つの枠） |
+| 1 系統と機器 | 「1 系統モデルの構築・読み込み」の区画全体 |
+| 2 制御器 | 「2 制御器の追加（任意）」の区画全体 |
+| 3 系統データの見方と編集 | 「3 系統データの確認・編集（任意）」の区画全体（「パラメータの表と系統の概要を読み書き」の箱） |
+| 4 潮流計算 | 「4 潮流計算と初期化」の区画全体（条件の確認、潮流計算の解の確認、初期化） |
+| 5 時間シミュレーションの条件 | 「シナリオで外乱を定義」の箱 |
 | 6 シミュレーションの結果 | 「時間応答シミュレーション」の箱 |
-| 7 可視化 | 「潮流計算の解を確認（任意）」の箱と、「4 解析」の区画全体 |
-| 8 近似線形化 | 「近似線形化」の箱 |
-| 9 最適潮流計算 | 「最適潮流計算」の箱 |
-| 10 連続潮流計算 | 「連続潮流計算」の箱 |
-| 11 設定 | 図に設定の箱はない。設定が既定値を決める解析の箱（「潮流計算の解を確認」、「時間応答シミュレーション」、右列の「近似線形化」〜「最適潮流計算」）を囲んだ |
-| 12 データの入出力 | 図に入出力の箱はない。入出力が関わる箱（「同梱の系統モデルを読み込み」＝フォルダからの読み込み、「シナリオで外乱を定義」＝シナリオの保存、「時間応答シミュレーション」＝結果の書き出し）を囲んだ |
+| 7 可視化 | 「6 結果の可視化」の「結果を図にする」の箱 |
+| 8 近似線形化 | 「7 そのほかの解析」の「近似線形化」の箱 |
+| 9 最適潮流計算 | 同じ段の「最適潮流計算」の箱 |
+| 10 連続潮流計算 | 同じ段の「連続潮流計算」の箱 |
+| 11 設定 | 「8 設定とデータの入出力」の「設定: 解析の既定値を変える」の箱（2026-12-09 に足した） |
+| 12 データの入出力 | 同じ段の「系統モデルと結果の書き出し・読み込み」の箱（2026-12-09 に足した） |
 
-Step11・12 は図の箱と 1 対 1 に対応しないので、使うかどうかは書き直すセッションが判断してよい（使わない場合は、冒頭の図を置かずに本文で説明する）。
+近似線形化・最適潮流計算・連続潮流計算は、目的に合わせて選ぶ並列の解析として 1 段に並べた（利用者の選択）。Step 11・12 は箱を足したので、冒頭の 1 行も「赤枠の部分です」に合わせた。
 
 ## 4. 置く場所の案
 
 ### 全 Step に共通
 
-- **冒頭**（Step のみ）: タイトルと導入の直後、「この Step で分かること」の前に `workflow-stepN.png` を置き、「この Step は、GUILDA の基本的な流れの赤枠の部分です。」と 1 行添える（旧版の Step1・2・4・6 と同じ方式）。
+- **冒頭**（Step のみ）: タイトルと導入の直後、「この Step で分かること」の前に `workflow-stepN.png`（表示 480×945）を置き、「この Step は、GUILDA の基本的な流れの赤枠の部分です。」と 1 行添える（旧版の Step1・2・4・6 と同じ方式）。
 - **末尾**: 「まとめ」（と「次の Step」）の後に、ボタンを横に並べる: `button-prev` 　　 `button-main` 　　 `button-next`（間は全角空白 2 つ）。
   - Step1 の前は Main、Step12 の次は Main。
   - 端では、無いほうのボタンを省いて `button-main` を置く。
 
 ### Main
 
-- 冒頭の説明の後に `workflow.png`（表示 480×688、または 560×803）を置き、その下に目次の表を置く。
+- 冒頭の説明の後に `workflow.png`（表示 480×945）を置き、その下に目次の表を置く。
 
 ### イラスト
 
@@ -84,7 +86,7 @@ x = 1;
 %[appendix]{"version":"1.0"}
 %---
 %[text:image:a001]
-%   data: {"align":"baseline","height":688,"src":"data:image\/png;base64,<PNG の base64>","width":480}
+%   data: {"align":"baseline","height":945,"src":"data:image\/png;base64,<PNG の base64>","width":480}
 %---
 %[text:image:b001]
 %   data: {"align":"baseline","height":56,"src":"data:image\/png;base64,<PNG の base64>","width":210}
@@ -139,7 +141,7 @@ x = 1;
 
 ## 6. 作り直し方
 
-- ボタンとイラストは、同じ名前の `.svg` を直して PNG にする。流れ図の PNG は `_GUILDAdocPages/images/tutorial/basic-workflow.ja.svg` から作る（赤枠は、`</svg>` の前に枠の `<rect>`（`stroke="#D0312D"`、`stroke-width="3.5"`、`fill="none"`、箱から 4px 外）と札を足す。座標は 3 節の箱のもの）。ドキュメントの図が変わったら作り直す。
+- ボタンとイラストは、同じ名前の `.svg` を直して PNG にする。流れ図の PNG は `_GUILDAdocPages/images/tutorial/basic-workflow.ja.svg` から作る（赤枠は、`</svg>` の前に枠の `<rect>`（`stroke="#D0312D"`、`stroke-width="3.5"`、`fill="none"`、箱から 4px 外）と札を足す。座標は 3 節の箱のもの）。ドキュメントの図が変わったら作り直す2026-12-09 の図は 720×1418（SVG の座標）で、PNG のウィンドウの大きさは `--window-size=720,1418`。図を変えたら、各 `.mlx` の `media/image1.png`（流れ図、`rId1`）を差し替え、`document.xml` の表示サイズ（`height`/`width`）を合わせる。
 - PNG にするのはヘッドレス Chrome（日本語のフォントがそのまま使える）:
   `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 --window-size=<幅>,<高さ> --screenshot=<out.png> file://<in.svg>`（ボタンは `--default-background-color=00000000` で背景を透明に）。その後 `magick <out.png> -colors 64 -strip -define png:compression-level=9 <out.png>`（ボタンは減色しない）。
 - 生成に使った Python のスクリプトはコミットしていない（開発者用のスクリプトの置き場所 `_GUILDAsystem/_admin/` はこの作業の範囲外のため）。置くかどうかは未決。
