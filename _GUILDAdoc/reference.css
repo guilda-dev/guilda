@@ -358,8 +358,8 @@ tr.ref-group-row:hover { background: transparent; }
   .ref-method-nav { columns: 2; }
 }
 
-/* Section headings of the class and method pages: a thin transmission line on towers
-   above (h2::before in style.css), the single section divider of these long pages. */
+/* Section headings of the class and method pages: a thin rule above (h2::before in
+   style.css), the single section divider of these long pages. */
 .doc-layout #dynamic-content > h2 {
   margin: 40px 0 14px;
   padding: 0;
