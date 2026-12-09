@@ -7,7 +7,10 @@ function flow_timer(obj, s_action)
 % "stop" stops it. A stopped timer is deleted. The timer (Tag
 % "GUILDA:GraphNetDiagram:Flow", every 0.04 s, about 25 frames per second) advances the
 % dots by the real time since its last frame (at most 0.1 s), so a dropped frame does not
-% change their speed, and skips the frames while the figure is hidden. It holds the
+% change their speed, and skips the frames while the figure is hidden or while the timer
+% interrupts an export (exportgraphics, copygraphics, getframe, print, saveas, exportapp:
+% a frame that moves the dots while a figure is exported keeps the export of MATLAB
+% Online from returning; their frames are on the stack of the timer callback). It holds the
 % diagram by a weak reference only, and stops and deletes itself when the diagram, its
 % axes or its dots (cla) are gone, or its figure is missing or being deleted. A listener on
 % the axes stops it when they are deleted (the figure closed, cla, a GUI clearing its
@@ -63,7 +66,9 @@ function flow_tick(h_timer, wr)
     end
     try
         fig = ancestor(G.ax(1), "figure");
-        if fig.Visible ~= "on"           % hidden: draw nothing, keep the timer
+        sct_stack = dbstack;
+        if fig.Visible ~= "on" ...       % hidden, or an export runs: draw nothing, keep the timer
+                || any(ismember({sct_stack.name}, ["exportgraphics", "copygraphics", "getframe", "print", "saveas", "exportapp"]))
             G.u_flowTic = tic;
             return
         end

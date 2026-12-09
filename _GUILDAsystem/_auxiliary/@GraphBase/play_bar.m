@@ -3,7 +3,11 @@ function play_bar(obj, l_play)
 %
 % l_play true plays from the sample shown (from the first when the last is shown): a timer
 % (Tag "GUILDA:GraphBase:Playback", every 0.04 s) shows at each tick the sample at
-% r_playFrom + PlaySpeed x (real time since the start), and stops at the last sample. It
+% r_playFrom + PlaySpeed x (real time since the start), and stops at the last sample. A
+% tick that interrupts an export (exportgraphics, copygraphics, getframe, print, saveas,
+% exportapp; their frames are on the stack of the timer callback) draws nothing, since a
+% change of the graphics during an export keeps the export of MATLAB Online from
+% returning; the playback goes on with the real time after it. It
 % holds the graph by a weak reference only and stops and deletes itself when the graph or
 % its axes are gone, or its figure is missing or being deleted; a listener on the axes stops
 % it when they are deleted (the figure closed), and build stops it when the graph is
@@ -67,6 +71,10 @@ function play_tick(h_timer, wr)
         stop(h_timer);                   % the graph, its axes or its figure are gone
         delete(h_timer);
         return
+    end
+    sct_stack = dbstack;
+    if any(ismember({sct_stack.name}, ["exportgraphics", "copygraphics", "getframe", "print", "saveas", "exportapp"]))
+        return                           % an export runs: draw nothing
     end
     try
         t = G.r_playFrom + toc(G.u_playTic) * G.PlaySpeed;
