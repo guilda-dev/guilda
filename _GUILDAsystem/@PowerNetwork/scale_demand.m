@@ -14,8 +14,9 @@ function scale_demand(obj, Factor, opt)
 %
 % Writes tab_parameter.powerflow of the selected components: P and Q of a load
 % (component.load.abstract), and P of any other component, become Factor times their
-% base. The components on the slack bus are always left out, so that the slack bus takes
-% the rest of the change. A selected component whose powerflow parameters have no P (for
+% base. Every selected load is scaled, on any bus; the other components on the slack bus
+% (its generators, ...) are always left out, so that the slack bus takes the rest of the
+% change. A selected component whose powerflow parameters have no P (for
 % a load: no P or Q) stops with GUILDA:PowerNetwork:ScaleDemandNoP before anything is
 % written.
 %
@@ -77,7 +78,7 @@ function scale_demand(obj, Factor, opt)
         error(msg("GUILDA:PowerNetwork:ScaleDemandNoComponent", char(obj.s_tag)))
     end
     sv_slack = string(cellfun(@(b) b.s_tag, obj.a_Bus(cellfun(@(b) b.l_isSlack, obj.a_Bus)), "UniformOutput", false));
-    lv_keep  = lv_keep & ~ismember(sv_bus, sv_slack);
+    lv_keep  = lv_keep & (~ismember(sv_bus, sv_slack) | cellfun(@(e) isa(e, "component.load.abstract"), c_elem));
 
     % the base of the components not yet in it, every component checked before any write
     tab_base = obj.tab_demandBase;
