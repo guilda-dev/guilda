@@ -50,9 +50,6 @@
      annotations stay in ink and greys. */
   --gem-1: #1171BE; --gem-2: #DD5400; --gem-3: #EDB120; --gem-4: #8516D1;
   --gem-5: #3BAA32; --gem-6: #2FBEEF; --gem-7: #D1048B;
-
-  /* Section divider: a thin transmission line on towers (same drawing as guilda-doc) */
-  --line-divider-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 30' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 19Q53 19 106 11M134 11Q187 19 240 19M120 2.5 113.5 28.5M120 2.5l6.5 26M104 8h32M106 8v3M134 8v3M117 13h6M116.4 16.5l7.2 11M123.6 16.5l-7.2 11M110 28.5h20'/%3E%3C/svg%3E");
 }
 
 /* =========================================
@@ -174,17 +171,11 @@ tr:hover { background-color: var(--surface-subtle); }
 @keyframes flow-underline { to { background-position: 140% calc(100% - 0.05em), 0 calc(100% - 0.05em); } }
 @keyframes flow-edge { to { background-position: 140% 0; } }
 
-/* Section divider: a thin transmission line on towers instead of a plain rule (as on
-   guilda-doc). <hr class="line-divider">, or above a section heading (.dg main h2 and the
-   h2 of the class and method pages); the drawing is a mask, so it takes --line-strong. */
-hr.line-divider, .tutorial-divider {
-  display: block; height: 30px; margin: 40px 0; border: 0; background: var(--line-strong);
-  -webkit-mask: var(--line-divider-mask) repeat-x 0 50% / 240px 30px; mask: var(--line-divider-mask) repeat-x 0 50% / 240px 30px;
-}
+/* Section divider: a plain thin rule (as on guilda-doc). <hr class="line-divider">, or
+   above a section heading (.dg main h2 and the h2 of the class and method pages). */
+hr.line-divider, .tutorial-divider { display: block; height: 0; margin: 40px 0; border: 0; border-top: 1px solid var(--line); }
 .dg main h2::before, .doc-layout #dynamic-content > h2::before {
-  content: ""; display: block; height: 30px; margin: 0 0 14px; background: var(--line-strong);
-  /* round: a whole number of spans, so no tower is cut at the right edge */
-  -webkit-mask: var(--line-divider-mask) round 0 50% / 240px 30px; mask: var(--line-divider-mask) round 0 50% / 240px 30px;
+  content: ""; display: block; height: 0; margin: 0 0 14px; border-top: 1px solid var(--line);
 }
 
 .search-box { width: 100%; padding: 12px; margin-bottom: 20px; border: 1px solid var(--line-strong); border-radius: var(--radius); font-size: 1rem; font-family: inherit; box-sizing: border-box; }
