@@ -39,8 +39,8 @@ const developerData = [
 {
     title: "Rules: Git Workflow and Project Management",
     title_ja: "規則: Git ワークフローとプロジェクト管理",
-    description: "Branches, commit messages, pull requests, snapshot integration and release, publishing the documentation, Issues, bilingual pages, the Update Log, and the Definition of Done.",
-    description_ja: "ブランチ、コミットメッセージ、プルリクエスト、スナップショットの統合とリリース、ドキュメントの公開、Issue、日英併記のページ、Update Log、完了の定義をまとめます。",
+    description: "Branches, commit messages, pull requests, snapshot integration and release, publishing the documentation, Issues, bilingual pages, and the Definition of Done.",
+    description_ja: "ブランチ、コミットメッセージ、プルリクエスト、スナップショットの統合とリリース、ドキュメントの公開、Issue、日英併記のページ、完了の定義をまとめます。",
     link: "developer/git-workflow.html"
     }
 ];

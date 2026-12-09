@@ -23,15 +23,13 @@
     // with the same fragment and ?lang=. Ids of this page are left alone.
     (function () {
       const id = decodeURIComponent(location.hash.replace(/^#/, ''));
-      if (!id || /^(tab-reference|tab-developer|ref-|reference-|class-|developer-|update-log)/.test(id)) return;
+      if (!id || /^(tab-reference|tab-developer|ref-|reference-|class-|developer-)/.test(id)) return;
       document.addEventListener('DOMContentLoaded', () => {
         if (!document.getElementById(id)) location.replace(`https://guilda-dev.github.io/guilda-doc/${location.search}${location.hash}`);
       });
     })();
   </script>
   
-  <script src="./database/list_UpdateLog.js"></script>
-  <script src="./doc-updatelog.js"></script>
   <script src="./database/list_Classes.js"></script>
   <script src="./doc-loader.js"></script>
   <script src="./doc-tree.js"></script>
@@ -128,10 +126,6 @@
       <p class="developer-intro" lang="ja">GUILDA の開発や保守に携わる人向けのガイドです。トピックを選ぶと、そのページが開きます。</p>
 
       <div id="developer-link-container" class="developer-groups"></div>
-
-      <h2 class="heading-icon"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 17a8.5 8.5 0 0 1 17 0M12 17l4-5M12 8.5V10M6 11l1.1 1M18 11l-1.1 1M3.5 20.5h17"/><circle cx="12" cy="17" r="1.25"/></svg><span lang="en">Update Log</span><span lang="ja">更新履歴</span></h2>
-      <div id="update-log-container" class="ulog is-compact"></div>
-      <p class="ulog-more"><a class="btn btn-chevron" href="updatelog.html"><span lang="en">Show more</span><span lang="ja">もっと見る</span></a></p>
     </div>
   </main>
 
@@ -169,11 +163,6 @@
       const target = targetId ? document.getElementById(targetId) : null;
       if (target) target.scrollIntoView({ block: 'start' });
       else window.scrollTo(0, 0);
-    }
-
-    // The For Developer tab shows the newest entries; updatelog.html lists all (doc-updatelog.js).
-    function renderUpdateLog() {
-      window.GuildaUpdateLog?.render(document.getElementById('update-log-container'), { limit: 4 });
     }
 
     function renderDeveloperLinks() {
@@ -431,7 +420,6 @@
       if (requestedTab && document.getElementById(requestedTab)?.classList.contains('tab-content')) {
         openTab(requestedTab);
       }
-      renderUpdateLog();
       renderDeveloperLinks();
       document.addEventListener('guilda-langchange', renderDeveloperLinks);
       applyLanguageAttributes();
