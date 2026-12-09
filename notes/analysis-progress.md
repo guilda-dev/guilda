@@ -28,3 +28,12 @@
 
 - アプリの中のダイアログは `uiprogressdlg` が作られることをコードで確認した。`exportapp` はダイアログを写さないため、画面の画像は未取得。
 - `DrawerGUILDA.run_code` の `Progress` メッセージ(不定の `uiprogressdlg`)と解析のダイアログが同時に出る場合の見え方は未確認。解析タブ(別ブランチ)では解析のコードに `run_code` の `Progress` を付けなくてよい。
+
+## ダイアログが閉じない不具合の修正(2026-12-10、`fix/cpf-progress-close`)
+
+- 症状: MATLAB Online R2026b で `net.calculate_continuation_powerflow(LoadBus="B005")`(IEEE9bus)の後に waitbar「Continuation power flow」が残った。R2026a(macOS、`-nodesktop`)でも再現した(修正前 18 回中 3 回)。
+- 原因: 解析の `update` とタイマーの両方がダイアログを開いていた。タイマーは解析のコードのどの文の間にも割り込める(実測: `drawnow` のない 2 秒のループで 0.1 秒間隔のタイマーが 19 回実行)。一方が「まだ開いていない」と判定してから `waitbar` を作り終えるまでにもう一方が開くと、waitbar が 2 つでき、`obj.dialog` にはどちらか 1 つしか残らない。`delete` はそれだけを閉じ、もう 1 つが残った。waitbar の作成が遅い環境(MATLAB Online)ほど起きやすい。デバッグ出力で 2 つ目の waitbar が入れ子に作られることを確認した。
+- 修正: ダイアログを開いて描くのはタイマー(private メソッド `draw_dialog`)だけにした。`update` は `"dialog"` では文字と割合を覚えるだけ。タイマーは自分には割り込まない(`fixedSpacing`)ので、開くのは 1 回だけになる。`delete` がタイマーを止めた後に遅れて実行されたコールバックは何も描かない。表示の更新は 0.25 秒ごと(以前は解析からの `update` で最短 0.1 秒ごと)。使わなくなったプロパティ `t_draw` を削除した。
+- 最初の案(開いている間 `dialog` に印を置く)では、判定と印の間にもタイマーが割り込めるため、21 回中 1 回残った。
+- テスト: `test_F134_progress_dialog_close`(分類 cpf)。ウィンドウを表示できない `-batch` ではダイアログの節が SKIP になる。`-nodesktop` で実行し、修正前のコードでは失敗(waitbar 2 つ)、修正後は成功することを確認した。
+- 未確認: MATLAB Online での確認(マージ後にコーディネーターが確認する)。
