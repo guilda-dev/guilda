@@ -1,6 +1,6 @@
 # フェーザ解析での GFM/GFL インバータのダイナミクスの調査
 
-> 当時の調査記録です。基準は `refactor/design-alignment` の `8a8d03f7`、日付は 2026-11-24 です。以後の変更は本文に反映しません。コードは変更していません。実装は未着手です。
+> 当時の調査記録です。基準は `refactor/design-alignment` の `8a8d03f7`、日付は 2026-11-24 です。§1〜§7 は以後の変更を反映しません。§8 はドループ型 GFM の実装の記録です(2026-12-10)。
 
 利用者から「フェーザ解析の GUILDA で GFM(グリッドフォーミング)/GFL(グリッドフォローイング)インバータのダイナミクスを実装できるか、どんなダイナミクスか」と問われ、調べた結果のメモです。
 
@@ -100,4 +100,87 @@ WECC に GFM の汎用モデル(ドループ型と VSM 型)があるというの
 1. ユーザーが、モデルの定義、妥当性の確認、そのモデルによるシミュレーション結果を含む文献を用意します。
 2. その後、GUILDA に実装してシミュレーションし、文献のシミュレーション結果をテストの参照値として比較します。
 
-現在は文献の到着待ちで、実装は未着手です。
+文献はコーディネータが選び、ドループ型 GFM を実装しました(§8)。
+
+## 8. ドループ型 GFM の実装(`feature/gfm-droop`、2026-12-10)
+
+ブランチ `feature/gfm-droop`(`refactor/design-alignment` の `5d53238` から分岐、未 push)。テストは guilda-verification の
+detached コミット(`+DebugScript/test_F136_gfm_droop.m` と `GFMDroop_InfiniteBus/+TimeResponse`)。
+
+### 8.1 選んだ文献
+
+- [A] W. Du et al., "Positive-Sequence Modeling of Droop-Controlled Grid-Forming Inverters for Transient Stability
+  Simulation of Transmission Systems," IEEE Trans. Power Del. 39(3), 2024, doi:10.1109/TPWRD.2024.3376245
+  (受理原稿 <https://www.osti.gov/servlets/purl/2477606>)。テストの参照。
+- [B] PNNL-35110, "Model Specification of Droop-Controlled, Grid-Forming Inverters (REGFM_A1)," 2023
+  (<https://www.osti.gov/servlets/purl/2229442>)。パラメータの名前・範囲と制御ブロック(Fig. 3)。
+- 理由: 正相(フェーザ)モデルを PSCAD の EMT と比べて検証済みで、一機無限大母線系の条件と数値が本文と Table II・III にある。
+
+### 8.2 実装したもの [確認済み]
+
+`component.GFMInverter.Droop`(キー `gfm-droop`、`_GUILDAobject/+component/+GFMInverter/@Droop/`)。
+
+- 状態 7 個: `delta`(δdroop、系統の基準座標)、`Pf`、`Qf`(時定数 T の 1 次遅れ)、`xPmax`、`xPmin`、`xQmax`、`xQmin`
+  (電力制限の積分器)。入力 `Pset`、`Vset`。出力 `Pf`、`Qf`。
+- パラメータ 17 個([A] の記号): `XL, mp, mq, T, Pmax, Pmin, kpP, kiP, wLLim, wHLim, Qmax, Qmin, kpQ, kiQ, VLLim, VHLim, Imax`。
+  `parameter.csv` の `DuTPWRD2024` は Table II と Table III(XL = 0.15)の値。
+- 式: dδ/dt = 2π f0 (mp (Pset − Pf) + Δω)、E = Vset − mq Qf + ΔV、I0 = (E e^{jδ} − V)/(jXL)。Δω、ΔV は [A] Fig. 3 の
+  上下 2 経路の PI(出力の飽和つき)。[B] の VFlag = 0(内部電圧のドループ)に当たる。
+- 電流制限: |I0| > Imax のとき [A] Fig. 9 の仮想抵抗 Re を XL に直列に入れ、|I| = Imax にする(`fcn_I` の中の条件分岐。代数式)。
+- 平衡点: E = V + jXL I から δ と |E|、Pset = P、Vset = |E| + mq Q(Qset = 0、[B] の QVFlag = 1 の初期化)、積分器 0。
+  P、Q が上下限の外側のときは、その制限の積分器を区間の端(例: Q > Qmax なら xQmax = VLLim)に置き、
+  出力を設定値に吸収する(Pset = P − Δω/mp、Vset = |E| + mq Q − ΔV)。|I| > Imax のときは平衡点になりません。
+- メソッドは VSG_classical と同じ組(`fcn_dx`、`fcn_I`、`fcn_Y`、`fcn_Mass`、`Jacobi_dx/I/Y`、`get_equilibrium`、`getCompPQ`、
+  `get_spring_node`)。`get_hessian` はエネルギー関数の形にならないため作っていない(Component の既定のまま)。
+  `fcn_*` と `Jacobi_*` は Static(`Jacobi_I` が制限中に `fcn_I` の差分を使うため)。
+- `fcn_I` は 2 つ目の出力 `l_limited`(制限中か)を返す。新しいクラス・ほかのクラスの公開メソッドは追加していない。
+- `functionSignatures.json` は `GUILDA.update_keymap(Signature=true)` で変化なし(キーの選択肢は実行時に keymap から作るため)。
+
+### 8.3 近似・文献との違い
+
+- **出力に周波数がない**: 周波数偏差 mp (Pset − Pf) + Δω は入力 Pset を含み、GUILDA の規則(出力は入力によらない)に反するため、
+  出力は `Pf`、`Qf` にした。依頼(VSG_classical と同じく周波数偏差を出力)と違う。[未決]
+- **VFlag = 1(端子電圧の PI 制御)は実装していない**: [A] の Table II にその定数がなく、状態が 2 個増えるため。
+- **ωLLim・ωHLim の符号**: Table II は ωLLim = 0.1、ωHLim = −0.1 だが、Fig. 3(a) の配置と Q 側の VLLim = −1、VHLim = 1 に合わせて
+  `wLLim = −0.1`(上側の経路の下限)、`wHLim = 0.1`(下側の経路の上限)とした。表の符号の誤記と判断 [推測]。
+- **電流制限の角**: [A](仮想抵抗、電流の角が変わる)と [B] §3.3(角はそのまま、大きさだけ Imax)は違う。[A] を採用した。
+  [計測] 一時的に [B] の形にすると 0.45 s の地絡でも脱調せず、[A] の結果(脱調)を再現できなかった。
+- **電流制限の丸め**: Re = sqrt(g)(g = |E e^{jδ} − V|²/Imax² − XL²)は g = 0 で微分が無限大で、0.45 s の地絡の再同期の時点
+  (約 2.08 s)で制限の内外の動きが切り替えの面へ向かう滑り運動になり、ode15s・ode23t とも止まった [計測]。
+  Re を g^1.5/(g + 1e-5)(C1)に丸めた。|I| の超過は最大 4.3e-4(相対)、ボルト地絡で 2.00008 pu。
+  ほかに試した形(Re = sqrt(g + ε²) − ε、角だけを丸める形、g/sqrt(g + ε²))は、超過が大きいか、同じ所で止まった。
+- **制限の積分器**: 平衡点で積分器は区間の端 0 にある。AVR_ST1 と同じ「端で外向きなら 0」の non-windup では端で右辺が
+  不連続になり、`validate` の差分のヤコビアンが FAIL(差 1e6 程度)、線形化に 0 固有値が 4 個出た。そこで変化率を
+  [K (下限 − x), K (上限 − x)](K = 1000 1/s)に切り詰める形にした(Lipschitz 連続)。平衡点の線形化ではこの 4 個が固有値 −1000 になる。
+- **線形化**: 制限していない点でだけ意味がある。制限中の `Jacobi_I` は `fcn_I` の中心差分(シミュレーション用)。
+- **無限大母線**: クラスがないので `gen-classical`(M = 1e6 s、D = 0、Xd = Xq = 1e-4)で近似し、系統電圧の段階変化は入力 `Vfield` に
+  −0.2 倍を加えて与えた(段階後 0.80005 pu)。
+
+### 8.4 テスト結果 [計測](MATLAB R2026a)
+
+単体テスト `test_F136_gfm_droop`(6 件、すべて合格): 構築とパラメータ、40 点(制限の経路と電流制限の点を含む)の解析的ヤコビアンと
+差分の一致、電流制限(|I| = Imax、角は Fig. 9、切り替えで連続)、平衡点(dx 残差 < 1e-10)と `validate`、外乱なしで留まる、
+線形化(固有値 −1000 が 4 個、不安定なしで ODE と DAE が一致)、GFM 2 台の独立系統での Pset の段階変化(定常で両台の周波数が一致し、
+Δω = −mp ΔP2 = mp (ΔPset − ΔP1) が 1e-6 以内)、端子の地絡からの回復。
+
+[A] §V の再現(`GFMDroop_InfiniteBus/+TimeResponse`):
+
+| ケース | 本文の記述 | GUILDA | 判定 |
+|---|---|---|---|
+| A: Vg 1 → 0.8 | Vt が 0.86 に下がる | 0.8831(線路の式で P、Q、Vg から求まる値と一致) | 差あり |
+| A | Q は Qmax = 0.44 に保持 | 0.4400 | 一致 |
+| A | 約 0.1 s で定常 | Q が ±0.01 に入るまで 0.050 s | 一致 |
+| A | 周波数は 60 Hz に戻る | 3 s で −1.3e-6 Hz | 一致 |
+| B: 0.1 s 地絡 | P、Q ≈ 0 | 0 | 一致 |
+| B | \|I\| は 2 に制限 | 2.00008 | 一致 |
+| B | δdroop は増えて事故前に戻る | +0.204 rad、3 s で −8.3e-5 rad | 一致 |
+| C: 0.45 s 地絡 | δdroop は事故前に戻らない | 6.4630 rad = δ0 + 2π − 0.0008(1 回の極すべりの後に再同期) | 一致 |
+
+図との比較(目で読んだ値、参考): ケース C の P の最小 −1.92(図 約 −2)、f の最大 64.5 Hz(約 64)、δ の最終値 6.46(約 6.4)。
+事故前の δdroop 0.181(図 約 0.15)と Q −0.039(図 約 −0.1)は差がある。ケース A の Vt の差とともに、文献の系統に本文にない要素
+(無限大母線の内部インピーダンスなど)があると考えられる [推測]。
+
+### 8.5 しなかったこと
+
+- [A] §VI の修正 IEEE 39 母線系: PSS/E の動特性データで、GUILDA の IEEE39 とは一致しないため置いていない。
+- VSM 型(REGFM_B1)と GFL は後続。
