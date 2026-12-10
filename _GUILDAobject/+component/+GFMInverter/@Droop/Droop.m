@@ -25,8 +25,9 @@ classdef Droop < component.GFMInverter.abstract
 %
 % The equilibrium takes the power-flow solution: the angle and magnitude of the source
 % from $V + jX_L I$, `Pset` = $P$, `Vset` = $E + m_q Q$ (the reactive power set point is 0,
-% as `QVFlag = 1` of REGFM_A1) and the integrators at 0. It is an equilibrium only when
-% `Pmin` < P < `Pmax`, `Qmin` < Q < `Qmax` and |I| < `Imax`.
+% as `QVFlag = 1` of REGFM_A1) and the integrators at 0 when P and Q are within their
+% limits. Outside a limit the integrator of that limit stands at its saturation and the
+% set point absorbs it (`get_equilibrium`). It is not an equilibrium when |I| > `Imax`.
 %
 % **Dynamic model**
 % The model is a dynamical system with state $x$, input $u$ and output $y$, connected

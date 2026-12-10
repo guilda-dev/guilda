@@ -128,7 +128,8 @@ detached コミット(`+DebugScript/test_F136_gfm_droop.m` と `GFMDroop_Infinit
   上下 2 経路の PI(出力の飽和つき)。[B] の VFlag = 0(内部電圧のドループ)に当たる。
 - 電流制限: |I0| > Imax のとき [A] Fig. 9 の仮想抵抗 Re を XL に直列に入れ、|I| = Imax にする(`fcn_I` の中の条件分岐。代数式)。
 - 平衡点: E = V + jXL I から δ と |E|、Pset = P、Vset = |E| + mq Q(Qset = 0、[B] の QVFlag = 1 の初期化)、積分器 0。
-  P、Q が上下限の内側で |I| < Imax のときだけ平衡点。
+  P、Q が上下限の外側のときは、その制限の積分器を区間の端(例: Q > Qmax なら xQmax = VLLim)に置き、
+  出力を設定値に吸収する(Pset = P − Δω/mp、Vset = |E| + mq Q − ΔV)。|I| > Imax のときは平衡点になりません。
 - メソッドは VSG_classical と同じ組(`fcn_dx`、`fcn_I`、`fcn_Y`、`fcn_Mass`、`Jacobi_dx/I/Y`、`get_equilibrium`、`getCompPQ`、
   `get_spring_node`)。`get_hessian` はエネルギー関数の形にならないため作っていない(Component の既定のまま)。
   `fcn_*` と `Jacobi_*` は Static(`Jacobi_I` が制限中に `fcn_I` の差分を使うため)。
