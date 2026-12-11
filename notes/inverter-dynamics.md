@@ -188,7 +188,7 @@ detached コミット(`+DebugScript/test_F136_gfm_droop.m` と `GFMDroop_Infinit
 ## 9. PLL と電流制御を持つ GFL の実装(`feature/gfl-pll`、2026-12-11)
 
 ブランチ `feature/gfl-pll`(`refactor/design-alignment` の `2bd1c6d` から分岐、未 push)。テストは guilda-verification の
-detached コミット `1a50f8e1`(verif-main `1190498b` から、未 push。`+DebugScript/test_F138_gfl_pll.m` と `GFLPLL_SMIB/+Linear`、`GFLPLL_SMIB/+TimeResponse`)。
+コミット `b979e113`(detached の `1a50f8e1` を verification の main に cherry-pick したもの。`+DebugScript/test_F138_gfl_pll.m` と `GFLPLL_SMIB/+Linear`、`GFLPLL_SMIB/+TimeResponse`)。
 F137 は別の worktree(誘導機)が使っていたため F138 にした。
 
 ### 9.1 選んだ文献
@@ -290,6 +290,6 @@ model・powerflow・simulate・linearize の small と medium 全体(R2026a)は�
 
 - [B] の 23.3 Hz と境界 2.2〜2.3 は再現できない(9.4)。[B] の RMS モデルの実装の詳細(フィルタ、ソルバ)が分からない限り、
   これ以上は調べられない。
-- 既定の Te = 8.3 ms と [B] のゲインの組み合わせは SCR 4.6 未満で不安定になる。既定値として使ってよいか [未決]。
+- [決定済み] 既定の Te は 8.3 ms のままにする(ユーザーの決定、2026-12-11)。[B] のゲインと組み合わせると SCR 4.6 未満で不安定になる。
 - GFL の抽象クラスにパラメータの読み込みを移すかどうか(GFM と同じ形にする)[未決、既存クラスの変更なので今回はしていない]。
 - 外側ループ(REEC、[B] の直流電圧・無効電力の PI)はローカル制御器として別に作る必要がある [未着手]。
