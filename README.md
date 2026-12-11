@@ -61,14 +61,6 @@ GUILDA is developed by the [Ishizaki Laboratory](https://lim.ishizaki-lab.jp), I
 - T. Nishino, T. Kawaguchi and T. Ishizaki, [「GUILDA：エネルギーナレッジマネジメントのはじめの一歩」](https://www.jstage.jst.go.jp/article/sicejl/62/9/62_559/_article/-char/ja), *計測と制御*, Vol. 62, No. 9, pp. 559–563, 2023 (in Japanese).
 - [Introductory article](https://www.jstage.jst.go.jp/article/sicejl/62/10/62_640/_pdf/-char/ja), *計測と制御*, Vol. 62, No. 10 (in Japanese, PDF).
 
-## How to cite
-
-To cite GUILDA in published work, give the GitHub repository with the version or commit you used and the date you accessed it, for example:
-
-```
-GUILDA: Grid & Utility Infrastructure Linkage Dynamics Analyzer, https://github.com/guilda-dev/guilda (version/commit, accessed YYYY-MM-DD).
-```
-
 ## Third-party software
 
 GUILDA itself is licensed under the [MIT License](./LICENSE).
