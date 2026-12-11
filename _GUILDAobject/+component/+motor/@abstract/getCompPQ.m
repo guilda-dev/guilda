@@ -2,7 +2,7 @@ function PQ = getCompPQ(obj, x, V, u, param)
 % Return the power that the motor injects into the bus.
 %
 % Used by the continuation power flow (`f_PQ2Bus`). The power is that of the current of
-% `fcn_I`, the shunt `r_Bc` included (negative P for consumption).
+% `fcn_I`, the shunt of the input `Bc` included (negative P for consumption).
 %
 % See also fcn_I
     arguments (Input)
