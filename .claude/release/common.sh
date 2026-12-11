@@ -5,7 +5,7 @@
 ASSISTANT_PATHS=(.claude .codex .github/copilot-instructions.md)
 
 # Development branch that integrate.sh snapshots into versionX.Y.
-DEV_BRANCH=refactor/design-alignment
+DEV_BRANCH=develop
 
 # Paths left out of every versionX.Y snapshot: the assistant config, working
 # notes, editor settings, and the older singular Copilot file name.

@@ -3,23 +3,40 @@
 #
 # Usage (from any checkout of the repository, in Bash on macOS/Linux or
 # Git Bash on Windows):
-#   bash .claude/release/integrate.sh X.Y
+#   bash .claude/release/integrate.sh X.Y --log       # list what is new
+#   bash .claude/release/integrate.sh X.Y -F <file>   # make the snapshot
 #
-# Makes one commit on top of versionX.Y whose tree is the tip of DEV_BRANCH
-# (common.sh) minus INTEGRATION_EXCLUDE (common.sh) and minus the dev-only
-# blocks below, with the message "chore: integrate <DEV_BRANCH> (<short sha>)". The development history is
-# not brought in: the commit's only parent is the previous versionX.Y tip.
+# --log prints the first-parent log of DEV_BRANCH (common.sh) since the last
+# integration into versionX.Y, to draft the message from. It changes nothing.
+#
+# -F makes one commit on top of versionX.Y whose tree is the tip of DEV_BRANCH
+# minus INTEGRATION_EXCLUDE (common.sh) and minus the dev-only blocks below.
+# The message is the file: a subject line, a blank line, and a body that
+# summarises what this integration adds or changes. The script appends the
+# trailer "Source: <DEV_BRANCH>@<full sha>", which the next run reads to find
+# the last integrated commit. The development history is not brought in: the
+# commit's only parent is the previous versionX.Y tip.
 # The branch ref is moved by fast-forward with git plumbing, so no checkout,
 # branch switch or working-tree change is needed. Nothing is pushed: the push
 # command is printed at the end. If the new tree still has an excluded path,
 # a submodule of a private repository (PRIVATE_SUBMODULE_URLS in common.sh),
-# or a match of ASSISTANT_NAMES, the branch is not moved.
+# or a match of ASSISTANT_NAMES in the tree or the message, the branch is not
+# moved.
 # Rules: _GUILDAdoc/developer/git-workflow.html#integration
 set -u
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-[ $# -eq 1 ] || die "usage: bash .claude/release/integrate.sh X.Y"
+usage="usage: bash .claude/release/integrate.sh X.Y --log
+       bash .claude/release/integrate.sh X.Y -F <message file>"
+[ $# -ge 2 ] || die "$usage"
 version=$1
+mode=
+msg_file=
+case $2 in
+  --log) [ $# -eq 2 ] || die "$usage"; mode=log ;;
+  -F) [ $# -eq 3 ] || die "$usage"; mode=commit; msg_file=$3 ;;
+  *) die "$usage" ;;
+esac
 check_version "$version"
 branch=version$version
 
@@ -44,6 +61,11 @@ strip_dev_only() {
     END { if (!bad && inside) { print f ": dev-only block not closed" > "/dev/stderr"; exit 1 } }'
 }
 
+if [ "$mode" = commit ]; then
+  [ -f "$msg_file" ] || die "no message file $msg_file"
+  message=$(git stripspace <"$msg_file") || die "cannot read $msg_file"
+fi
+
 go_to_repo_root
 has_ref "refs/heads/$DEV_BRANCH" || die "no local branch $DEV_BRANCH"
 has_ref "refs/heads/$branch" || die "no local branch $branch (create it from origin: git branch --track $branch origin/$branch)"
@@ -59,11 +81,41 @@ dev=$(git rev-parse "refs/heads/$DEV_BRANCH^{commit}")
 dev_short=$(git rev-parse --short "$dev")
 old=$(git rev-parse "refs/heads/$branch^{commit}")
 
-last=$(git log -1 --format=%s "$old")
-if [[ $last =~ ^chore:\ integrate\ .+\ \(([0-9a-f]+)\)$ ]]; then
+# The last integrated development commit: the Source trailer, or the sha in
+# the subject of the older "chore: integrate <branch> (<sha>)" snapshots.
+last_dev=
+src=$(git log -1 --format=%B "$old" | sed -n 's/^Source: [^@]*@\([0-9a-f]\{7,\}\)$/\1/p' | tail -n 1)
+if [ -n "$src" ]; then
+  last_dev=$(git rev-parse -q --verify "$src^{commit}")
+elif [[ $(git log -1 --format=%s "$old") =~ ^chore:\ integrate\ .+\ \(([0-9a-f]+)\)$ ]]; then
   last_dev=$(git rev-parse -q --verify "${BASH_REMATCH[1]}^{commit}")
-  [ "$last_dev" != "$dev" ] || die "$DEV_BRANCH ($dev_short) is unchanged since the last integration into $branch"
 fi
+[ "$last_dev" != "$dev" ] || die "$DEV_BRANCH ($dev_short) is unchanged since the last integration into $branch"
+
+if [ "$mode" = log ]; then
+  if [ -n "$last_dev" ]; then
+    echo "$DEV_BRANCH since the last integration into $branch ($(git rev-parse --short "$last_dev")..$dev_short):"
+    git log --first-parent --oneline "$last_dev..$dev"
+  else
+    echo "No earlier integration found on $branch; last 50 first-parent commits of $DEV_BRANCH:"
+    git log --first-parent --oneline -50 "$dev"
+  fi
+  exit 0
+fi
+
+subject=$(printf '%s\n' "$message" | head -n 1)
+[ -n "$subject" ] || die "the message file has no subject line"
+[[ ! $subject =~ ^chore:\ integrate ]] || die "write a summary of the changes as the subject, not '$subject'"
+[ "$(printf '%s\n' "$message" | sed -n 2p)" = "" ] || die "put a blank line after the subject line"
+[ "$(printf '%s\n' "$message" | sed -n '3,$p' | grep -c .)" -gt 0 ] ||
+  die "the message has no body; summarise what this integration adds or changes"
+printf '%s\n' "$message" | grep -q -i -E "$ASSISTANT_NAMES" &&
+  die "the message mentions $ASSISTANT_NAMES; the message is public, reword it"
+printf '%s\n' "$message" | grep -q '^Source: ' &&
+  die "leave out the Source line; the script appends it"
+message="$message
+
+Source: $DEV_BRANCH@$dev"
 
 # Build the snapshot tree in a temporary index; the real index is untouched.
 tmp=$(mktemp -d) || die "cannot create a temporary folder"
@@ -91,7 +143,7 @@ unset GIT_INDEX_FILE
 
 [ "$tree" != "$(git rev-parse "$old^{tree}")" ] || die "the snapshot of $DEV_BRANCH ($dev_short) is identical to $branch; nothing to integrate"
 
-new=$(git commit-tree "$tree" -p "$old" -m "chore: integrate $DEV_BRANCH ($dev_short)") ||
+new=$(printf '%s\n' "$message" | git commit-tree "$tree" -p "$old") ||
   die "cannot create the integration commit"
 
 left=$(git ls-tree -r --name-only "$new" -- "${INTEGRATION_EXCLUDE[@]}")

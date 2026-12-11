@@ -1,8 +1,9 @@
 """PreToolUse hook (Bash): enforce the GUILDA git rules before a git command runs.
 
 - New branch names must be <type>/<issue>-<slug>       (git-workflow.html#branch-names)
-- No commits on main, version*, or non-work branches   (git-workflow.html#branches, #dont)
-- No force-push or deletion of main or version*         (git-workflow.html#dont)
+- No commits on main, version*, or non-work branches   (git-workflow.html#branches, #dont);
+  the development branch develop is allowed
+- No force-push or deletion of main, version* or develop (git-workflow.html#dont)
 - No `git merge` / `git cherry-pick` on main: releases go through
   .claude/release/release.sh, which keeps assistant config out of main (git-workflow.html#release)
 
@@ -18,7 +19,7 @@ Other merges are not checked: integrating branches is the coordinator's job.
 """
 import re
 
-from gitcmd import (PROTECTED_BRANCH, WORK_BRANCH, block, current_branch, git, git_commands,
+from gitcmd import (DEV_BRANCH, PROTECTED_BRANCH, WORK_BRANCH, block, current_branch, git, git_commands,
                     is_main_only_repo, read_input)
 
 NAME_HELP = (
@@ -26,7 +27,7 @@ NAME_HELP = (
     "  <type>/<issue>-<slug>   type: feature|fix|refactor|docs|test\n"
     "  slug: lowercase a-z0-9 words joined by hyphens (issue number optional for now)\n"
     "  e.g. feature/42-add-gfm-controller, docs/folder-structure-page\n"
-    "main and versionX.Y are long-lived branches: switch to them, never create them."
+    "main, versionX.Y and develop are long-lived branches: switch to them, never create them."
 )
 
 # git branch options that list/delete/configure instead of creating a branch.
@@ -77,10 +78,12 @@ def new_branch_name(sub, args):
     return None
 
 
-def check_branch_name(name):
+def check_branch_name(name, rename=False):
     if WORK_BRANCH.match(name):
         return
-    if PROTECTED_BRANCH.match(name):
+    if rename and DEV_BRANCH.match(name):
+        return  # renaming the existing development branch to develop
+    if PROTECTED_BRANCH.match(name) or DEV_BRANCH.match(name):
         block(f"Blocked: do not create or rename a branch to '{name}'.\n{NAME_HELP}")
     block(f"Blocked: branch name '{name}' does not follow the GUILDA naming rule.\n{NAME_HELP}\n"
           "Fix: choose a matching name, e.g. `git branch -m docs/<slug>`.")
@@ -91,7 +94,7 @@ def check_commit(branch, cwd):
         return  # not a repository: git itself will fail
     if git(cwd, "rev-parse", "-q", "--verify", "MERGE_HEAD"):
         return  # concluding a merge is allowed
-    if branch and WORK_BRANCH.match(branch):
+    if branch and (WORK_BRANCH.match(branch) or DEV_BRANCH.match(branch)):
         return
     if branch in (None, "main") and is_main_only_repo(cwd):
         return  # guilda-slides / guilda-verification: commit directly on main
@@ -111,7 +114,7 @@ def check_push(args, branch):
                 or re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", a) for a in args)
     delete = any(a in ("-d", "--delete") for a in args)
     if any(a in ("--all", "--mirror") for a in args) and (force or delete):
-        block("Blocked: force-push with --all/--mirror can overwrite main or versionX.Y.")
+        block("Blocked: force-push with --all/--mirror can overwrite main, versionX.Y or develop.")
     refspecs = positionals(args, ("-o", "--push-option", "--repo", "--receive-pack", "--exec"))[1:]
     targets = []
     for spec in refspecs or [branch or ""]:
@@ -122,7 +125,7 @@ def check_push(args, branch):
             dst = branch or ""
         targets.append((dst, plus or (":" in spec and spec.split(":")[0] == "")))
     for dst, risky in targets:
-        if PROTECTED_BRANCH.match(dst) and (force or delete or risky):
+        if (PROTECTED_BRANCH.match(dst) or DEV_BRANCH.match(dst)) and (force or delete or risky):
             block(f"Blocked: do not force-push or delete '{dst}' "
                   "(_GUILDAdoc/developer/git-workflow.html#dont).\n"
                   "Fix: push without --force/-f/--force-with-lease/'+'; integrate changes by merging.")
@@ -147,7 +150,8 @@ def main():
     for sub, args, cwd in git_commands(command, data.get("cwd")):
         name = new_branch_name(sub, args)
         if name:
-            check_branch_name(name)
+            check_branch_name(name, rename=sub == "branch" and any(
+                a in ("-m", "-M", "--move") for a in args))
         if sub in ("switch", "checkout"):
             target = name or (positionals(args)[:1] or [None])[0]
             if name or (target and git(cwd, "rev-parse", "-q", "--verify", "refs/heads/" + target)):
