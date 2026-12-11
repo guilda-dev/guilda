@@ -87,7 +87,7 @@ classdef IEEJ_WEST10 < PowerNetwork
 %   reactive power and line flows), except two values that look like misprints of the
 %   figure: at peak the flow from bus 2 to 3 is printed 1.428 (GUILDA 1.4824), and at
 %   night G7 is printed 3.600+j1.472 while the Y-method data give PG = 3.00 (GUILDA
-%   3.000+j1.427). See `+PF/README.md` of each section folder below.
+%   3.000+j1.427). See `README.md` of the verification folder below.
 % - Without governors the equilibrium is stable with the AVRs (largest real part -0.14 at
 %   peak and -0.091 at night, apart from the zero modes of the common angle and
 %   frequency) and unstable without them (`LocalController=false`, the default: the Static AVRs and
@@ -97,12 +97,12 @@ classdef IEEJ_WEST10 < PowerNetwork
 %   +0.0011), and of 2.1 s at night, with almost no damping (real part -0.0009). The
 %   slowest swing modes are of 2.5 s (peak) and 2.1 s (night) with governors, and 2.9 s
 %   and 2.3 s without. The report gives periods of about 3 s (peak) and 2.5 s (night).
-% - The verification against the report is in `IEEJ_WEST10_peak/` and `IEEJ_WEST10_night/` of the
-%   verification repository guilda-verification, one folder per section: `+PF` compares
-%   the input data with the Y-method data and the power flow with figure 4.10, and
-%   `+TimeResponse` compares the dynamic parameters with the source and the transient
-%   stability cases of table 4.5 (13 per section) with the report. See the README.md of
-%   each folder for the criterion and the latest agreement.
+% - The verification against the report is in `+IEEJ_WEST10/+cite1/` of the verification
+%   repository guilda-verification, for both sections: `pf.m` compares the input data
+%   with the Y-method data and the power flow with figure 4.10, and `time_response.m`
+%   compares the dynamic parameters with the source and the transient stability cases of
+%   table 4.5 (13 per section) with the report. See `README.md` of that folder for the
+%   criterion and the latest agreement.
 %   The report states that its case C at peak is stable with `NLT = 2` and not with
 %   constant-impedance loads; here it is out of step with the load-ZIP loads too.
 %
@@ -110,6 +110,21 @@ classdef IEEJ_WEST10 < PowerNetwork
 % without governors, over 60 s), and a fault at `B003` at peak completes with the default
 % settings and with `Tolerance` 1e-6 and `AbsoluteTolerance` 1e-8. Out-of-step runs can
 % stop the solver (flag -1) once the angles are large.
+%
+% Source of the data:
+%
+% The standard power system models were made by 電気学会 電力系統モデル標準化調査専門委員会
+% (the IEEJ technical committee on the standardization of power system models) and are
+% detailed in 電気学会技術報告 第754号「電力系統の標準モデル」. The original data,
+% 「電力系統の標準モデルデータ」, can be downloaded from the IEEJ web page
+% [https://www.iee.jp/pes/ele_systems/base_model/](https://www.iee.jp/pes/ele_systems/base_model/).
+% IEEJ may revise the models from time to time. GUILDA has converted the data to its own
+% format, so send questions and comments about these data, and about results computed
+% with them, first to the GUILDA developers at
+% [https://github.com/guilda-dev/guilda/issues](https://github.com/guilda-dev/guilda/issues).
+% The date on which GUILDA first obtained the data is not known. The distribution data
+% ModelData (revision 2000-09-21) were downloaded on 2026-11-19 and checked to agree with
+% the GUILDA input data of the four IEEJ networks (EAST10, WEST10, EAST30 and WEST30).
 %
 % <@Citations>
 % - 電気学会 電力系統モデル標準化調査専門委員会, 「電力系統の標準モデル」,
