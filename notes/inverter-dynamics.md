@@ -188,7 +188,7 @@ detached コミット(`+DebugScript/test_F136_gfm_droop.m` と `GFMDroop_Infinit
 ## 9. PLL と電流制御を持つ GFL の実装(`feature/gfl-pll`、2026-12-11)
 
 ブランチ `feature/gfl-pll`(`refactor/design-alignment` の `2bd1c6d` から分岐、未 push)。テストは guilda-verification の
-detached コミット(`+DebugScript/test_F138_gfl_pll.m` と `GFLPLL_SMIB/+Linear`、`GFLPLL_SMIB/+TimeResponse`)。
+detached コミット `1a50f8e1`(verif-main `1190498b` から、未 push。`+DebugScript/test_F138_gfl_pll.m` と `GFLPLL_SMIB/+Linear`、`GFLPLL_SMIB/+TimeResponse`)。
 F137 は別の worktree(誘導機)が使っていたため F138 にした。
 
 ### 9.1 選んだ文献
@@ -283,6 +283,8 @@ PLL の制限、Q 優先と P 優先)の解析的ヤコビアンと差分の一�
 平衡点(残差 < 1e-10)と `validate`、出力の値、SCR 4 の固有値が GUILDA を使わない REGC_C の一機無限大母線モデルと 1e-4 以内で一致
 (Te = 8.3 ms で 10.8 Hz の不安定なモード、Te = 1 ms で安定)、記述子形式も同じ固有値、外乱なしで留まる、
 [C] の Case 1 の脱調と Case 2 の平衡点。
+
+model・powerflow・simulate・linearize の small と medium 全体(R2026a)はすべて成功した(medium: 合計 995 件、PASS 992、SKIP 3、FAIL 0)。
 
 ### 9.6 未解決
 
