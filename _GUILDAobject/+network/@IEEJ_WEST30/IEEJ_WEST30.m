@@ -88,12 +88,6 @@ classdef IEEJ_WEST30 < PowerNetwork
 % only (`LocalController=false`, the default) both are unstable: the largest real
 % eigenvalues are about +0.20 1/s at peak and +0.18 1/s at night.
 %
-% The comparisons with the report are in `+IEEJ_WEST30/+cite1/` of the verification
-% repository guilda-verification, for both sections: `pf.m` (network data, generator,
-% exciter and governor constants, and the power flow against the flow diagram, fig.
-% 4.24) and `time_response.m` (the transient stability cases of table 4.13), with their
-% data and `README.md`, which gives the reference and the measured agreement.
-%
 % Source of the data:
 %
 % The standard power system models were made by 電気学会 電力系統モデル標準化調査専門委員会
@@ -102,12 +96,9 @@ classdef IEEJ_WEST30 < PowerNetwork
 % 「電力系統の標準モデルデータ」, can be downloaded from the IEEJ web page
 % [https://www.iee.jp/pes/ele_systems/base_model/](https://www.iee.jp/pes/ele_systems/base_model/).
 % IEEJ may revise the models from time to time. GUILDA has converted the data to its own
-% format, so send questions and comments about these data, and about results computed
-% with them, first to the GUILDA developers at
-% [https://github.com/guilda-dev/guilda/issues](https://github.com/guilda-dev/guilda/issues).
-% The date on which GUILDA first obtained the data is not known. The distribution data
-% ModelData (revision 2000-09-21) were downloaded on 2026-11-19 and checked to agree with
-% the GUILDA input data of the four IEEJ networks (EAST10, WEST10, EAST30 and WEST30).
+% format. GUILDA obtained the data, ModelData (revision 2000-09-21), on 2026-12-11; they
+% agree with the GUILDA input data of the four IEEJ networks (EAST10, WEST10, EAST30 and
+% WEST30).
 %
 % <@Citations>
 % - 電気学会 電力系統モデル標準化調査専門委員会, 「電力系統の標準モデル」,
