@@ -58,6 +58,8 @@ class CheckGitCommandTest(unittest.TestCase):
         cls.guilda_detached = make_repo(root, "guilda-detached",
                                         "https://github.com/guilda-dev/guilda.git")
         git(cls.guilda_detached, "checkout", "-q", "--detach")
+        cls.guilda_dev = make_repo(root, "guilda-dev", "git@github.com:guilda-dev/guilda.git")
+        git(cls.guilda_dev, "branch", "develop")
         # A linked worktree, where .git is a file (as in a submodule checkout).
         cls.slides_linked = os.path.join(root, "slides-linked")
         git(cls.slides, "worktree", "add", "-q", "--detach", cls.slides_linked)
@@ -191,6 +193,30 @@ class CheckGitCommandTest(unittest.TestCase):
         self.assertAllowed("git push origin main", self.slides)
 
     # Effective cwd
+    # The development branch develop
+    def test_commit_develop_guilda_allowed(self):
+        git(self.guilda_dev, "switch", "-q", "develop")
+        self.assertAllowed("git commit -m x", self.guilda_dev)
+
+    def test_create_develop_blocked(self):
+        self.assertBlocked("git switch -c develop", self.guilda)
+        self.assertBlocked("git branch develop", self.guilda)
+        self.assertBlocked("git worktree add -b develop ../x", self.guilda)
+
+    def test_rename_to_develop_allowed(self):
+        self.assertAllowed("git branch -m refactor/design-alignment develop", self.guilda)
+
+    def test_force_push_develop_blocked(self):
+        self.assertBlocked("git push --force origin develop", self.guilda)
+        self.assertBlocked("git push origin +develop", self.guilda)
+
+    def test_delete_develop_blocked(self):
+        self.assertBlocked("git push origin --delete develop", self.guilda)
+        self.assertBlocked("git push origin :develop", self.guilda)
+
+    def test_plain_push_develop_allowed(self):
+        self.assertAllowed("git push origin develop", self.guilda)
+
     def test_git_C_slides_from_guilda_allowed(self):
         self.assertAllowed(f"git -C {self.slides} commit -m x", self.guilda)
 

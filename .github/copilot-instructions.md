@@ -14,14 +14,14 @@ which are the source of truth (`git-workflow.html`, `coding-rules.html`,
 ## Branch Model
 - `main`: released, stable code. Every release is tagged `vX.Y` on the merge commit.
 - `versionX.Y`: version branch for the next release (currently `version4.0`) and the GitHub default branch. Cut from `main`, receives only snapshot commits from `integrate.sh`, merged into `main` at release. Contains no assistant config.
-- `refactor/design-alignment`: development branch where all work collects; tracks the assistant config and `notes/`.
+- `develop`: development branch where all work collects; tracks the assistant config and `notes/`.
 - Work branches: one per Issue, cut from the development branch and merged back into it by pull request.
 - Version number `X.Y`: increase X for changes that break existing scripts, Y otherwise.
 - When a public name changes, keep the old name working through a wrapper in `_GUILDAsystem/_VersionSupport/` for at least one major version.
 - Do not commit directly to `main` or `versionX.Y`, force-push to `main`, `versionX.Y` or the development branch, or use other branch prefixes such as `dev/` or `develop/`.
 - Exception: the repositories guilda-slides and guilda-verification use `main` only. Commit directly on `main` there (no work branches, no `--no-ff` merges); never force-push or delete their `main`.
 - Repository layout: guilda-doc (the documentation site), guilda-slides and guilda-verification (private: model verification and the tests `+DebugScript`) hold GUILDA as the submodule `guilda/` and find it with `setup_guilda.m` (`GUILDA_ROOT` first); this repository has no submodule and holds none of them. To test a GUILDA checkout, run `DebugScript.run_all` in a guilda-verification checkout with `GUILDA_ROOT` set to it. `scripts/publish_doc.m` of guilda-doc is the developer script that copies `_GUILDAdoc` (reference, For Developer) into the site; `gh-pages` here holds only redirect pages.
-- Snapshot the development branch into `versionX.Y` only with `bash .claude/release/integrate.sh X.Y`: one commit whose only parent is the `versionX.Y` tip, tree = development tip minus `INTEGRATION_EXCLUDE` in `common.sh` (assistant config, `notes/`, `.vscode/`). It never pushes; the maintainer runs `git push origin versionX.Y`.
+- Snapshot the development branch into `versionX.Y` only with `bash .claude/release/integrate.sh X.Y -F <message file>` (list what is new first with `--log`): one commit whose only parent is the `versionX.Y` tip, tree = development tip minus `INTEGRATION_EXCLUDE` in `common.sh` (assistant config, `notes/`, `.vscode/`). The message is a subject plus a body summarising what the integration newly adds or changes (never `chore: integrate`, no assistant names); the script appends `Source: develop@<sha>`. It never pushes; the maintainer runs `git push origin versionX.Y`.
 - Release only with `bash .claude/release/release.sh X.Y` from a clean checkout of the development branch; never merge or cherry-pick into `main` by hand or on GitHub. Then create the next version branch with `bash .claude/release/start-version.sh X.Y`.
 - Assistant config (`.claude/`, `.codex/`, `.github/copilot-instructions.md`) is tracked on the development and work branches only and never lands in `versionX.Y` or `main`: `integrate.sh` leaves it out of snapshots, `release.sh` removes any that reaches a release merge.
 
@@ -41,7 +41,7 @@ which are the source of truth (`git-workflow.html`, `coding-rules.html`,
 
 ## Issue → Branch → Pull Request
 1. Open an Issue: English title stating the goal; background, expected result, and steps to reproduce for bugs; one type label (`feature`, `fix`, `refactor`, `docs`, `test`). Split an Issue that cannot be finished in one pull request.
-2. Create the work branch from the development branch `refactor/design-alignment`.
+2. Create the work branch from the development branch `develop`.
 3. Commit with `<type>: <summary>` messages. Keep the branch up to date by merging the development branch into it.
 4. Open a pull request into the development branch. The title uses `<type>: <summary>`; the description contains `Closes #<issue>`.
 5. After review, merge and delete the work branch.

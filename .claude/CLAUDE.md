@@ -20,9 +20,12 @@ only covers how Claude sessions split the work.
 
 ## Merging and pushing
 - After review, the coordinator merges each sub-session branch into the
-  development branch `refactor/design-alignment` with `git merge --no-ff`.
+  development branch `develop` with `git merge --no-ff`.
 - The development branch reaches `versionX.Y` only as snapshot commits made by
-  `bash .claude/release/integrate.sh X.Y` (see `git-workflow.html#integration`);
+  `bash .claude/release/integrate.sh X.Y -F <message file>` (see
+  `git-workflow.html#integration`). Draft the message from `--log`: a subject
+  and a body summarising what the integration newly adds or changes, never
+  `chore: integrate`, and show it to the user before running;
   never merge into or commit on `versionX.Y` directly.
 - Nothing is pushed without the user's approval.
 - Exception: the repositories guilda-slides and guilda-verification use `main`
