@@ -6,11 +6,11 @@ classdef ProgressGUILDA < auxiliary
 % net.calculate_optimal_powerflow and net.simulate. The mode is
 %
 % - "dialog": a dialog that opens only when the run lasts 0.5 s or longer, so a short run
-%   shows nothing. It shows the last text given to update; while the run gives no new text,
-%   the bar keeps moving (a timer redraws it every 0.25 s). Inside the GUILDA app
-%   (GUILDA.launch_gui) it is a uiprogressdlg of the app window, otherwise a waitbar. It
-%   closes when the object is deleted (the analyses delete it with onCleanup, also on an
-%   error). Under matlab -batch "dialog" shows nothing.
+%   shows nothing. It shows the last text given to update; a timer opens the dialog and
+%   redraws it every 0.25 s, so the bar keeps moving while the run gives no new text.
+%   Inside the GUILDA app (GUILDA.launch_gui) it is a uiprogressdlg of the app window,
+%   otherwise a waitbar. It closes when the object is deleted (the analyses delete it with
+%   onCleanup, also on an error). Under matlab -batch "dialog" shows nothing.
 % - "disp": update prints each new text as one line in the Command Window (the time
 %   simulation prints its text bar instead).
 % - "none": nothing.
@@ -43,9 +43,8 @@ classdef ProgressGUILDA < auxiliary
         start_time                      % Value of tic at the start of the run (time keeper, and the 0.5 s of the dialog).
         ToBeContinue = true;            % False when the run exceeded timelimit.
         dialog = [];                    % Dialog (mode "dialog"): a waitbar figure or a uiprogressdlg; [] before it opens.
-        t_draw = [];                    % Value of tic at the last drawing of the dialog.
         n_draw = 0;                     % Number of drawings of the dialog (position of a moving bar).
-        h_timer = [];                   % Timer that opens the dialog after 0.5 s and redraws it (mode "dialog").
+        h_timer = [];                   % Timer that opens the dialog after 0.5 s and redraws it (mode "dialog"); the only caller of draw_dialog.
     end
 
     methods
@@ -78,7 +77,7 @@ classdef ProgressGUILDA < auxiliary
             obj.start_time = tic;
             if mode == "dialog"
                 obj.h_timer = timer("StartDelay", 0.5, "Period", 0.25, "ExecutionMode", "fixedSpacing", ...
-                    "ObjectVisibility", "off", "Tag", "GUILDA:ProgressGUILDA", "TimerFcn", @(~,~) obj.update(obj.s_text, obj.r_fraction), ...
+                    "ObjectVisibility", "off", "Tag", "GUILDA:ProgressGUILDA", "TimerFcn", @(~,~) obj.draw_dialog(), ...
                     "ErrorFcn", @(~,~) []);
                 start(obj.h_timer);
             end
@@ -116,6 +115,7 @@ classdef ProgressGUILDA < auxiliary
     end
 
     methods(Access=private)
+        draw_dialog(obj)
         disp_header(obj, t)
         disp_init(obj,t)
     end

@@ -1,7 +1,9 @@
 function w = build_layout(net, useInt, lv_PQ)
 % Variable layout of the CPF equations for net (the PV buses of lv_PQ solved as PQ buses).
 %   Writes the analysis working data on the models (bus.iv_CPFV, comp.iv_CPFX,
-%   comp.f_PQ2Bus) and returns
+%   comp.f_PQ2Bus): every bus gets iv_CPFV and every component f_PQ2Bus, and every
+%   iv_CPFX is first reset to zeros(0,1), so that none is left from an earlier run (with
+%   another UseInternalState or bus types). Returns
 %   w.rv_BusVi : rows of [|V|;angle V] of each bus in the full variable vector
 %   w.rm_BusRM : selects the equations that are solved
 %   w.rm_BusEM : maps the unknowns into the full variable vector
@@ -34,6 +36,10 @@ function w = build_layout(net, useInt, lv_PQ)
         i_Bus = a_Bus{i};
         a_Comp = i_Bus.a_Component;
         n_Comp = numel(a_Comp);
+
+        for j = 1:n_Comp
+            a_Comp{j}.iv_CPFX = zeros(0,1);   % set again below only for the states that are unknowns
+        end
 
         c_lvFree{i} = cellfun(@(c) isnan(c.a_Parameter{cellfun(@(p) p.s_tag=="powerflow", c.a_Parameter)}.tab_parameter.Q), a_Comp(:));
         tab_PF = i_Bus.get_pf_condition();

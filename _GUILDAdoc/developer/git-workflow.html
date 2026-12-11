@@ -124,8 +124,8 @@
   <main>
     <a class="developer-back-button" href="../index.html#tab-developer"><span lang="en">← Back to For Developer</span><span lang="ja">← For Developer に戻る</span></a>
     <h1><span lang="en">Git Workflow and Project Management</span><span lang="ja">Git ワークフローとプロジェクト管理</span></h1>
-    <p class="page-lead" lang="en">Four kinds of branches hold the source: <code>main</code> for releases, a version branch <code>versionX.Y</code> that receives snapshots, the development branch <code>refactor/design-alignment</code>, and short-lived work branches. A separate <code>gh-pages</code> branch holds only redirect pages; the documentation is the site repository guilda-doc, which holds GUILDA as a submodule (see <a href="#publish-docs">Publishing</a>). Branch names and commit messages share the same change types. All work is tracked in GitHub Issues: one Issue, one work branch, one pull request.</p>
-    <p class="page-lead" lang="ja">ソースは 4 種類のブランチで管理します。リリース用の <code>main</code>、スナップショットを受け取るバージョンブランチ <code>versionX.Y</code>、開発ブランチ <code>refactor/design-alignment</code>、短期間の作業ブランチです。別に <code>gh-pages</code> ブランチがありますが、転送ページだけを持ちます。ドキュメントは、GUILDA をサブモジュールとして持つサイトのリポジトリ guilda-doc にあります（<a href="#publish-docs">ドキュメントの公開</a>を参照）。ブランチ名とコミットメッセージには同じ変更種別を使います。作業はすべて GitHub Issues で管理し、1 つの Issue に作業ブランチ 1 つとプルリクエスト 1 つが対応します。</p>
+    <p class="page-lead" lang="en">Four kinds of branches hold the source: <code>main</code> for releases, a version branch <code>versionX.Y</code> that receives snapshots, the development branch <code>develop</code>, and short-lived work branches. A separate <code>gh-pages</code> branch holds only redirect pages; the documentation is the site repository guilda-doc, which holds GUILDA as a submodule (see <a href="#publish-docs">Publishing</a>). Branch names and commit messages share the same change types. All work is tracked in GitHub Issues: one Issue, one work branch, one pull request.</p>
+    <p class="page-lead" lang="ja">ソースは 4 種類のブランチで管理します。リリース用の <code>main</code>、スナップショットを受け取るバージョンブランチ <code>versionX.Y</code>、開発ブランチ <code>develop</code>、短期間の作業ブランチです。別に <code>gh-pages</code> ブランチがありますが、転送ページだけを持ちます。ドキュメントは、GUILDA をサブモジュールとして持つサイトのリポジトリ guilda-doc にあります（<a href="#publish-docs">ドキュメントの公開</a>を参照）。ブランチ名とコミットメッセージには同じ変更種別を使います。作業はすべて GitHub Issues で管理し、1 つの Issue に作業ブランチ 1 つとプルリクエスト 1 つが対応します。</p>
 
     <nav class="dev-toc" aria-label="Contents">
       <a href="#flow"><span lang="en">Workflow of a change</span><span lang="ja">変更の作業の流れ</span></a>
@@ -149,7 +149,7 @@
     <figure class="dg-figure">
       <ol class="dg-list is-numbered">
         <li><div><span class="dg-item-title"><span lang="en">Open an Issue</span><span lang="ja">Issue の作成</span></span><span lang="en">Open an Issue that describes the problem or the goal.</span><span lang="ja">問題または目標を説明する Issue を作成します。</span></div></li>
-        <li><div><span class="dg-item-title"><span lang="en">Create a work branch</span><span lang="ja">作業ブランチの作成</span></span><span lang="en">Create a work branch from the development branch <code>refactor/design-alignment</code>, following the <a href="#branch-names">branch naming rule</a>.</span><span lang="ja"><a href="#branch-names">ブランチ名の規則</a>に従って、開発ブランチ <code>refactor/design-alignment</code> から作業ブランチを作成します。</span></div></li>
+        <li><div><span class="dg-item-title"><span lang="en">Create a work branch</span><span lang="ja">作業ブランチの作成</span></span><span lang="en">Create a work branch from the development branch <code>develop</code>, following the <a href="#branch-names">branch naming rule</a>.</span><span lang="ja"><a href="#branch-names">ブランチ名の規則</a>に従って、開発ブランチ <code>develop</code> から作業ブランチを作成します。</span></div></li>
         <li><div><span class="dg-item-title"><span lang="en">Commit the changes</span><span lang="ja">変更のコミット</span></span><span lang="en">Commit with <a href="#commits"><code>&lt;type&gt;: &lt;summary&gt;</code></a> messages.</span><span lang="ja"><a href="#commits"><code>&lt;type&gt;: &lt;summary&gt;</code></a> 形式のメッセージでコミットします。</span></div></li>
         <li><div><span class="dg-item-title"><span lang="en">Open a pull request</span><span lang="ja">プルリクエストの作成</span></span><span lang="en">Open a pull request into the development branch and complete the <a href="#done">Definition of Done</a>.</span><span lang="ja">開発ブランチへのプルリクエストを作成し、<a href="#done">完了の定義</a>を満たします。</span></div></li>
         <li><div><span class="dg-item-title"><span lang="en">Merge and close</span><span lang="ja">マージと Issue のクローズ</span></span><span lang="en">Merge, delete the branch, and let <code>Closes #&lt;issue&gt;</code> close the Issue.</span><span lang="ja">マージしてブランチを削除します。Issue は <code>Closes #&lt;issue&gt;</code> で閉じます。</span></div></li>
@@ -239,15 +239,14 @@
         <svg class="gw-graph gw-play" id="gw-graph" viewBox="0 0 880 290" role="img" aria-labelledby="gw-graph-title gw-graph-desc">
           <title id="gw-graph-title" lang="en">Branch graph</title>
           <title lang="ja">ブランチグラフ</title>
-          <desc id="gw-graph-desc" lang="en">Work branches feature/42 and fix/51 are cut from the development branch refactor/design-alignment and merged back into it. integrate.sh copies the development branch into versionX.Y as one snapshot commit without the assistant config. At release, versionX.Y is merged into main, the merge commit is tagged vX.Y, and the next version branch is created from main. The development branch continues throughout.</desc>
-          <desc lang="ja">ブランチの流れを示す図です。作業ブランチ feature/42 と fix/51 は開発ブランチ refactor/design-alignment から作成し、開発ブランチにマージします。integrate.sh が開発ブランチの内容を、アシスタント設定を除いた 1 つのスナップショットコミットとして versionX.Y に追加します。リリース時は versionX.Y を main にマージし、マージコミットに vX.Y のタグを付け、main から次のバージョンブランチを作成します。開発ブランチはその間も続きます。</desc>
+          <desc id="gw-graph-desc" lang="en">Work branches feature/42 and fix/51 are cut from the development branch develop and merged back into it. integrate.sh copies the development branch into versionX.Y as one snapshot commit without the assistant config. At release, versionX.Y is merged into main, the merge commit is tagged vX.Y, and the next version branch is created from main. The development branch continues throughout.</desc>
+          <desc lang="ja">ブランチの流れを示す図です。作業ブランチ feature/42 と fix/51 は開発ブランチ develop から作成し、開発ブランチにマージします。integrate.sh が開発ブランチの内容を、アシスタント設定を除いた 1 つのスナップショットコミットとして versionX.Y に追加します。リリース時は versionX.Y を main にマージし、マージコミットに vX.Y のタグを付け、main から次のバージョンブランチを作成します。開発ブランチはその間も続きます。</desc>
 
           <!-- lane labels -->
           <g font-size="14" font-weight="bold">
             <text x="14" y="50" fill="#1A1A1A">main</text>
             <text x="14" y="115" fill="#3F6B4A">versionX.Y</text>
-            <text x="14" y="172" fill="#7A3E8F">refactor/</text>
-            <text x="14" y="188" fill="#7A3E8F">design-alignment</text>
+            <text x="14" y="188" fill="#7A3E8F">develop</text>
             <text x="14" y="258" fill="#9A5B00">&lt;type&gt;/…</text>
           </g>
           <g font-size="11" fill="#616161">
@@ -313,7 +312,7 @@
     <div class="dg-rows gw-branches">
       <div class="dg-row"><span class="gw-branch-name" style="color:var(--ink)">main</span><span><span lang="en">Released, stable code. Every release is tagged. Contains no coding-assistant config.</span><span lang="ja">リリース済みの安定したコードです。すべてのリリースにタグを付けます。コーディングアシスタントの設定は含みません。</span></span><span class="dg-muted"><span lang="en">receives only release merges from <code>versionX.Y</code></span><span lang="ja"><code>versionX.Y</code> からのリリースマージのみ</span></span></div>
       <div class="dg-row"><span class="gw-branch-name" style="color:var(--ok)">versionX.Y</span><span><span lang="en">Version branch for the next release, made of snapshots of the development branch. Contains no coding-assistant config. The default branch on GitHub.</span><span lang="ja">次のリリースに向けたバージョンブランチで、開発ブランチのスナップショットを積み重ねます。コーディングアシスタントの設定は含みません。GitHub の既定のブランチです。</span></span><span class="dg-muted"><span lang="en">from <code>main</code>; receives only snapshot commits; into <code>main</code> at release</span><span lang="ja"><code>main</code> から作成し、スナップショットのコミットのみを受け取り、リリース時に <code>main</code> へマージ</span></span></div>
-      <div class="dg-row"><span class="gw-branch-name" style="color:var(--ink)">refactor/design-alignment</span><span><span lang="en">Development branch where all work is collected. Tracks the coding-assistant config and the working notes.</span><span lang="ja">すべての作業を集める開発ブランチです。コーディングアシスタントの設定と作業メモも管理します。</span></span><span class="dg-muted"><span lang="en">long-lived; snapshotted into <code>versionX.Y</code> (see <a href="#integration">Snapshot integration</a>)</span><span lang="ja">長期間使い続け、<code>versionX.Y</code> にスナップショットとして統合（<a href="#integration">スナップショットの統合</a>を参照）</span></span></div>
+      <div class="dg-row"><span class="gw-branch-name" style="color:var(--ink)">develop</span><span><span lang="en">Development branch where all work is collected. Tracks the coding-assistant config and the working notes.</span><span lang="ja">すべての作業を集める開発ブランチです。コーディングアシスタントの設定と作業メモも管理します。</span></span><span class="dg-muted"><span lang="en">long-lived; snapshotted into <code>versionX.Y</code> (see <a href="#integration">Snapshot integration</a>)</span><span lang="ja">長期間使い続け、<code>versionX.Y</code> にスナップショットとして統合（<a href="#integration">スナップショットの統合</a>を参照）</span></span></div>
       <div class="dg-row"><span class="gw-branch-name" style="color:var(--ink)">&lt;type&gt;/&lt;issue&gt;-&lt;slug&gt;</span><span><span lang="en">One piece of work for one Issue.</span><span lang="ja">1 つの Issue に対する 1 つの作業です。</span></span><span class="dg-muted"><span lang="en">from the development branch, into the development branch</span><span lang="ja">開発ブランチから作成し、開発ブランチへマージ</span></span></div>
       <div class="dg-row"><span class="gw-branch-name" style="color:var(--muted)">gh-pages</span><span><span lang="en">Holds only the redirect pages that forward the old addresses of this repository's GitHub Pages site to the guilda-doc site. Shares no history with the other branches.</span><span lang="ja">このリポジトリの GitHub Pages の古いアドレスを guilda-doc のサイトへ転送するページだけを持ちます。他のブランチと履歴を共有しません。</span></span><span class="dg-muted"><span lang="en">never merged into or from other branches (see <a href="#publish-docs">Publishing</a>)</span><span lang="ja">他のブランチとの間でマージしない（<a href="#publish-docs">ドキュメントの公開</a>を参照）</span></span></div>
     </div>
@@ -447,11 +446,11 @@ breaks after a bus is removed. Refs #51.</div>
 
     <!-- ===================== Pull requests ===================== -->
     <h2 id="pull-requests"><span lang="en">Pull requests</span><span lang="ja">プルリクエスト</span></h2>
-    <div class="dg-gh" role="img" aria-label="Example pull request into refactor/design-alignment from feature/42-grid-forming-inverter, titled feat: add grid-forming inverter model, with Closes #42 and the Definition of Done in the description.">
+    <div class="dg-gh" role="img" aria-label="Example pull request into develop from feature/42-grid-forming-inverter, titled feat: add grid-forming inverter model, with Closes #42 and the Definition of Done in the description.">
       <div class="dg-gh-chrome"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-pr"/></svg>GUILDA / <b>Pull requests</b></div>
       <div class="dg-gh-body">
         <div class="dg-gh-title">feat: add grid-forming inverter model <span class="dg-gh-num">#57</span></div>
-        <div class="dg-gh-meta"><span class="dg-gh-state"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-pr"/></svg>Open</span><span><b>contributor</b> wants to merge 3 commits into <span class="dg-gh-branch">refactor/design-alignment</span> from <span class="dg-gh-branch">feature/42-grid-forming-inverter</span></span></div>
+        <div class="dg-gh-meta"><span class="dg-gh-state"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-pr"/></svg>Open</span><span><b>contributor</b> wants to merge 3 commits into <span class="dg-gh-branch">develop</span> from <span class="dg-gh-branch">feature/42-grid-forming-inverter</span></span></div>
         <div class="dg-gh-box">
           <div class="dg-gh-box-head">Description</div>
           <div class="dg-gh-box-body">
