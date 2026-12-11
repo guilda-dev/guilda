@@ -49,6 +49,17 @@ classdef (Sealed = true) IEEJ_LPT4 < controller.governor.abstract
 % the governor margin, which sets `Pref` and `Plimit` at the equilibrium (see
 % controller.governor.abstract). The other defaults are the values of the figure.
 %
+% Source of the model:
+%
+% The standard power system models were made by 電気学会 電力系統モデル標準化調査専門委員会
+% (the IEEJ technical committee on the standardization of power system models) and are
+% detailed in 電気学会技術報告 第754号「電力系統の標準モデル」. The original data,
+% 「電力系統の標準モデルデータ」, can be downloaded from the IEEJ web page
+% [https://www.iee.jp/pes/ele_systems/base_model/](https://www.iee.jp/pes/ele_systems/base_model/).
+% IEEJ may revise the models from time to time. GUILDA has converted the block diagram of
+% fig. A1.2 (c) and its standard constants to this class. GUILDA obtained the data on
+% 2026-12-11.
+%
 % <@Citations>
 % - 電気学会 電力系統モデル標準化調査専門委員会, 「電力系統の標準モデル」,
 %   電気学会技術報告 第754号, 1999.

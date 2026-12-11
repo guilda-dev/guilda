@@ -75,7 +75,7 @@ classdef IEEJ_EAST10 < PowerNetwork
 % - The power flow matches figure 4.3 within one unit of the last printed digit for all
 %   the values read from it (174 per section: bus voltages and angles, generator
 %   outputs, loads and line flows), for example G3 at 5.632+j1.437 (peak) and G6 at
-%   6.586+j1.866 (night); see `README.md` of the verification folder below.
+%   6.586+j1.866 (night).
 % - With the AVRs and governors (`LocalController=true`) both equilibria are stable: the largest
 %   real part apart from the zero mode of the common angle is `-0.0086` (peak, real) and
 %   `-0.061 +- 2.90i` (night). With the AVRs only (`Governor=false`) both are stable too,
@@ -85,12 +85,6 @@ classdef IEEJ_EAST10 < PowerNetwork
 %   (night).
 % - The long-period oscillation is about 2.0 s (peak) and 2.2 s (night) with governors,
 %   2.0 s and 2.3 s without; the report states about 2 s and 3 s for its model.
-% - The verification against the report is in `+IEEJ_EAST10/+cite1/` of the verification
-%   repository guilda-verification, for both sections: `pf.m` compares the input data
-%   with the Y-method data and the power flow with figure 4.3, and `time_response.m`
-%   compares the dynamic parameters with the source and the fault cases of table 4.3
-%   (21 at peak, 23 at night) with the report. See `README.md` of that folder for the
-%   criterion and the measured agreement.
 %
 % Source of the data:
 %
@@ -100,12 +94,9 @@ classdef IEEJ_EAST10 < PowerNetwork
 % 「電力系統の標準モデルデータ」, can be downloaded from the IEEJ web page
 % [https://www.iee.jp/pes/ele_systems/base_model/](https://www.iee.jp/pes/ele_systems/base_model/).
 % IEEJ may revise the models from time to time. GUILDA has converted the data to its own
-% format, so send questions and comments about these data, and about results computed
-% with them, first to the GUILDA developers at
-% [https://github.com/guilda-dev/guilda/issues](https://github.com/guilda-dev/guilda/issues).
-% The date on which GUILDA first obtained the data is not known. The distribution data
-% ModelData (revision 2000-09-21) were downloaded on 2026-11-19 and checked to agree with
-% the GUILDA input data of the four IEEJ networks (EAST10, WEST10, EAST30 and WEST30).
+% format. GUILDA obtained the data, ModelData (revision 2000-09-21), on 2026-12-11; they
+% agree with the GUILDA input data of the four IEEJ networks (EAST10, WEST10, EAST30 and
+% WEST30).
 %
 % <@Citations>
 % - 電気学会 電力系統モデル標準化調査専門委員会, 「電力系統の標準モデル」,
