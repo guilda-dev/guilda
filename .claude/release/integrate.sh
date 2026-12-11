@@ -5,6 +5,7 @@
 # Git Bash on Windows):
 #   bash .claude/release/integrate.sh X.Y --log       # list what is new
 #   bash .claude/release/integrate.sh X.Y -F <file>   # make the snapshot
+#   bash .claude/release/integrate.sh X.Y -F <file> --source <commit>
 #
 # --log prints the first-parent log of DEV_BRANCH (common.sh) since the last
 # integration into versionX.Y, to draft the message from. It changes nothing.
@@ -22,19 +23,27 @@
 # a submodule of a private repository (PRIVATE_SUBMODULE_URLS in common.sh),
 # or a match of ASSISTANT_NAMES in the tree or the message, the branch is not
 # moved.
+#
+# --source snapshots <commit> instead of the tip of DEV_BRANCH, to release
+# only part of the development: cut a work branch from the last integrated
+# commit (the Source trailer), cherry-pick the merges to release onto it, and
+# pass that branch. The Source trailer then names <commit>.
 # Rules: _GUILDAdoc/developer/git-workflow.html#integration
 set -u
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 usage="usage: bash .claude/release/integrate.sh X.Y --log
-       bash .claude/release/integrate.sh X.Y -F <message file>"
+       bash .claude/release/integrate.sh X.Y -F <message file> [--source <commit>]"
 [ $# -ge 2 ] || die "$usage"
 version=$1
 mode=
 msg_file=
+source_rev=
 case $2 in
   --log) [ $# -eq 2 ] || die "$usage"; mode=log ;;
-  -F) [ $# -eq 3 ] || die "$usage"; mode=commit; msg_file=$3 ;;
+  -F) mode=commit; msg_file=${3:-}
+      [ $# -eq 3 ] || { [ $# -eq 5 ] && [ "$4" = --source ]; } || die "$usage"
+      source_rev=${5:-} ;;
   *) die "$usage" ;;
 esac
 check_version "$version"
@@ -77,7 +86,11 @@ if git worktree list --porcelain | grep -qx "branch refs/heads/$branch"; then
   die "$branch is checked out in a worktree (git worktree list); switch that worktree to another branch first"
 fi
 
-dev=$(git rev-parse "refs/heads/$DEV_BRANCH^{commit}")
+if [ -n "$source_rev" ]; then
+  dev=$(git rev-parse -q --verify "$source_rev^{commit}") || die "no commit $source_rev"
+else
+  dev=$(git rev-parse "refs/heads/$DEV_BRANCH^{commit}")
+fi
 dev_short=$(git rev-parse --short "$dev")
 old=$(git rev-parse "refs/heads/$branch^{commit}")
 
