@@ -4,7 +4,7 @@
 
 A MATLAB power-system simulator for students and researchers in systems and control. Combine blocks into models, then analyse and share them.
 
-[![Open in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/open/github/v1?repo=guilda-dev/guilda&project=./GUILDA.prj)
+[![Open in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/open/github/v1?repo=guilda-dev/guilda)
 
 [Documentation](https://guilda-dev.github.io/guilda-doc/) · [Get started](https://guilda-dev.github.io/guilda-doc/#tab-getting-started) · [About GUILDA](https://guilda-dev.github.io/guilda-doc/#tab-about) · [Tutorial](https://guilda-dev.github.io/guilda-doc/#tab-tutorial)
 
