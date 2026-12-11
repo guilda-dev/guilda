@@ -1,0 +1,7 @@
+<!--This is an XML file containing error messages related to the file "tutorial".-->
+<rsccat version="4.0" locale="en" product="GUILDA">
+    <message>
+        <entry key="StageNotHandsOn">Stage applies only to a hands-on course ("TransientStability", "RenewableFrequency", "RetrofitStability"), not to the page "{0}".</entry>
+        <entry key="PageNotFound">The file of the tutorial page "{0}" was not found in _GUILDAtutorial.</entry>
+    </message>
+</rsccat>

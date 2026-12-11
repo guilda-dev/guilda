@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-title-ja="GUILDA 開発者ガイド - Git ワークフローとプロジェクト管理">GUILDA Developer Guide - Git Workflow and Project Management</title>
+  <script src="../doc-lang.js"></script>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    /* Git Workflow page only (gw-*); shared parts are dg-* in style.css */
+    .gw-graph { min-width: 620px; }
+    .gw-play .gw-pop { transform-box: fill-box; transform-origin: center; animation: gw-pop 0.4s ease-out var(--d, 0s) both; }
+    .gw-play .gw-draw { stroke-dasharray: 1; animation: gw-draw 0.5s ease-in-out var(--d, 0s) both; }
+    .gw-play .gw-fade { animation: gw-fade 0.4s ease-out var(--d, 0s) both; }
+    @keyframes gw-pop { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: scale(1); } }
+    @keyframes gw-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    @keyframes gw-fade { from { opacity: 0; } to { opacity: 1; } }
+
+    .gw-branches .dg-row { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); row-gap: 2px; }
+    .gw-branches .dg-row > .dg-muted { grid-column: 2; }
+    .gw-types .dg-row { grid-template-columns: 8rem minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+    .gw-map .dg-row { grid-template-columns: 7rem 1.5rem 7rem minmax(0, 1fr); align-items: center; }
+    .gw-branch-name { font-family: var(--dg-mono); font-weight: bold; }
+    .gw-example { color: var(--dg-muted); font-family: var(--dg-mono); font-size: 0.85rem; overflow-wrap: anywhere; }
+
+    /* Commit message mock */
+    .gw-msg-row { display: grid; grid-template-columns: 130px minmax(0, 1fr); border-top: 1px solid var(--gh-border); }
+    .gw-msg-row:first-child { border-top: 0; }
+    .gw-msg-tag { padding: 12px 14px; border-right: 1px solid var(--gh-border); background: var(--gh-panel); color: var(--gh-muted); font-size: 0.8rem; }
+    .gw-msg-tag b { display: block; color: var(--gh-text); font-weight: 600; }
+    .gw-msg-text { padding: 12px 14px; font-family: var(--dg-mono); font-size: 0.9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .gw-msg-text.is-title { font-weight: 600; }
+    .gw-msg-text.is-blank { color: var(--gh-muted); font-family: inherit; font-style: italic; }
+    .gw-meter { display: flex; align-items: center; gap: 10px; margin-top: 8px; color: var(--gh-open); font: 600 0.78rem var(--dg-mono); }
+    .gw-meter-bar { position: relative; flex: 1; height: 4px; overflow: hidden; border-radius: 2px; background: var(--gh-border); }
+    .gw-meter-bar span { position: absolute; inset: 0 auto 0 0; width: 79%; border-radius: 3px; background: var(--gh-open); }
+
+    /* Pull request mock */
+    .gw-merge { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .gw-merge-btn { padding: 4px 12px; border: 1px solid var(--gh-open); border-radius: var(--radius); color: var(--gh-open); font-weight: 600; font-size: 0.85rem; }
+    .gw-merge-btn.is-secondary { border-color: var(--gh-border); color: var(--gh-text); }
+    .gw-task { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--gh-text); }
+    .gw-task .dg-icon { color: var(--gh-open); width: 16px; height: 16px; }
+
+    /* Project management sections (pm-*) */
+    .pm-labels .dg-gh-label { min-width: 72px; text-align: center; }
+    .pm-labels .dg-gh-check { gap: 14px; }
+    .pm-xy { display: flex; align-items: baseline; gap: 4px; margin: 4px 0 var(--dg-s3); font: bold 3.4rem/1 var(--dg-mono); }
+    .pm-xy .is-x { color: var(--dg-err); }
+    .pm-xy .is-y { color: var(--dg-ok); }
+    .pm-xy .is-dot { color: var(--dg-muted); }
+    .pm-rules small { display: block; margin-top: var(--dg-s1); color: var(--dg-muted); }
+
+    /* Definition of Done checklist */
+    .pm-dod-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--dg-s4); margin: var(--dg-s4) 0 var(--dg-s2); }
+    .pm-dod-top p { flex: 1 1 200px; margin: 0; }
+    .pm-ring { flex: none; width: 64px; height: 64px; }
+    .pm-ring circle { fill: none; stroke-width: 7; }
+    .pm-ring .pm-ring-bg { stroke: var(--dg-line); }
+    .pm-ring .pm-ring-fg { stroke: var(--dg-ok); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 32px 32px; transition: stroke-dashoffset 0.4s ease; }
+    .pm-ring text { fill: var(--dg-ink); font: bold 15px var(--dg-mono); }
+    .pm-dod > li { position: relative; padding: 0; }
+    .pm-dod input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .pm-dod label { display: grid; grid-template-columns: 26px minmax(0, 1fr) 24px; gap: var(--dg-s4); align-items: start; padding: var(--dg-s4) var(--dg-s2); cursor: pointer; transition: background 0.2s; }
+    .pm-dod label:hover { background: var(--dg-panel); }
+    .pm-dod .pm-kind { color: var(--dg-muted); }
+    .pm-box { width: 24px; height: 24px; margin-top: 1px; }
+    .pm-box rect { fill: var(--surface); stroke: var(--line-strong); stroke-width: 2; transition: fill 0.2s, stroke 0.2s; }
+    .pm-box path { fill: none; stroke: var(--surface); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset 0.3s ease 0.05s; }
+    .pm-dod input:checked + label { background: var(--dg-ok-soft); }
+    .pm-dod input:checked + label .pm-box rect { fill: var(--dg-ok); stroke: var(--dg-ok); }
+    .pm-dod input:checked + label .pm-box path { stroke-dashoffset: 0; }
+    .pm-dod input:focus-visible + label { outline: 3px solid var(--dg-accent); outline-offset: 2px; }
+    /* Mobile stacked table label in Japanese */
+    @media (max-width: 640px) { html[data-lang="ja"] .dg .dg-table td[data-label-ja]::before { content: attr(data-label-ja); } }
+
+    @media (max-width: 640px) {
+      .gw-branches .dg-row, .gw-types .dg-row { grid-template-columns: minmax(0, 1fr); }
+      .gw-branches .dg-row > .dg-muted { grid-column: auto; }
+      .gw-map .dg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+      .gw-map .dg-row > .dg-row-arrow { display: block; }
+      .gw-map .dg-rows-head { display: none; }
+      .gw-map .dg-row > :last-child { flex-basis: 100%; }
+      .gw-msg-row { grid-template-columns: minmax(0, 1fr); }
+      .gw-msg-tag { border-right: 0; border-bottom: 1px solid var(--gh-border); padding: 6px 14px; }
+      .gw-msg-tag b { display: inline; margin-right: 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .gw-play .gw-pop, .gw-play .gw-draw, .gw-play .gw-fade { animation: none; }
+      #gw-replay { display: none; }
+    }
+  </style>
+</head>
+<body class="developer-layout dg">
+  <!-- Icon sprite (stroke icons, 24x24) -->
+  <svg class="dg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="dg-i-feature" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+    <symbol id="dg-i-fix" viewBox="0 0 24 24"><rect x="8" y="7" width="8" height="13" rx="4"/><path d="M12 11v9M4 11h4M16 11h4M4 16h4M16 16h4M9 3l2 4M15 3l-2 4"/></symbol>
+    <symbol id="dg-i-refactor" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></symbol>
+    <symbol id="dg-i-docs" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></symbol>
+    <symbol id="dg-i-test" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9"/></symbol>
+    <symbol id="dg-i-chore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+    <symbol id="dg-i-pr" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-4M13 4l-2 2 2 2"/></symbol>
+    <symbol id="dg-i-commit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M2 12h6M16 12h6"/></symbol>
+    <symbol id="dg-i-branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v10M18 9c0 5-12 3-12 8"/></symbol>
+    <symbol id="dg-i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="dg-i-no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
+    <symbol id="dg-i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+    <symbol id="dg-i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+    <symbol id="dg-i-replay" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5M4 4v4.5h4.5"/></symbol>
+    <symbol id="dg-i-issue" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2" fill="currentColor"/></symbol>
+    <symbol id="dg-i-tag" viewBox="0 0 24 24"><path d="M3 4h8l10 10-7 7L4 11z"/><circle cx="8" cy="8.5" r="1.6" fill="currentColor"/></symbol>
+    <symbol id="dg-i-class" viewBox="0 0 24 24"><path d="M8 4c-2 0-3 1-3 3v2.5c0 1.2-.8 2.5-2 2.5 1.2 0 2 1.3 2 2.5V17c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2.5c0 1.2.8 2.5 2 2.5-1.2 0-2 1.3-2 2.5V17c0 2-1 3-3 3"/></symbol>
+    <symbol id="dg-i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 2.5h10V19H3z"/></symbol>
+    <symbol id="dg-i-book" viewBox="0 0 24 24"><path d="M3 5h6a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H3zM21 5h-6a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H21z"/></symbol>
+    <symbol id="dg-i-ruler" viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="19" height="9" rx="1.5"/><path d="M6.5 7.5v3.5M10.5 7.5v2.5M14.5 7.5v3.5M18.5 7.5v2.5"/></symbol>
+    <symbol id="dg-i-term" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="m6.5 9.5 3 2.5-3 2.5M12 15h5"/></symbol>
+    <symbol id="dg-i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/></symbol>
+    <symbol id="dg-i-comment" viewBox="0 0 24 24"><path d="M4 4h16v12H10l-5 4v-4H4z"/><path d="M8 8.5h8M8 12h5"/></symbol>
+    <symbol id="dg-i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></symbol>
+    <symbol id="dg-i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.2 8.2 20 18M8.2 15.8 20 6"/></symbol>
+  </svg>
+
+  <main>
+    <a class="developer-back-button" href="../index.html#tab-developer"><span lang="en">← Back to For Developer</span><span lang="ja">← For Developer に戻る</span></a>
+    <h1><span lang="en">Git Workflow and Project Management</span><span lang="ja">Git ワークフローとプロジェクト管理</span></h1>
+    <p class="page-lead" lang="en">Four kinds of branches hold the source: <code>main</code> for releases, a version branch <code>versionX.Y</code> that receives snapshots, the development branch <code>develop</code>, and short-lived work branches. A separate <code>gh-pages</code> branch holds only redirect pages; the documentation is the site repository guilda-doc, which holds GUILDA as a submodule (see <a href="#publish-docs">Publishing</a>). Branch names and commit messages share the same change types. All work is tracked in GitHub Issues: one Issue, one work branch, one pull request.</p>
+    <p class="page-lead" lang="ja">ソースは 4 種類のブランチで管理します。リリース用の <code>main</code>、スナップショットを受け取るバージョンブランチ <code>versionX.Y</code>、開発ブランチ <code>develop</code>、短期間の作業ブランチです。別に <code>gh-pages</code> ブランチがありますが、転送ページだけを持ちます。ドキュメントは、GUILDA をサブモジュールとして持つサイトのリポジトリ guilda-doc にあります（<a href="#publish-docs">ドキュメントの公開</a>を参照）。ブランチ名とコミットメッセージには同じ変更種別を使います。作業はすべて GitHub Issues で管理し、1 つの Issue に作業ブランチ 1 つとプルリクエスト 1 つが対応します。</p>
+
+    <nav class="dev-toc" aria-label="Contents">
+      <a href="#flow"><span lang="en">Workflow of a change</span><span lang="ja">変更の作業の流れ</span></a>
+      <a href="#issues"><span lang="en">Writing an Issue</span><span lang="ja">Issue の書き方</span></a>
+      <a href="#branches"><span lang="en">Branch model</span><span lang="ja">ブランチモデル</span></a>
+      <a href="#branch-names"><span lang="en">Branch names</span><span lang="ja">ブランチ名</span></a>
+      <a href="#commits"><span lang="en">Commit messages</span><span lang="ja">コミットメッセージ</span></a>
+      <a href="#pull-requests"><span lang="en">Pull requests</span><span lang="ja">プルリクエスト</span></a>
+      <a href="#integration"><span lang="en">Snapshot integration</span><span lang="ja">スナップショットの統合</span></a>
+      <a href="#release"><span lang="en">Release of a version</span><span lang="ja">バージョンのリリース</span></a>
+      <a href="#versions"><span lang="en">Versions and branches</span><span lang="ja">バージョンとブランチ</span></a>
+      <a href="#publish-docs"><span lang="en">Publishing the documentation</span><span lang="ja">ドキュメントの公開</span></a>
+      <a href="#dont"><span lang="en">Prohibited actions</span><span lang="ja">禁止事項</span></a>
+      <a href="#documentation"><span lang="en">Keeping documentation current</span><span lang="ja">ドキュメントの更新</span></a>
+      <a href="#bilingual"><span lang="en">Bilingual documentation pages</span><span lang="ja">ドキュメントページの日英併記</span></a>
+      <a href="#done"><span lang="en">Definition of Done</span><span lang="ja">完了の定義</span></a>
+    </nav>
+
+    <!-- ===================== Workflow ===================== -->
+    <h2 id="flow"><span lang="en">Workflow of a change</span><span lang="ja">変更の作業の流れ</span></h2>
+    <figure class="dg-figure">
+      <ol class="dg-list is-numbered">
+        <li><div><span class="dg-item-title"><span lang="en">Open an Issue</span><span lang="ja">Issue の作成</span></span><span lang="en">Open an Issue that describes the problem or the goal.</span><span lang="ja">問題または目標を説明する Issue を作成します。</span></div></li>
+        <li><div><span class="dg-item-title"><span lang="en">Create a work branch</span><span lang="ja">作業ブランチの作成</span></span><span lang="en">Create a work branch from the development branch <code>develop</code>, following the <a href="#branch-names">branch naming rule</a>.</span><span lang="ja"><a href="#branch-names">ブランチ名の規則</a>に従って、開発ブランチ <code>develop</code> から作業ブランチを作成します。</span></div></li>
+        <li><div><span class="dg-item-title"><span lang="en">Commit the changes</span><span lang="ja">変更のコミット</span></span><span lang="en">Commit with <a href="#commits"><code>&lt;type&gt;: &lt;summary&gt;</code></a> messages.</span><span lang="ja"><a href="#commits"><code>&lt;type&gt;: &lt;summary&gt;</code></a> 形式のメッセージでコミットします。</span></div></li>
+        <li><div><span class="dg-item-title"><span lang="en">Open a pull request</span><span lang="ja">プルリクエストの作成</span></span><span lang="en">Open a pull request into the development branch and complete the <a href="#done">Definition of Done</a>.</span><span lang="ja">開発ブランチへのプルリクエストを作成し、<a href="#done">完了の定義</a>を満たします。</span></div></li>
+        <li><div><span class="dg-item-title"><span lang="en">Merge and close</span><span lang="ja">マージと Issue のクローズ</span></span><span lang="en">Merge, delete the branch, and let <code>Closes #&lt;issue&gt;</code> close the Issue.</span><span lang="ja">マージしてブランチを削除します。Issue は <code>Closes #&lt;issue&gt;</code> で閉じます。</span></div></li>
+      </ol>
+      <figcaption><span lang="en">Work collects in the development branch, is copied into <code>versionX.Y</code> as snapshots, and is released into <code>main</code> as <code>vX.Y</code> (see <a href="#versions">Versions and branches</a>).</span><span lang="ja">作業は開発ブランチに集約し、スナップショットとして <code>versionX.Y</code> に取り込み、<code>vX.Y</code> として <code>main</code> にリリースします（<a href="#versions">バージョンとブランチ</a>を参照）。</span></figcaption>
+    </figure>
+
+    <!-- ===================== Issues ===================== -->
+    <h2 id="issues"><span lang="en">Writing an Issue</span><span lang="ja">Issue の書き方</span></h2>
+    <div class="dg-gh" role="img" aria-label="Example GitHub Issue #42, Add grid-forming inverter model, open, with a description that has Background, Expected result, and Steps to reproduce for bugs, and the label feature.">
+      <div class="dg-gh-chrome"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-issue"/></svg>GUILDA / <b>Issues</b></div>
+      <div class="dg-gh-body">
+        <div class="dg-gh-title">Add grid-forming inverter model <span class="dg-gh-num">#42</span> <span class="dg-gh-pin">1</span></div>
+        <div class="dg-gh-meta"><span class="dg-gh-state"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-issue"/></svg>Open</span><span><b>contributor</b> opened this issue</span></div>
+        <div class="dg-gh-layout">
+          <div class="dg-gh-box">
+            <div class="dg-gh-box-head">Description <span class="dg-gh-pin" style="margin-left:auto">2</span></div>
+            <div class="dg-gh-box-body">
+              <p class="dg-gh-h">Background</p><span class="dg-gh-skel"></span><span class="dg-gh-skel is-short"></span>
+              <p class="dg-gh-h">Expected result</p><span class="dg-gh-skel is-short"></span>
+              <p class="dg-gh-h">Steps to reproduce <span class="dg-gh-label is-fix">bugs only</span></p><span class="dg-gh-skel"></span>
+            </div>
+          </div>
+          <div class="dg-gh-side">
+            <div><p class="dg-gh-side-h">Labels <span class="dg-gh-pin">3</span></p><span class="dg-gh-label is-feature">feature</span></div>
+            <div><p class="dg-gh-side-h">Development</p><span class="dg-gh-branch">feature/42-…</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ol class="dg-list">
+      <li><span class="dg-mark is-warn">1</span><div><span class="dg-item-title"><span lang="en">Issue title</span><span lang="ja">Issue のタイトル</span></span><span lang="en">In English, a short statement of the goal, e.g. <em>Add grid-forming inverter model</em>.</span><span lang="ja">英語で、目標を短く述べる文です。例: <em>Add grid-forming inverter model</em>。</span></div></li>
+      <li><span class="dg-mark is-warn">2</span><div><span class="dg-item-title"><span lang="en">Issue description</span><span lang="ja">Issue の説明</span></span><span lang="en">Background and expected result; for bugs, also the steps to reproduce.</span><span lang="ja">背景と期待する結果を書きます。バグでは再現手順も書きます。</span></div></li>
+      <li><span class="dg-mark is-warn">3</span><div><span class="dg-item-title"><span lang="en">Type label</span><span lang="ja">種別ラベル</span></span><span lang="en">One type label that matches the branch type: <code>feature</code>, <code>fix</code>, <code>refactor</code>, <code>docs</code>, or <code>test</code>.</span><span lang="ja">ブランチの種類に合う種類ラベルを 1 つ付けます: <code>feature</code>、<code>fix</code>、<code>refactor</code>、<code>docs</code>、<code>test</code>。</span></div></li>
+    </ol>
+
+    <h3><span lang="en">Issue label and branch type</span><span lang="ja">Issue のラベルとブランチの種類</span></h3>
+    <div class="dg-gh pm-labels" role="table" aria-label="Issue label and matching branch type">
+      <div class="dg-gh-chrome"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-tag"/></svg>GUILDA / <b>Labels</b></div>
+      <div role="row" class="dg-gh-check"><span role="cell" class="dg-gh-label is-feature">feature</span><span aria-hidden="true">→</span><span role="cell" class="dg-gh-branch">feature/…</span></div>
+      <div role="row" class="dg-gh-check"><span role="cell" class="dg-gh-label is-fix">fix</span><span aria-hidden="true">→</span><span role="cell" class="dg-gh-branch">fix/…</span></div>
+      <div role="row" class="dg-gh-check"><span role="cell" class="dg-gh-label is-refactor">refactor</span><span aria-hidden="true">→</span><span role="cell" class="dg-gh-branch">refactor/…</span></div>
+      <div role="row" class="dg-gh-check"><span role="cell" class="dg-gh-label is-docs">docs</span><span aria-hidden="true">→</span><span role="cell" class="dg-gh-branch">docs/…</span></div>
+      <div role="row" class="dg-gh-check"><span role="cell" class="dg-gh-label is-test">test</span><span aria-hidden="true">→</span><span role="cell" class="dg-gh-branch">test/…</span></div>
+    </div>
+
+    <h3><span lang="en">Splitting an Issue</span><span lang="ja">Issue の分割</span></h3>
+    <figure class="dg-figure">
+      <svg class="dg-svg dg-only-wide" viewBox="0 0 600 150" role="img" aria-label="An Issue too big for one pull request is split into Issue A and Issue B, each with its own pull request.">
+        <rect x="4" y="45" width="190" height="60" rx="4" stroke-width="2" stroke-dasharray="6 4" style="fill:var(--err-bg); stroke:var(--err)"/>
+        <text x="99" y="71" text-anchor="middle" font-size="15" font-weight="bold" style="fill:var(--err)">Issue</text>
+        <text lang="en" x="99" y="91" text-anchor="middle" font-size="13" style="fill:var(--err)">too big for one PR</text>
+        <text lang="ja" x="99" y="91" text-anchor="middle" font-size="13" style="fill:var(--err)">1 つの PR には大きすぎる</text>
+        <use href="#dg-i-scissors" x="222" y="63" width="24" height="24" fill="none" stroke="#616161" stroke-width="2"/>
+        <path d="M200 75H214M254 75H270M270 40V110M270 40H292M270 110H292" fill="none" stroke-width="2" style="stroke:var(--muted)"/>
+        <g font-size="14" font-weight="bold">
+          <rect x="296" y="20" width="120" height="40" rx="4" stroke-width="1.5" style="fill:var(--ok-bg); stroke:var(--ok)"/><text x="356" y="45" text-anchor="middle" style="fill:var(--ok)">Issue A</text>
+          <rect x="296" y="90" width="120" height="40" rx="4" stroke-width="1.5" style="fill:var(--ok-bg); stroke:var(--ok)"/><text x="356" y="115" text-anchor="middle" style="fill:var(--ok)">Issue B</text>
+          <path d="M420 40H462M420 110H462" stroke-width="2" style="stroke:var(--ink)"/><path d="M458 34 468 40 458 46zM458 104 468 110 458 116z" style="fill:var(--ink)"/>
+          <rect x="472" y="20" width="120" height="40" rx="4" stroke-width="1.5" style="fill:var(--brand-tint); stroke:var(--ink)"/><text lang="en" x="532" y="45" text-anchor="middle" style="fill:var(--ink)">pull request</text><text lang="ja" x="532" y="45" text-anchor="middle" font-size="13" style="fill:var(--ink)">プルリクエスト</text>
+          <rect x="472" y="90" width="120" height="40" rx="4" stroke-width="1.5" style="fill:var(--brand-tint); stroke:var(--ink)"/><text lang="en" x="532" y="115" text-anchor="middle" style="fill:var(--ink)">pull request</text><text lang="ja" x="532" y="115" text-anchor="middle" font-size="13" style="fill:var(--ink)">プルリクエスト</text>
+        </g>
+      </svg>
+      <svg class="dg-svg dg-only-narrow" viewBox="0 0 300 250" role="img" aria-label="An Issue too big for one pull request is split into Issue A and Issue B, each with its own pull request.">
+        <rect x="50" y="4" width="200" height="56" rx="4" stroke-width="2" stroke-dasharray="6 4" style="fill:var(--err-bg); stroke:var(--err)"/>
+        <text x="150" y="28" text-anchor="middle" font-size="15" font-weight="bold" style="fill:var(--err)">Issue</text>
+        <text lang="en" x="150" y="47" text-anchor="middle" font-size="13" style="fill:var(--err)">too big for one PR</text>
+        <text lang="ja" x="150" y="47" text-anchor="middle" font-size="13" style="fill:var(--err)">1 つの PR には大きすぎる</text>
+        <use href="#dg-i-scissors" x="160" y="70" width="22" height="22" fill="none" stroke="#616161" stroke-width="2"/>
+        <path d="M150 62V98M75 98H225M75 98V112M225 98V112" fill="none" stroke-width="2" style="stroke:var(--muted)"/>
+        <g font-size="14" font-weight="bold" text-anchor="middle">
+          <rect x="10" y="114" width="130" height="40" rx="4" stroke-width="1.5" style="fill:var(--ok-bg); stroke:var(--ok)"/><text x="75" y="139" style="fill:var(--ok)">Issue A</text>
+          <rect x="160" y="114" width="130" height="40" rx="4" stroke-width="1.5" style="fill:var(--ok-bg); stroke:var(--ok)"/><text x="225" y="139" style="fill:var(--ok)">Issue B</text>
+          <path d="M75 156V188M225 156V188" stroke-width="2" style="stroke:var(--ink)"/><path d="M69 186 75 196 81 186zM219 186 225 196 231 186z" style="fill:var(--ink)"/>
+          <rect x="10" y="200" width="130" height="40" rx="4" stroke-width="1.5" style="fill:var(--brand-tint); stroke:var(--ink)"/><text lang="en" x="75" y="225" style="fill:var(--ink)">pull request</text><text lang="ja" x="75" y="225" font-size="13" style="fill:var(--ink)">プルリクエスト</text>
+          <rect x="160" y="200" width="130" height="40" rx="4" stroke-width="1.5" style="fill:var(--brand-tint); stroke:var(--ink)"/><text lang="en" x="225" y="225" style="fill:var(--ink)">pull request</text><text lang="ja" x="225" y="225" font-size="13" style="fill:var(--ink)">プルリクエスト</text>
+        </g>
+      </svg>
+      <figcaption><span lang="en">Split an Issue when it cannot be finished in one pull request.</span><span lang="ja">1 つのプルリクエストで終えられない Issue は分割します。</span></figcaption>
+    </figure>
+
+    <!-- ===================== Branch model ===================== -->
+    <h2 id="branches"><span lang="en">Branch model</span><span lang="ja">ブランチモデル</span></h2>
+    <div class="dg-gh">
+      <div class="dg-gh-chrome"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-branch"/></svg>GUILDA / <b>Network graph</b></div>
+      <div class="dg-gh-scroll">
+        <svg class="gw-graph gw-play" id="gw-graph" viewBox="0 0 880 290" role="img" aria-labelledby="gw-graph-title gw-graph-desc">
+          <title id="gw-graph-title" lang="en">Branch graph</title>
+          <title lang="ja">ブランチグラフ</title>
+          <desc id="gw-graph-desc" lang="en">Work branches feature/42 and fix/51 are cut from the development branch develop and merged back into it. integrate.sh copies the development branch into versionX.Y as one snapshot commit without the assistant config. At release, versionX.Y is merged into main, the merge commit is tagged vX.Y, and the next version branch is created from main. The development branch continues throughout.</desc>
+          <desc lang="ja">ブランチの流れを示す図です。作業ブランチ feature/42 と fix/51 は開発ブランチ develop から作成し、開発ブランチにマージします。integrate.sh が開発ブランチの内容を、アシスタント設定を除いた 1 つのスナップショットコミットとして versionX.Y に追加します。リリース時は versionX.Y を main にマージし、マージコミットに vX.Y のタグを付け、main から次のバージョンブランチを作成します。開発ブランチはその間も続きます。</desc>
+
+          <!-- lane labels -->
+          <g font-size="14" font-weight="bold">
+            <text x="14" y="50" fill="#1A1A1A">main</text>
+            <text x="14" y="115" fill="#3F6B4A">versionX.Y</text>
+            <text x="14" y="188" fill="#7A3E8F">develop</text>
+            <text x="14" y="258" fill="#9A5B00">&lt;type&gt;/…</text>
+          </g>
+          <g font-size="11" fill="#616161">
+            <text lang="en" x="14" y="66">releases · tag vX.Y</text><text lang="ja" x="14" y="66">リリース · タグ vX.Y</text>
+            <text lang="en" x="14" y="131">snapshots</text><text lang="ja" x="14" y="131">スナップショット</text>
+            <text lang="en" x="14" y="204">development</text><text lang="ja" x="14" y="204">開発ブランチ</text>
+            <text lang="en" x="14" y="274">work branches</text><text lang="ja" x="14" y="274">作業ブランチ</text>
+          </g>
+
+          <!-- main lane -->
+          <path d="M165 45 H870" stroke="#1A1A1A" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <!-- development lane -->
+          <path d="M165 180 H870" stroke="#7A3E8F" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <!-- version branch -->
+          <path class="gw-draw" style="--d:.4s" pathLength="1" d="M190 45 C220 45 220 110 250 110" stroke="#3F6B4A" stroke-width="4" fill="none"/>
+          <path class="gw-draw" style="--d:1.9s" pathLength="1" d="M250 110 H630" stroke="#3F6B4A" stroke-width="4" fill="none"/>
+          <!-- feature/42 -->
+          <path class="gw-draw" style="--d:.8s" pathLength="1" d="M250 180 C280 180 280 245 310 245 H370 C400 245 400 180 430 180" stroke="#9A5B00" stroke-width="4" fill="none"/>
+          <!-- fix/51 -->
+          <path class="gw-draw" style="--d:2.2s" pathLength="1" d="M490 180 C515 180 515 245 540 245 H580 C605 245 605 180 630 180" stroke="#9A5B00" stroke-width="4" fill="none"/>
+          <!-- snapshots: development tree into versionX.Y -->
+          <path class="gw-draw" style="--d:1.7s" pathLength="1" d="M430 172 C440 135 455 118 470 114" stroke="#616161" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
+          <path class="gw-draw" style="--d:2.9s" pathLength="1" d="M630 172 V118" stroke="#616161" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
+          <!-- release: version branch into main -->
+          <path class="gw-draw" style="--d:3.3s" pathLength="1" d="M630 110 H690 C715 110 715 45 740 45" stroke="#3F6B4A" stroke-width="4" fill="none"/>
+          <!-- next version branch -->
+          <path class="gw-fade" style="--d:4.1s" d="M740 45 C770 45 770 110 800 110 H865" stroke="#3F6B4A" stroke-width="4" stroke-dasharray="8 6" fill="none" opacity="0.5"/>
+
+          <!-- commits -->
+          <g stroke="#FFFFFF" stroke-width="3">
+            <circle class="gw-pop" style="--d:.2s" cx="190" cy="45" r="8" fill="#1A1A1A"/>
+            <circle class="gw-pop" style="--d:.6s" cx="250" cy="180" r="8" fill="#7A3E8F"/>
+            <circle class="gw-pop" style="--d:1.1s" cx="310" cy="245" r="8" fill="#9A5B00"/>
+            <circle class="gw-pop" style="--d:1.3s" cx="370" cy="245" r="8" fill="#9A5B00"/>
+            <circle class="gw-pop" style="--d:2.4s" cx="540" cy="245" r="8" fill="#9A5B00"/>
+            <circle class="gw-pop" style="--d:2.6s" cx="580" cy="245" r="8" fill="#9A5B00"/>
+            <circle class="gw-pop" style="--d:2s" cx="470" cy="110" r="8" fill="#3F6B4A"/>
+            <circle class="gw-pop" style="--d:3.1s" cx="630" cy="110" r="8" fill="#3F6B4A"/>
+          </g>
+          <circle class="gw-pop" style="--d:1.6s" cx="430" cy="180" r="8" fill="#FFFFFF" stroke="#7A3E8F" stroke-width="3"/>
+          <circle class="gw-pop" style="--d:2.8s" cx="630" cy="180" r="8" fill="#FFFFFF" stroke="#7A3E8F" stroke-width="3"/>
+          <circle class="gw-pop" style="--d:3.7s" cx="740" cy="45" r="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="4"/>
+
+          <!-- notes -->
+          <g font-size="12">
+            <g class="gw-fade" style="--d:2s"><text lang="en" x="470" y="94" text-anchor="middle" fill="#616161">snapshot</text><text lang="ja" x="470" y="94" text-anchor="middle" fill="#616161">スナップショット</text></g>
+            <g class="gw-fade" style="--d:1.6s"><rect x="384" y="202" width="34" height="20" rx="10" fill="#FFFFFF" stroke="#9A5B00"/><text x="401" y="216" text-anchor="middle" font-weight="bold" fill="#9A5B00">PR</text></g>
+            <g class="gw-fade" style="--d:3.7s"><text lang="en" x="676" y="80" text-anchor="middle" fill="#616161">release</text><text lang="ja" x="676" y="80" text-anchor="middle" fill="#616161">リリース</text></g>
+            <g class="gw-pop" style="--d:3.9s"><path d="M712 8 H764 L772 18 L764 28 H712 Z" fill="#FFFFFF" stroke="#9A5B00" stroke-width="1.5"/><text x="740" y="23" text-anchor="middle" font-weight="bold" fill="#9A5B00">vX.Y</text></g>
+            <g class="gw-fade" style="--d:4.3s"><text lang="en" x="820" y="134" text-anchor="middle" fill="#616161">next version</text><text lang="ja" x="820" y="134" text-anchor="middle" fill="#616161">次のバージョン</text></g>
+          </g>
+        </svg>
+      </div>
+      <div class="dg-gh-legend">
+        <span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" fill="#616161"/></svg><span lang="en">commit</span><span lang="ja">コミット</span></span>
+        <span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" fill="none" stroke="#616161" stroke-width="2.5"/></svg><span lang="en">merge commit</span><span lang="ja">マージコミット</span></span>
+        <span><svg viewBox="0 0 14 14"><path d="M1 3H9L13 7L9 11H1Z" fill="none" stroke="#9A5B00" stroke-width="1.5"/></svg><span lang="en">release tag</span><span lang="ja">リリースタグ</span></span>
+        <span><svg viewBox="0 0 14 14"><path d="M1 7H13" stroke="#616161" stroke-width="2" stroke-dasharray="3 2"/></svg><span lang="en">snapshot (tree only, no history)</span><span lang="ja">スナップショット（内容のみで履歴は含まない）</span></span>
+        <button type="button" class="dg-gh-btn" id="gw-replay"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-replay"/></svg><span lang="en">Replay</span><span lang="ja">再生</span></button>
+      </div>
+    </div>
+
+    <div class="dg-rows gw-branches">
+      <div class="dg-row"><span class="gw-branch-name" style="color:var(--ink)">main</span><span><span lang="en">Released, stable code. Every release is tagged. Contains no coding-assistant config.</span><span lang="ja">リリース済みの安定したコードです。すべてのリリースにタグを付けます。コーディングアシスタントの設定は含みません。</span></span><span class="dg-muted"><span lang="en">receives only release merges from <code>versionX.Y</code></span><span lang="ja"><code>versionX.Y</code> からのリリースマージのみ</span></span></div>
+      <div class="dg-row"><span class="gw-branch-name" style="color:var(--ok)">versionX.Y</span><span><span lang="en">Version branch for the next release, made of snapshots of the development branch. Contains no coding-assistant config. The default branch on GitHub.</span><span lang="ja">次のリリースに向けたバージョンブランチで、開発ブランチのスナップショットを積み重ねます。コーディングアシスタントの設定は含みません。GitHub の既定のブランチです。</span></span><span class="dg-muted"><span lang="en">from <code>main</code>; receives only snapshot commits; into <code>main</code> at release</span><span lang="ja"><code>main</code> から作成し、スナップショットのコミットのみを受け取り、リリース時に <code>main</code> へマージ</span></span></div>
+      <div class="dg-row"><span class="gw-branch-name" style="color:var(--ink)">develop</span><span><span lang="en">Development branch where all work is collected. Tracks the coding-assistant config and the working notes.</span><span lang="ja">すべての作業を集める開発ブランチです。コーディングアシスタントの設定と作業メモも管理します。</span></span><span class="dg-muted"><span lang="en">long-lived; snapshotted into <code>versionX.Y</code> (see <a href="#integration">Snapshot integration</a>)</span><span lang="ja">長期間使い続け、<code>versionX.Y</code> にスナップショットとして統合（<a href="#integration">スナップショットの統合</a>を参照）</span></span></div>
+      <div class="dg-row"><span class="gw-branch-name" style="color:var(--ink)">&lt;type&gt;/&lt;issue&gt;-&lt;slug&gt;</span><span><span lang="en">One piece of work for one Issue.</span><span lang="ja">1 つの Issue に対する 1 つの作業です。</span></span><span class="dg-muted"><span lang="en">from the development branch, into the development branch</span><span lang="ja">開発ブランチから作成し、開発ブランチへマージ</span></span></div>
+      <div class="dg-row"><span class="gw-branch-name" style="color:var(--muted)">gh-pages</span><span><span lang="en">Holds only the redirect pages that forward the old addresses of this repository's GitHub Pages site to the guilda-doc site. Shares no history with the other branches.</span><span lang="ja">このリポジトリの GitHub Pages の古いアドレスを guilda-doc のサイトへ転送するページだけを持ちます。他のブランチと履歴を共有しません。</span></span><span class="dg-muted"><span lang="en">never merged into or from other branches (see <a href="#publish-docs">Publishing</a>)</span><span lang="ja">他のブランチとの間でマージしない（<a href="#publish-docs">ドキュメントの公開</a>を参照）</span></span></div>
+    </div>
+
+    <!-- ===================== Branch names ===================== -->
+    <h2 id="branch-names"><span lang="en">Branch names</span><span lang="ja">ブランチ名</span></h2>
+    <p class="dg-lead-in" lang="en">Work branches are named <strong class="dg-mono">&lt;type&gt;/&lt;issue&gt;-&lt;slug&gt;</strong>:</p>
+    <p class="dg-lead-in" lang="ja">作業ブランチは <strong class="dg-mono">&lt;type&gt;/&lt;issue&gt;-&lt;slug&gt;</strong> の形式です。</p>
+    <figure class="dg-figure">
+      <div class="dg-anatomy" role="img" aria-label="feature/42-grid-forming-inverter: type feature, Issue number 42, slug grid-forming-inverter">
+        <span class="dg-part is-accent"><span class="dg-tok">feature</span><span class="dg-kicker"><span lang="en">branch type</span><span lang="ja">ブランチの種別</span></span></span>
+        <span class="dg-sep">/</span>
+        <span class="dg-part is-warn"><span class="dg-tok">42</span><span class="dg-kicker"><span lang="en">Issue #</span><span lang="ja">Issue 番号</span></span></span>
+        <span class="dg-sep">-</span>
+        <span class="dg-part is-ok"><span class="dg-tok">grid-forming-inverter</span><span class="dg-kicker"><span lang="en">slug (short summary)</span><span lang="ja">スラッグ（短い要約）</span></span></span>
+      </div>
+    </figure>
+    <ul class="dg-list">
+      <li><span class="dg-mark is-warn">#</span><div><span lang="en"><code>&lt;issue&gt;</code> is the GitHub Issue number. Create the Issue first.</span><span lang="ja"><code>&lt;issue&gt;</code> は GitHub の Issue 番号です。先に Issue を作成します。</span></div></li>
+      <li><span class="dg-mark is-ok">a-z</span><div><span lang="en"><code>&lt;slug&gt;</code>: short English summary, lowercase words joined by hyphens (<code>a-z</code>, <code>0-9</code>, <code>-</code>).</span><span lang="ja"><code>&lt;slug&gt;</code>は英語の短い要約です。小文字の単語をハイフンでつなぎます（<code>a-z</code>、<code>0-9</code>、<code>-</code>）。</span></div></li>
+      <li><span class="dg-mark">≤50</span><div><span lang="en">Keep the whole name under about 50 characters.</span><span lang="ja">名前全体で 50 文字程度以内にします。</span></div></li>
+    </ul>
+
+    <h3><span lang="en">Branch types</span><span lang="ja">ブランチの種別</span></h3>
+    <div class="dg-rows gw-types">
+      <div class="dg-row"><span><span class="dg-badge"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-feature"/></svg>feature</span></span><span><span lang="en">New functions, classes, or models</span><span lang="ja">新しい関数、クラス、モデル</span></span><span class="gw-example">feature/42-grid-forming-inverter</span></div>
+      <div class="dg-row"><span><span class="dg-badge"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-fix"/></svg>fix</span></span><span><span lang="en">Bug fixes</span><span lang="ja">バグ修正</span></span><span class="gw-example">fix/51-opf-bus-index</span></div>
+      <div class="dg-row"><span><span class="dg-badge"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-refactor"/></svg>refactor</span></span><span><span lang="en">Restructuring without changing behavior</span><span lang="ja">動作を変えない構造の整理</span></span><span class="gw-example">refactor/55-split-odesimulator</span></div>
+      <div class="dg-row"><span><span class="dg-badge"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-docs"/></svg>docs</span></span><span><span lang="en">Help comments, documentation pages, tutorials</span><span lang="ja">ヘルプコメント、ドキュメントページ、チュートリアル</span></span><span class="gw-example">docs/60-folder-structure</span></div>
+      <div class="dg-row"><span><span class="dg-badge"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-test"/></svg>test</span></span><span><span lang="en">Test and debug scripts</span><span lang="ja">テスト・デバッグ用スクリプト</span></span><span class="gw-example">test/63-two-machine-validation</span></div>
+    </div>
+
+    <section class="name-generator" aria-label="Branch Name Generator">
+      <h2><span lang="en">Branch Name Generator</span><span lang="ja">ブランチ名ジェネレーター</span></h2>
+      <p class="name-generator-desc" lang="en">Pick a type, enter the Issue number and a short summary, then copy the generated <code>git switch</code> command.</p>
+      <p class="name-generator-desc" lang="ja">種別を選び、Issue 番号と短い要約を入力します。生成された <code>git switch</code> コマンドをコピーしてください。</p>
+
+      <div class="name-generator-row">
+        <span class="name-generator-label"><span lang="en">Branch type</span><span lang="ja">ブランチの種別</span></span>
+        <div class="name-generator-options" id="bg-type-options">
+          <button type="button" class="ng-btn" data-type="feature"><span class="ng-btn-code">feature</span><span class="ng-btn-label"><span lang="en">new function</span><span lang="ja">新機能</span></span></button>
+          <button type="button" class="ng-btn" data-type="fix"><span class="ng-btn-code">fix</span><span class="ng-btn-label"><span lang="en">bug fix</span><span lang="ja">バグ修正</span></span></button>
+          <button type="button" class="ng-btn" data-type="refactor"><span class="ng-btn-code">refactor</span><span class="ng-btn-label"><span lang="en">restructure</span><span lang="ja">構造整理</span></span></button>
+          <button type="button" class="ng-btn" data-type="docs"><span class="ng-btn-code">docs</span><span class="ng-btn-label"><span lang="en">documentation</span><span lang="ja">ドキュメント</span></span></button>
+          <button type="button" class="ng-btn" data-type="test"><span class="ng-btn-code">test</span><span class="ng-btn-label"><span lang="en">test / debug</span><span lang="ja">テスト / デバッグ</span></span></button>
+        </div>
+      </div>
+
+      <div class="name-generator-row">
+        <span class="name-generator-label"><span lang="en">Issue number</span><span lang="ja">Issue 番号</span></span>
+        <input type="text" id="bg-issue-input" class="name-generator-input" placeholder="e.g. 42" data-placeholder-ja="例: 42" inputmode="numeric" autocomplete="off">
+        <p class="name-generator-error" id="bg-issue-error"><span lang="en">Enter digits only.</span><span lang="ja">数字だけを入力してください。</span></p>
+      </div>
+
+      <div class="name-generator-row">
+        <span class="name-generator-label"><span lang="en">Summary (slug)</span><span lang="ja">要約（スラッグ）</span></span>
+        <input type="text" id="bg-slug-input" class="name-generator-input" placeholder="e.g. Folder structure page" data-placeholder-ja="例: Folder structure page" autocomplete="off" spellcheck="false">
+        <p class="name-generator-error" id="bg-slug-error"><span lang="en">Use English letters, digits, spaces, or hyphens only.</span><span lang="ja">英字、数字、スペース、ハイフンだけを使ってください。</span></p>
+      </div>
+
+      <div class="name-generator-result">
+        <code class="name-generator-output" id="bg-output">Select a type, then enter the Issue number and a summary.</code>
+        <button type="button" class="btn name-generator-copy-btn" id="bg-copy-btn" disabled>Copy</button>
+      </div>
+    </section>
+
+    <!-- ===================== Commit messages ===================== -->
+    <h2 id="commits"><span lang="en">Commit messages</span><span lang="ja">コミットメッセージ</span></h2>
+    <p class="dg-lead-in" lang="en">The first line is <strong class="dg-mono">&lt;type&gt;: &lt;summary&gt;</strong>:</p>
+    <p class="dg-lead-in" lang="ja">1 行目は <strong class="dg-mono">&lt;type&gt;: &lt;summary&gt;</strong> の形式です。</p>
+    <figure class="dg-figure">
+      <div class="dg-anatomy" role="img" aria-label="fix: use bus index instead of position in OPF constraints: type fix, colon and space, summary">
+        <span class="dg-part is-accent"><span class="dg-tok">fix</span><span class="dg-kicker"><span lang="en">commit type</span><span lang="ja">コミットの種別</span></span></span>
+        <span class="dg-sep">: </span>
+        <span class="dg-part is-ok"><span class="dg-tok">use bus index instead of position in OPF constraints</span><span class="dg-kicker"><span lang="en">summary: lowercase imperative verb first, no trailing period</span><span lang="ja">要約: 小文字の命令形の動詞で始め、末尾にピリオドを付けない</span></span></span>
+      </div>
+    </figure>
+
+    <div class="dg-gh" role="group" aria-label="Example commit message">
+      <div class="dg-gh-chrome"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-commit"/></svg>GUILDA / <b>Commit</b> <span class="dg-gh-mono">3f9c2a1</span></div>
+      <div class="gw-msg-row">
+        <div class="gw-msg-tag"><b><span lang="en">first line</span><span lang="ja">1 行目</span></b><span lang="en">≤ 72 chars</span><span lang="ja">72 文字以内</span></div>
+        <div class="gw-msg-text is-title">fix: use bus index instead of position in OPF constraints<div class="gw-meter"><div class="gw-meter-bar"><span></span></div>57 / 72</div></div>
+      </div>
+      <div class="gw-msg-row">
+        <div class="gw-msg-tag"><b><span lang="en">blank line</span><span lang="ja">空行</span></b></div>
+        <div class="gw-msg-text is-blank"><span lang="en">(empty)</span><span lang="ja">（空）</span></div>
+      </div>
+      <div class="gw-msg-row">
+        <div class="gw-msg-tag"><b><span lang="en">body</span><span lang="ja">本文</span></b><span lang="en">when the reason is not obvious</span><span lang="ja">理由が自明でないとき</span></div>
+        <div class="gw-msg-text">The constraint matrix was built from the position in a_Bus, which
+breaks after a bus is removed. Refs #51.</div>
+      </div>
+      <div class="dg-gh-legend"><span><b style="color:#1A1A1A">contributor</b>&nbsp;committed on <span class="dg-gh-branch">fix/51-opf-bus-index</span></span></div>
+    </div>
+
+    <ul class="dg-list is-cols">
+      <li><span class="dg-mark">EN</span><div><span lang="en">The summary is in English.</span><span lang="ja">要約は英語で書きます。</span></div></li>
+      <li><span class="dg-mark is-ok">add</span><div><span lang="en">Starts with a lowercase verb in the imperative (<em>add</em>, <em>fix</em>, <em>remove</em>).</span><span lang="ja">小文字の命令形の動詞で始めます（<em>add</em>、<em>fix</em>、<em>remove</em>）。</span></div></li>
+      <li><span class="dg-mark is-err">no .</span><div><span lang="en">No trailing period.</span><span lang="ja">末尾にピリオドを付けません。</span></div></li>
+      <li><span class="dg-mark">≤72</span><div><span lang="en">Keep the first line within 72 characters.</span><span lang="ja">1 行目は 72 文字以内にします。</span></div></li>
+      <li><span class="dg-mark">↵</span><div><span lang="en">Add a body after a blank line when the reason for the change is not obvious.</span><span lang="ja">変更の理由が自明でない場合は、空行の後に本文を書きます。</span></div></li>
+      <li><span class="dg-mark">1</span><div><span lang="en">One commit contains one logical change.</span><span lang="ja">1 つのコミットには 1 つの論理的な変更だけを含めます。</span></div></li>
+    </ul>
+
+    <h3><span lang="en">Commit type and branch type</span><span lang="ja">コミット種別とブランチ種別</span></h3>
+    <div class="dg-rows gw-map" role="table" aria-label="Commit types and matching branch types">
+      <div class="dg-row dg-rows-head" role="row"><span class="dg-kicker" role="columnheader"><span lang="en">commit type</span><span lang="ja">コミット種別</span></span><span></span><span class="dg-kicker" role="columnheader"><span lang="en">branch type</span><span lang="ja">ブランチ種別</span></span><span class="dg-kicker" role="columnheader"><span lang="en">use for</span><span lang="ja">用途</span></span></div>
+      <div class="dg-row" role="row"><span role="cell"><span class="dg-badge">feat</span></span><span class="dg-row-arrow" aria-hidden="true">↔</span><span role="cell"><span class="dg-badge is-outline">feature</span></span><span role="cell"><span lang="en">New functions, classes, or models</span><span lang="ja">新しい関数、クラス、モデル</span></span></div>
+      <div class="dg-row" role="row"><span role="cell"><span class="dg-badge">fix</span></span><span class="dg-row-arrow" aria-hidden="true">↔</span><span role="cell"><span class="dg-badge is-outline">fix</span></span><span role="cell"><span lang="en">Bug fixes</span><span lang="ja">バグ修正</span></span></div>
+      <div class="dg-row" role="row"><span role="cell"><span class="dg-badge">refactor</span></span><span class="dg-row-arrow" aria-hidden="true">↔</span><span role="cell"><span class="dg-badge is-outline">refactor</span></span><span role="cell"><span lang="en">Restructuring without changing behavior</span><span lang="ja">動作を変えない構造の整理</span></span></div>
+      <div class="dg-row" role="row"><span role="cell"><span class="dg-badge">docs</span></span><span class="dg-row-arrow" aria-hidden="true">↔</span><span role="cell"><span class="dg-badge is-outline">docs</span></span><span role="cell"><span lang="en">Help comments, documentation pages, tutorials</span><span lang="ja">ヘルプコメント、ドキュメントページ、チュートリアル</span></span></div>
+      <div class="dg-row" role="row"><span role="cell"><span class="dg-badge">test</span></span><span class="dg-row-arrow" aria-hidden="true">↔</span><span role="cell"><span class="dg-badge is-outline">test</span></span><span role="cell"><span lang="en">Test and debug scripts</span><span lang="ja">テスト・デバッグ用スクリプト</span></span></div>
+      <div class="dg-row" role="row"><span role="cell"><span class="dg-badge is-muted"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-chore"/></svg>chore</span></span><span class="dg-row-arrow" aria-hidden="true">↔</span><span role="cell" class="dg-muted"><span lang="en">any</span><span lang="ja">任意</span></span><span role="cell"><span lang="en">Settings, <code>.gitignore</code>, file moves, and other maintenance</span><span lang="ja">設定、<code>.gitignore</code>、ファイルの移動などの保守作業</span></span></div>
+    </div>
+
+    <div class="dg-gh">
+      <svg viewBox="0 0 620 90" role="img" aria-label="A feature branch with feat, docs and feat commits">
+        <text x="20" y="62" font-size="14" font-weight="bold" fill="#7A3E8F">feature/42-…</text>
+        <path d="M140 57 H600" stroke="#7A3E8F" stroke-width="4" stroke-linecap="round"/>
+        <g stroke="#FFFFFF" stroke-width="3" fill="#7A3E8F"><circle cx="230" cy="57" r="8"/><circle cx="360" cy="57" r="8"/><circle cx="490" cy="57" r="8"/></g>
+        <g font-size="14" font-weight="bold" text-anchor="middle">
+          <rect x="196" y="14" width="68" height="24" rx="12" fill="#FFFFFF" stroke="#1A1A1A"/><text x="230" y="31" fill="#1A1A1A">feat:</text>
+          <rect x="326" y="14" width="68" height="24" rx="12" fill="#FFFFFF" stroke="#3F6B4A"/><text x="360" y="31" fill="#3F6B4A">docs:</text>
+          <rect x="456" y="14" width="68" height="24" rx="12" fill="#FFFFFF" stroke="#1A1A1A"/><text x="490" y="31" fill="#1A1A1A">feat:</text>
+        </g>
+      </svg>
+    </div>
+    <p class="dg-caption" lang="en">A branch may mix types, for example <code>feat:</code> and <code>docs:</code> commits on a <code>feature/</code> branch.</p>
+    <p class="dg-caption" lang="ja">1 つのブランチに複数の種別が混在してもかまいません。例: <code>feature/</code> ブランチに <code>feat:</code> と <code>docs:</code> のコミットです。</p>
+
+    <!-- ===================== Pull requests ===================== -->
+    <h2 id="pull-requests"><span lang="en">Pull requests</span><span lang="ja">プルリクエスト</span></h2>
+    <div class="dg-gh" role="img" aria-label="Example pull request into develop from feature/42-grid-forming-inverter, titled feat: add grid-forming inverter model, with Closes #42 and the Definition of Done in the description.">
+      <div class="dg-gh-chrome"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-pr"/></svg>GUILDA / <b>Pull requests</b></div>
+      <div class="dg-gh-body">
+        <div class="dg-gh-title">feat: add grid-forming inverter model <span class="dg-gh-num">#57</span></div>
+        <div class="dg-gh-meta"><span class="dg-gh-state"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-pr"/></svg>Open</span><span><b>contributor</b> wants to merge 3 commits into <span class="dg-gh-branch">develop</span> from <span class="dg-gh-branch">feature/42-grid-forming-inverter</span></span></div>
+        <div class="dg-gh-box">
+          <div class="dg-gh-box-head">Description</div>
+          <div class="dg-gh-box-body">
+            <span class="dg-gh-skel"></span><span class="dg-gh-skel is-short"></span>
+            <p class="dg-gh-h"><span class="dg-gh-link">Closes #42</span></p>
+            <div class="gw-task"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-check"/></svg><span lang="en">Definition of Done checked</span><span lang="ja">Definition of Done を確認済み</span></div>
+          </div>
+        </div>
+        <div class="dg-gh-box">
+          <div class="dg-gh-check"><svg class="dg-icon dg-gh-ok" aria-hidden="true"><use href="#dg-i-check"/></svg><span>This branch has no conflicts with the base branch</span></div>
+          <div class="dg-gh-check gw-merge"><span class="gw-merge-btn">Merge pull request</span><span class="gw-merge-btn is-secondary">Delete branch</span></div>
+        </div>
+      </div>
+    </div>
+    <ol class="dg-list is-numbered">
+      <li><div><span class="dg-item-title"><span lang="en">Sync with the development branch</span><span lang="ja">開発ブランチとの同期</span></span><span lang="en">Keep the work branch up to date by merging the development branch into it.</span><span lang="ja">開発ブランチを作業ブランチにマージして、最新に保ちます。</span></div></li>
+      <li><div><span class="dg-item-title"><span lang="en">Open a pull request</span><span lang="ja">プルリクエストの作成</span></span><span lang="en">Into the development branch. Title uses the same <code>&lt;type&gt;: &lt;summary&gt;</code> format.</span><span lang="ja">開発ブランチに向けて作成します。タイトルも同じ <code>&lt;type&gt;: &lt;summary&gt;</code> の形式にします。</span></div></li>
+      <li><div><span class="dg-item-title"><span lang="en">Link the Issue</span><span lang="ja">Issue のリンク</span></span><span lang="en">Write <code>Closes #&lt;issue&gt;</code> in the description so the Issue is closed on merge.</span><span lang="ja">説明に <code>Closes #&lt;issue&gt;</code> を書き、マージ時に Issue を閉じます。</span></div></li>
+      <li><div><span class="dg-item-title"><span lang="en">Check the Definition of Done</span><span lang="ja">完了の定義の確認</span></span><span lang="en">Check the items in <a href="#done">Definition of Done</a>.</span><span lang="ja"><a href="#done">完了の定義</a>の項目を確認します。</span></div></li>
+      <li><div><span class="dg-item-title"><span lang="en">Merge and delete the branch</span><span lang="ja">マージとブランチの削除</span></span><span lang="en">After review, merge the pull request and delete the work branch.</span><span lang="ja">レビュー後にプルリクエストをマージし、作業ブランチを削除します。</span></div></li>
+    </ol>
+
+    <!-- ===================== Snapshot integration ===================== -->
+    <h2 id="integration"><span lang="en">Snapshot integration</span><span lang="ja">スナップショットの統合</span></h2>
+    <p class="dg-lead-in" lang="en">The development branch is copied into <code>versionX.Y</code> from time to time as one snapshot commit. The snapshot has the content of the development branch only: its history, which records the coding assistants, stays out of <code>versionX.Y</code>.</p>
+    <p class="dg-lead-in" lang="ja">開発ブランチの内容は、ときどき 1 つのスナップショットコミットとして <code>versionX.Y</code> に取り込みます。スナップショットが持つのは開発ブランチの内容だけです。コーディングアシスタントの記録を含む開発ブランチの履歴は、<code>versionX.Y</code> に入りません。</p>
+
+    <div class="dg-callout">
+      <svg class="dg-icon" aria-hidden="true"><use href="#dg-i-info"/></svg>
+      <div lang="en">
+        <p><strong>One-time setup.</strong> A repository admin sets <em>Settings → General → Default branch</em> to the current <code>versionX.Y</code>, so visitors to the repository see the latest snapshot without the coding-assistant config.</p>
+      </div>
+      <div lang="ja">
+        <p><strong>初回だけの設定です。</strong> リポジトリの管理者が <em>Settings → General → Default branch</em> を現在の <code>versionX.Y</code> に設定します。リポジトリを訪れた人には、コーディングアシスタントの設定を含まない最新のスナップショットが表示されます。</p>
+      </div>
+    </div>
+
+    <!-- ===================== Release ===================== -->
+    <h2 id="release"><span lang="en">Release of a version</span><span lang="ja">バージョンのリリース</span></h2>
+    <p lang="en">At a release, the maintainers merge <code>versionX.Y</code> into <code>main</code> with <code>--no-ff</code>, tag the merge commit <code>vX.Y</code>, and create the next <code>versionX.Y</code> from <code>main</code>.</p>
+    <p lang="ja">リリースでは、メンテナーが <code>versionX.Y</code> を <code>--no-ff</code> で <code>main</code> にマージし、マージコミットに <code>vX.Y</code> のタグを付け、<code>main</code> から次の <code>versionX.Y</code> を作成します。</p>
+
+    <!-- ===================== Versions ===================== -->
+    <h2 id="versions"><span lang="en">Versions and branches</span><span lang="ja">バージョンとブランチ</span></h2>
+    <p lang="en">The branches themselves are drawn in <a href="#branches">Branch model</a>.</p>
+    <p lang="ja">ブランチの関係は<a href="#branches">ブランチモデル</a>に図示しています。</p>
+
+    <div class="dg-two">
+      <div>
+        <h3><span lang="en">Version number</span><span lang="ja">バージョン番号</span></h3>
+        <div class="pm-xy" aria-label="X.Y"><span class="is-x">X</span><span class="is-dot">.</span><span class="is-y">Y</span></div>
+        <ul class="dg-list">
+          <li><span class="dg-mark is-err">X+1</span><div><span lang="en">Changes that break existing scripts: increase <code>X</code>. <code>X.Y</code> → <code>(X+1).0</code>.</span><span lang="ja">既存のスクリプトが動かなくなる変更では <code>X</code> を上げます（<code>X.Y</code> → <code>(X+1).0</code>）。</span></div></li>
+          <li><span class="dg-mark is-ok">Y+1</span><div><span lang="en">Otherwise: increase <code>Y</code>. <code>X.Y</code> → <code>X.(Y+1)</code>.</span><span lang="ja">それ以外の変更では <code>Y</code> を上げます（<code>X.Y</code> → <code>X.(Y+1)</code>）。</span></div></li>
+        </ul>
+      </div>
+      <div>
+        <h3><span lang="en">Names built from <code>X.Y</code></span><span lang="ja"><code>X.Y</code> から作る名前</span></h3>
+        <ul class="dg-list">
+          <li><span class="dg-mark"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-branch"/></svg></span><div><span class="dg-item-title"><span lang="en">Version branch</span><span lang="ja">バージョンブランチ</span> <code>versionX.Y</code></span><span lang="en">One per release under development; receives snapshots of the development branch.</span><span lang="ja">開発中のリリースごとに 1 つ作り、開発ブランチのスナップショットを受け取ります。</span></div></li>
+          <li><span class="dg-mark"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-tag"/></svg></span><div><span class="dg-item-title"><span lang="en">Release tag</span><span lang="ja">リリースタグ</span> <code>vX.Y</code></span><span lang="en">On the merge commit in <code>main</code>.</span><span lang="ja"><code>main</code> のマージコミットに付けます。</span></div></li>
+        </ul>
+      </div>
+    </div>
+
+    <h3><span lang="en">Breaking changes</span><span lang="ja">互換性を壊す変更</span></h3>
+    <div class="dg-chain" role="img" aria-label="An existing script calls the old name, a wrapper in _GUILDAsystem/_VersionSupport/ forwards it to the current public name.">
+      <div class="dg-chain-node"><span class="dg-kicker"><span lang="en">existing script</span><span lang="ja">既存のスクリプト</span></span><code>oldName(…)</code></div>
+      <div class="dg-chain-arrow" aria-hidden="true"></div>
+      <div class="dg-chain-node is-warn"><span class="dg-kicker"><span lang="en">wrapper</span><span lang="ja">ラッパー</span></span><code>_GUILDAsystem/_VersionSupport/</code></div>
+      <div class="dg-chain-arrow" aria-hidden="true"></div>
+      <div class="dg-chain-node is-ok"><span class="dg-kicker"><span lang="en">current public name</span><span lang="ja">現在の公開名</span></span><code>newName(…)</code></div>
+    </div>
+    <p lang="en">When a public name changes, a wrapper in <code>_GUILDAsystem/_VersionSupport/</code> keeps the old name working for at least one major version (<code>X</code> → <code>X+1</code>).</p>
+    <p lang="ja">公開名を変更するときは、<code>_GUILDAsystem/_VersionSupport/</code> のラッパーで古い名前を少なくとも 1 メジャーバージョン（<code>X</code> → <code>X+1</code>）維持します。</p>
+
+    <!-- ===================== Publishing the documentation ===================== -->
+    <h2 id="publish-docs"><span lang="en">Publishing the documentation</span><span lang="ja">ドキュメントの公開</span></h2>
+    <ul>
+      <li><span lang="en">The documentation is one site, <a href="https://guilda-dev.github.io/guilda-doc/"><code>https://guilda-dev.github.io/guilda-doc/</code></a>, the repository guilda-dev/guilda-doc served from its <code>main</code> branch. Home, About, Getting Started, Tutorial and the lecture notes are written there, in a checkout of guilda-doc.</span><span lang="ja">ドキュメントは 1 つのサイト <a href="https://guilda-dev.github.io/guilda-doc/"><code>https://guilda-dev.github.io/guilda-doc/</code></a> です。リポジトリ guilda-dev/guilda-doc の <code>main</code> ブランチから配信します。Home、About、Getting Started、Tutorial、講義ノートは、guilda-doc のチェックアウトで書きます。</span></li>
+      <li><span lang="en">guilda-doc, guilda-slides and guilda-verification use GUILDA, so each holds GUILDA as the submodule <code>guilda/</code>. Their scripts find GUILDA with <code>setup_guilda.m</code>: the environment variable <code>GUILDA_ROOT</code> (a GUILDA checkout of your own, such as a worktree of this repository) first, then the submodule. This repository has no submodule and holds none of them.</span><span lang="ja">guilda-doc、guilda-slides、guilda-verification は GUILDA を使うので、どれも GUILDA をサブモジュール <code>guilda/</code> として持ちます。それらのスクリプトは <code>setup_guilda.m</code> で GUILDA を探します。先に環境変数 <code>GUILDA_ROOT</code>（このリポジトリのワークツリーなど、手元の GUILDA のチェックアウト）を、次にサブモジュールを使います。このリポジトリはサブモジュールを持たず、それらのどれも含みません。</span></li>
+      <li><span lang="en">The class reference and the For Developer pages change with the code, so their sources stay in <code>_GUILDAdoc</code> of this repository. The developer script <code>scripts/publish_doc.m</code> of guilda-doc rebuilds the class reference and copies <code>_GUILDAdoc</code> into the folder <code>_GUILDAdoc/</code> of the site. The generated class reference is never committed to this repository.</span><span lang="ja">クラスリファレンスと開発者向けのページはコードと一緒に変わるので、原稿はこのリポジトリの <code>_GUILDAdoc</code> に置きます。guilda-doc の開発者用スクリプト <code>scripts/publish_doc.m</code> がクラスリファレンスを作り直し、<code>_GUILDAdoc</code> をサイトのフォルダ <code>_GUILDAdoc/</code> にコピーします。生成されたクラスリファレンスは、このリポジトリにはコミットしません。</span></li>
+    </ul>
+    <ol class="dg-list is-numbered">
+      <li><div><span class="dg-item-title"><span lang="en">Prepare both checkouts</span><span lang="ja">2 つのチェックアウトの準備</span></span><span lang="en">Check out the GUILDA commit to publish and a guilda-doc branch, both with no uncommitted changes. Point <code>GUILDA_ROOT</code> at the GUILDA checkout, or leave it unset to use the submodule <code>guilda/</code> of guilda-doc.</span><span lang="ja">公開する GUILDA のコミットと guilda-doc のブランチをチェックアウトし、どちらにも未コミットの変更がない状態にします。<code>GUILDA_ROOT</code> で GUILDA のチェックアウトを指します。指さなければ guilda-doc のサブモジュール <code>guilda/</code> を使います。</span></div></li>
+      <li><div><span class="dg-item-title"><span lang="en">Run publish_doc</span><span lang="ja">publish_doc の実行</span></span><span lang="en">From the root of guilda-doc, run <code>matlab -batch "run('scripts/publish_doc.m')"</code>. It rebuilds the class reference (GUILDA classes only, no user classes), replaces <code>_GUILDAdoc/</code> of the site, and commits it to the current branch as <code>docs: publish reference from guilda@&lt;sha&gt;</code>. It never pushes.</span><span lang="ja">guilda-doc のルートで <code>matlab -batch "run('scripts/publish_doc.m')"</code> を実行します。クラスリファレンスを作り直し（GUILDA のクラスだけで、ユーザークラスは含みません）、サイトの <code>_GUILDAdoc/</code> を置き換えて、今のブランチに <code>docs: publish reference from guilda@&lt;sha&gt;</code> としてコミットします。プッシュはしません。</span></div></li>
+      <li><div><span class="dg-item-title"><span lang="en">Push guilda-doc</span><span lang="ja">guilda-doc のプッシュ</span></span><span lang="en">Review the commit and push guilda-doc. The site updates within a few minutes; open it and check the changed pages.</span><span lang="ja">コミットを確かめてから guilda-doc をプッシュします。数分以内にサイトが更新されるので、開いて変更したページを確認します。</span></div></li>
+    </ol>
+
+    <div class="dg-callout">
+      <svg class="dg-icon" aria-hidden="true"><use href="#dg-i-info"/></svg>
+      <div lang="en">
+        <p><strong>The gh-pages branch of this repository holds only redirect pages.</strong> They forward the old addresses under <code>https://guilda-dev.github.io/guilda/</code> to the same pages under <code>_GUILDAdoc/</code> of the guilda-doc site. The branch shares no history with the other branches and is never merged.</p>
+        <p>Links to the tabs of guilda-doc (for example <code>index.html#tab-tutorial</code>) are forwarded there by <code>_GUILDAdoc/index.html</code>.</p>
+      </div>
+      <div lang="ja">
+        <p><strong>このリポジトリの <code>gh-pages</code> ブランチは、転送ページだけを持ちます。</strong> <code>https://guilda-dev.github.io/guilda/</code> の下の古いアドレスを、guilda-doc のサイトの <code>_GUILDAdoc/</code> の下の同じページへ転送します。このブランチは他のブランチと履歴を共有せず、マージもしません。</p>
+        <p>guilda-doc のタブへのリンク（<code>index.html#tab-tutorial</code> など）は、<code>_GUILDAdoc/index.html</code> が guilda-doc へ転送します。</p>
+      </div>
+    </div>
+
+    <!-- ===================== Do not ===================== -->
+    <h2 id="dont"><span lang="en">Prohibited actions</span><span lang="ja">禁止事項</span></h2>
+    <ul class="dg-list">
+      <li><span class="dg-mark is-err"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-no"/></svg></span><div><span class="dg-item-title"><span lang="en">Direct commits to main</span><span lang="ja">main への直接コミット</span></span><span lang="en">Commit directly to <code>main</code>.</span><span lang="ja"><code>main</code> に直接コミットしません。</span></div></li>
+      <li><span class="dg-mark is-err"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-no"/></svg></span><div><span class="dg-item-title"><span lang="en">Manual merges into main</span><span lang="ja">main への手動マージ</span></span><span lang="en">Merge or cherry-pick into <code>main</code> by hand or on GitHub; release as in <a href="#release">Release of a version</a>.</span><span lang="ja">手作業や GitHub 上で <code>main</code> にマージ・チェリーピックしません。リリースは<a href="#release">バージョンのリリース</a>の手順で行います。</span></div></li>
+      <li><span class="dg-mark is-err"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-no"/></svg></span><div><span class="dg-item-title"><span lang="en">Manual changes to versionX.Y</span><span lang="ja">versionX.Y の手動変更</span></span><span lang="en">Commit, merge or cherry-pick into <code>versionX.Y</code> by hand or on GitHub; add snapshots only as in <a href="#integration">Snapshot integration</a>.</span><span lang="ja">手作業や GitHub 上で <code>versionX.Y</code> にコミット・マージ・チェリーピックしません。スナップショットは<a href="#integration">スナップショットの統合</a>の方法でだけ追加します。</span></div></li>
+      <li><span class="dg-mark is-err"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-no"/></svg></span><div><span class="dg-item-title"><span lang="en">Force-push to shared branches</span><span lang="ja">共有ブランチへの強制プッシュ</span></span><span lang="en">Force-push to <code>main</code>, <code>versionX.Y</code> or the development branch.</span><span lang="ja"><code>main</code>、<code>versionX.Y</code>、開発ブランチに強制プッシュしません。</span></div></li>
+      <li><span class="dg-mark is-err"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-no"/></svg></span><div><span class="dg-item-title"><span lang="en">Committing generated or personal files</span><span lang="ja">自動生成ファイル・個人用ファイルのコミット</span></span><span lang="en">Commit generated files or personal settings (see <a href="coding-rules.html#generated">Generated files</a>).</span><span lang="ja">自動生成ファイルや個人設定をコミットしません（<a href="coding-rules.html#generated">自動生成ファイル</a>を参照）。</span></div></li>
+      <li><span class="dg-mark is-err"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-no"/></svg></span><div><span class="dg-item-title"><span lang="en">Documentation on gh-pages</span><span lang="ja">gh-pages へのドキュメントの追加</span></span><span lang="en">Put documentation pages on <code>gh-pages</code> or merge into or from it; it holds only redirect pages, and the documentation is published from guilda-doc.</span><span lang="ja"><code>gh-pages</code> にドキュメントのページを置かず、<code>gh-pages</code> との間でマージもしません。このブランチは転送ページだけを持ち、ドキュメントは guilda-doc から公開します。</span></div></li>
+      <li><span class="dg-mark is-err"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-no"/></svg></span><div><span class="dg-item-title"><span lang="en">Other branch prefixes</span><span lang="ja">その他のブランチ接頭辞</span></span><span lang="en">Create work branches with other prefixes such as <code>dev/</code> or <code>develop/</code>.</span><span lang="ja"><code>dev/</code> や <code>develop/</code> など、他の接頭辞で作業ブランチを作成しません。</span></div></li>
+    </ul>
+    <p lang="en">Exception: the internal repositories guilda-slides and guilda-verification have a single <code>main</code> branch. Commit directly on <code>main</code> there, without work branches or <code>--no-ff</code> merges. Never force-push or delete their <code>main</code>.</p>
+    <p lang="ja">例外として、内部リポジトリ guilda-slides と guilda-verification は <code>main</code> ブランチだけを使います。作業ブランチや <code>--no-ff</code> マージを使わず、<code>main</code> に直接コミットします。ただし、それらの <code>main</code> の強制プッシュや削除はしません。</p>
+    <!-- ===================== Documentation ===================== -->
+    <h2 id="documentation"><span lang="en">Keeping documentation current</span><span lang="ja">ドキュメントの更新</span></h2>
+    <div class="dg-rows is-arrow">
+      <div class="dg-row dg-rows-head"><span class="dg-kicker"><span lang="en">When you change…</span><span lang="ja">変更したもの</span></span><span></span><span class="dg-kicker"><span lang="en">Also update</span><span lang="ja">あわせて更新するもの</span></span></div>
+      <div class="dg-row"><span class="dg-row-head"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-class"/></svg> <span lang="en">A public class, property, or method</span><span lang="ja">公開クラス・プロパティ・メソッド</span></span><span class="dg-row-arrow" aria-hidden="true">→</span><span><span lang="en">Its help comment tags (<a href="class-documentation.html">How to Define Class Documentation</a>). The class reference is regenerated from them.</span><span lang="ja">そのヘルプコメントのタグ（<a href="class-documentation.html">クラスのドキュメント</a>）です。クラスリファレンスはタグから再生成します。</span></span></div>
+      <div class="dg-row"><span class="dg-row-head"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-folder"/></svg> <span lang="en">The folder layout</span><span lang="ja">フォルダ構成</span></span><span class="dg-row-arrow" aria-hidden="true">→</span><span><a href="coding-rules.html#folders"><span lang="en">Coding Rules: folders</span><span lang="ja">コーディング規則: フォルダ</span></a></span></div>
+      <div class="dg-row"><span class="dg-row-head"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-book"/></svg> <span lang="en">A tutorial</span><span lang="ja">チュートリアル</span></span><span class="dg-row-arrow" aria-hidden="true">→</span><span><code>database/list_Tutorials.js</code> <span class="dg-muted"><span lang="en">(in guilda-doc)</span><span lang="ja">（guilda-doc の中）</span></span></span></div>
+      <div class="dg-row"><span class="dg-row-head"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-ruler"/></svg> <span lang="en">A developer rule</span><span lang="ja">開発者向けの規則</span></span><span class="dg-row-arrow" aria-hidden="true">→</span><span><span lang="en">The matching page in this For Developer tab</span><span lang="ja">この For Developer タブの該当ページ</span></span></div>
+    </div>
+
+    <!-- ===================== Bilingual pages ===================== -->
+    <h2 id="bilingual"><span lang="en">Bilingual documentation pages</span><span lang="ja">ドキュメントページの日英併記</span></h2>
+    <ul class="dg-list is-plain">
+      <li><div><span class="dg-item-title"><span lang="en">Pages in scope</span><span lang="ja">対象のページ</span></span><span lang="en">Every HTML page in <code>_GUILDAdoc/</code> (<code>index.html</code>, <code>class.html</code>, <code>method.html</code>, the pages in <code>developer/</code>) and in the site repository guilda-doc (all tabs of its <code>index.html</code>, the lecture notes): English and Japanese in one file.</span><span lang="ja"><code>_GUILDAdoc/</code> のすべての HTML ページ（<code>index.html</code>、<code>class.html</code>、<code>method.html</code>、<code>developer/</code> の各ページ）と、サイトのリポジトリ guilda-doc のページ（<code>index.html</code> の全タブ、講義ノート）が対象です。英語と日本語を 1 つのファイルに記述します。</span></div></li>
+      <li><div><span class="dg-item-title"><span lang="en">Language switch</span><span lang="ja">言語の切り替え</span></span><span lang="en">Toggle at the top right; the choice is saved in the browser. <code>?lang=ja</code> or <code>?lang=en</code> in the URL selects it directly.</span><span lang="ja">右上の切り替えで選択します。選択はブラウザに保存されます。URL の <code>?lang=ja</code> / <code>?lang=en</code> で直接指定することもできます。</span></div></li>
+      <li><div><span class="dg-item-title"><span lang="en">Data-driven content</span><span lang="ja">データから埋め込む内容</span></span><span lang="en">Stays in its source language: reference text from MATLAB help comments, and items from <code>database/list_*.js</code>, except where a list gives <code>_ja</code> fields.</span><span lang="ja">元の言語のまま表示します。対象は MATLAB のヘルプコメントから作るリファレンスの本文と、<code>database/list_*.js</code> の項目です。ただしリストに <code>_ja</code> フィールドがあれば、それを使います。</span></div></li>
+    </ul>
+    <ul class="dg-list is-numbered">
+      <li><div><span lang="en">Load <code>doc-lang.js</code> in <code>&lt;head&gt;</code>, before the stylesheet, so that only one language is shown from the first paint: <code>&lt;script src="doc-lang.js"&gt;&lt;/script&gt;</code> in a page at the top of <code>_GUILDAdoc/</code>, <code>&lt;script src="../doc-lang.js"&gt;&lt;/script&gt;</code> in a developer page.</span><span lang="ja">最初の描画から一方の言語だけを表示するため、<code>doc-lang.js</code> を <code>&lt;head&gt;</code> 内、スタイルシートより前で読み込みます。<code>_GUILDAdoc/</code> 直下のページでは <code>&lt;script src="doc-lang.js"&gt;&lt;/script&gt;</code>、開発者ページでは <code>&lt;script src="../doc-lang.js"&gt;&lt;/script&gt;</code> を使います。</span></div></li>
+      <li><div><span lang="en">Write translatable content as sibling elements with <code>lang="en"</code> and <code>lang="ja"</code>, block or inline, including SVG <code>&lt;text&gt;</code>. The stylesheet hides the inactive language.</span><span lang="ja">翻訳する内容は <code>lang="en"</code> と <code>lang="ja"</code> の兄弟要素で記述します。ブロック要素・インライン要素のどちらでもよく、SVG の <code>&lt;text&gt;</code> も同様です。非表示の言語はスタイルシートが隠します。</span></div></li>
+      <li><div><span lang="en">Leave shared content without a <code>lang</code> attribute: code, identifiers, file names, and SVG shapes are shown in both languages.</span><span lang="ja">共通の内容には <code>lang</code> 属性を付けません。コード、識別子、ファイル名、SVG の図形は両方の言語で表示されます。</span></div></li>
+      <li><div><span lang="en">Give the Japanese page title in <code>data-title-ja</code> on <code>&lt;title&gt;</code>; the text of <code>&lt;title&gt;</code> is the English title.</span><span lang="ja">日本語のページタイトルは <code>&lt;title&gt;</code> の <code>data-title-ja</code> に記述します。<code>&lt;title&gt;</code> の本文は英語のタイトルです。</span></div></li>
+      <li><div><span lang="en">For a card in the For Developer tab, add <code>title_ja</code> and <code>description_ja</code> next to <code>title</code> and <code>description</code> in <code>_GUILDAdoc/database/list_developer.js</code>. <code>title_ja</code> starts with the Japanese group name, for example <code>クラス: PowerNetwork</code>.</span><span lang="ja">For Developer タブのカードは、<code>_GUILDAdoc/database/list_developer.js</code> の <code>title</code>・<code>description</code> の隣に <code>title_ja</code>・<code>description_ja</code> を追加します。<code>title_ja</code> は日本語のグループ名で始めます（例: <code>クラス: PowerNetwork</code>）。</span></div></li>
+    </ul>
+<pre><code>&lt;head&gt;
+  &lt;title data-title-ja="GUILDA 開発者ガイド - 潮流計算"&gt;GUILDA Developer Guide - Power Flow&lt;/title&gt;
+  &lt;script src="../doc-lang.js"&gt;&lt;/script&gt;
+  &lt;link rel="stylesheet" href="../style.css"&gt;
+&lt;/head&gt;
+…
+&lt;h2 id="call-order"&gt;&lt;span lang="en"&gt;Call order&lt;/span&gt;&lt;span lang="ja"&gt;呼び出し順&lt;/span&gt;&lt;/h2&gt;
+&lt;p lang="en"&gt;Call &lt;code&gt;net.calculate_powerflow()&lt;/code&gt; after building the network.&lt;/p&gt;
+&lt;p lang="ja"&gt;ネットワークの組み立て後に &lt;code&gt;net.calculate_powerflow()&lt;/code&gt; を呼ぶ。&lt;/p&gt;</code></pre>
+    <div class="dg-callout"><svg class="dg-icon" aria-hidden="true"><use href="#dg-i-info"/></svg><p><span lang="en">Update both languages in the same commit. A change to one language alone leaves the two languages saying different things.</span><span lang="ja">両方の言語を同じコミットで更新します。片方だけを変更すると、2 つの言語で内容が食い違います。</span></p></div>
+
+    <h3 id="writing-rules"><span lang="en">Writing rules for the pages</span><span lang="ja">ページの記述の規則</span></h3>
+    <ul class="dg-list is-plain pm-rules">
+      <li><div><span class="dg-item-title"><span lang="en">Timeless wording</span><span lang="ja">時点に依存しない記述</span></span><span lang="en">Write for a reader who starts with the current GUILDA version. No wording that needs knowledge of older versions: “v3”, “v4”, “no longer”, “renamed”, “formerly”. History goes only in the commit history.<small>Fine: format versions of external files, math symbols, and a deprecation rule (how a deprecated name keeps working) that does not narrate past versions.</small></span><span lang="ja">現在の GUILDA から使い始める読者に向けて記述します。過去のバージョンの知識を前提とする表現（「v3」「v4」「旧」「従来」「以前」「廃止」など）は使いません。経緯はコミット履歴にだけ残します。<small>外部ファイルの形式のバージョン、数式の記号、過去を語らない非推奨の規則（非推奨の名前を動かし続ける仕組み）は使えます。</small></span></div></li>
+      <li><div><span class="dg-item-title"><span lang="en">Prose style and bullets</span><span lang="ja">本文の文体と箇条書き</span></span><span lang="en">Japanese prose is written in です・ます調, as natural Japanese that a person would write, not a word-for-word translation of the English: no “X: Y” in place of a sentence, no bullets that only list nouns. Headings, table headers, and labels stay noun phrases. Bullet points are still preferred, so the point is caught at a glance. English equally concise; bullets where the structure changes.</span><span lang="ja">日本語の本文は、です・ます調の自然な日本語で書きます。英語を直訳せず、文の代わりに「X: Y」と書いたり、名詞を並べただけの箇条書きにしたりしません。見出し、表の見出し、ラベルは名詞句のままにします。要点が一目でわかるよう、箇条書きを優先します。英語も同じく簡潔に書き、構造が変わる箇所は箇条書きにします。</span></div></li>
+      <li><div><span class="dg-item-title"><span lang="en">Two-column layouts</span><span lang="ja">2 列のレイアウト</span></span><span lang="en">If a two-column block wraps into many lines, first turn it into bullets; if still too long, use one column with the items stacked.</span><span lang="ja">改行の多い 2 列のブロックは、まず箇条書きにします。それでも長ければ 1 列にして項目を縦に並べます。</span></div></li>
+      <li><div><span class="dg-item-title"><span lang="en">Headings that name their subject</span><span lang="ja">対象を明示する見出し</span></span><span lang="en">Headings and labels (TOC, table headers, step labels) name what they are about, e.g. “Identifying objects (tags)”, not a bare “Identity:”; terseness is for body text.</span><span lang="ja">見出し・ラベル（目次、表の見出し、ステップのラベル）では、何についての項目かを明示します。例: 「識別：」ではなく「オブジェクトの識別（タグ）」とします。簡潔さは本文に適用します。</span></div></li>
+      <li><div><span class="dg-item-title"><span lang="en">Same structure in both languages</span><span lang="ja">両言語で同じ構造</span></span><span lang="en">English and Japanese have the same blocks, bullets, and order.</span><span lang="ja">英語と日本語で、ブロック、箇条書き、順序をそろえます。</span></div></li>
+    </ul>
+
+    <!-- ===================== Definition of Done ===================== -->
+    <h2 id="done"><span lang="en">Definition of Done</span><span lang="ja">完了の定義</span></h2>
+    <div class="pm-dod-top">
+      <svg class="pm-ring" viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="pm-ring-bg" cx="32" cy="32" r="26"/>
+        <circle class="pm-ring-fg" id="pm-ring-fg" cx="32" cy="32" r="26" stroke-dasharray="163.4" stroke-dashoffset="163.4"/>
+        <text id="pm-ring-text" x="32" y="37" text-anchor="middle">0/6</text>
+      </svg>
+      <p><span lang="en">Check these before requesting a review.</span><span lang="ja">レビューを依頼する前に、次の項目を確認します。</span></p>
+      <span class="dev-status" id="pm-dod-status" aria-live="polite"><span lang="en">Not ready</span><span lang="ja">未完了</span></span>
+    </div>
+    <ul class="dg-list is-plain pm-dod" id="pm-dod">
+      <li><input type="checkbox" id="pm-dod-1"><label for="pm-dod-1">
+        <svg class="pm-box" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="5"/><path d="m6.5 12.5 3.5 3.5 7.5-8"/></svg>
+        <span><span lang="en"><code>&gt;&gt; GUILDA</code> starts without errors.</span><span lang="ja"><code>&gt;&gt; GUILDA</code> がエラーなく起動します。</span></span>
+        <svg class="dg-icon pm-kind" aria-hidden="true"><use href="#dg-i-term"/></svg></label></li>
+      <li><input type="checkbox" id="pm-dod-2"><label for="pm-dod-2">
+        <svg class="pm-box" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="5"/><path d="m6.5 12.5 3.5 3.5 7.5-8"/></svg>
+        <span><span lang="en">The affected tutorials or the <code>+DebugScript</code> tasks of guilda-verification run.</span><span lang="ja">影響するチュートリアルまたは guilda-verification の <code>+DebugScript</code> のタスクが動きます。</span></span>
+        <svg class="dg-icon pm-kind" aria-hidden="true"><use href="#dg-i-play"/></svg></label></li>
+      <li><input type="checkbox" id="pm-dod-3"><label for="pm-dod-3">
+        <svg class="pm-box" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="5"/><path d="m6.5 12.5 3.5 3.5 7.5-8"/></svg>
+        <span><span lang="en">New and changed code follows the <a href="coding-rules.html#naming">naming conventions</a> and the <a href="coding-rules.html#placement">placement rules</a>.</span><span lang="ja">追加・変更したコードが<a href="coding-rules.html#naming">命名規則</a>と<a href="coding-rules.html#placement">配置の規則</a>に従っています。</span></span>
+        <svg class="dg-icon pm-kind" aria-hidden="true"><use href="#dg-i-folder"/></svg></label></li>
+      <li><input type="checkbox" id="pm-dod-4"><label for="pm-dod-4">
+        <svg class="pm-box" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="5"/><path d="m6.5 12.5 3.5 3.5 7.5-8"/></svg>
+        <span><span lang="en">Public members have help comment tags, and <code>GUILDA.doc("update", true, "strict", true)</code> reports no errors.</span><span lang="ja">公開メンバーにヘルプコメントのタグがあり、<code>GUILDA.doc("update", true, "strict", true)</code> がエラーを報告しません。</span></span>
+        <svg class="dg-icon pm-kind" aria-hidden="true"><use href="#dg-i-comment"/></svg></label></li>
+      <li><input type="checkbox" id="pm-dod-5"><label for="pm-dod-5">
+        <svg class="pm-box" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="5"/><path d="m6.5 12.5 3.5 3.5 7.5-8"/></svg>
+        <span><span lang="en">No generated files or personal settings are committed.</span><span lang="ja">生成ファイルや個人の設定をコミットしていません。</span></span>
+        <svg class="dg-icon pm-kind" aria-hidden="true"><use href="#dg-i-ban"/></svg></label></li>
+      <li><input type="checkbox" id="pm-dod-6"><label for="pm-dod-6">
+        <svg class="pm-box" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="5"/><path d="m6.5 12.5 3.5 3.5 7.5-8"/></svg>
+        <span><span lang="en">The pull request title follows <code>&lt;type&gt;: &lt;summary&gt;</code> and the description contains <code>Closes #&lt;issue&gt;</code>.</span><span lang="ja">プルリクエストのタイトルが <code>&lt;type&gt;: &lt;summary&gt;</code> に従い、説明に <code>Closes #&lt;issue&gt;</code> が含まれています。</span></span>
+        <svg class="dg-icon pm-kind" aria-hidden="true"><use href="#dg-i-pr"/></svg></label></li>
+    </ul>
+  </main>
+
+  <script>
+    (function () {
+      var graph = document.getElementById('gw-graph');
+      document.getElementById('gw-replay').addEventListener('click', function () {
+        graph.classList.remove('gw-play');
+        void graph.getBoundingClientRect();
+        graph.classList.add('gw-play');
+      });
+    })();
+  </script>
+
+  <script>
+    (function () {
+      var typeButtons = Array.prototype.slice.call(document.querySelectorAll('#bg-type-options .ng-btn'));
+      var issueInput = document.getElementById('bg-issue-input');
+      var slugInput = document.getElementById('bg-slug-input');
+      var issueError = document.getElementById('bg-issue-error');
+      var slugError = document.getElementById('bg-slug-error');
+      var output = document.getElementById('bg-output');
+      var copyBtn = document.getElementById('bg-copy-btn');
+      var selectedType = null;
+      var copiedTimer = null;
+      var copied = false;
+
+      var MESSAGES = {
+        en: {
+          selectType: 'Select a type, then enter the Issue number and a summary.',
+          fixInput: 'Fix the input above to generate a name.',
+          enterRest: 'Enter the Issue number and a summary.',
+          copy: 'Copy',
+          copied: 'Copied!'
+        },
+        ja: {
+          selectType: '種別を選び、Issue 番号と要約を入力してください。',
+          fixInput: '上の入力を直すと、名前が生成されます。',
+          enterRest: 'Issue 番号と要約を入力してください。',
+          copy: 'コピー',
+          copied: 'コピー済み'
+        }
+      };
+
+      function msg(key) {
+        var lang = document.documentElement.dataset.lang === 'ja' ? 'ja' : 'en';
+        return MESSAGES[lang][key];
+      }
+
+      // Placeholders: the English text is in placeholder, the Japanese one in data-placeholder-ja.
+      [issueInput, slugInput].forEach(function (input) {
+        input.setAttribute('data-placeholder-en', input.getAttribute('placeholder'));
+      });
+
+      function applyLang() {
+        var ja = document.documentElement.dataset.lang === 'ja';
+        [issueInput, slugInput].forEach(function (input) {
+          var text = ja ? input.getAttribute('data-placeholder-ja') : input.getAttribute('data-placeholder-en');
+          if (text) input.setAttribute('placeholder', text);
+        });
+        copyBtn.textContent = msg(copied ? 'copied' : 'copy');
+        update();
+      }
+
+      typeButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          selectedType = btn.getAttribute('data-type');
+          typeButtons.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          update();
+        });
+      });
+      issueInput.addEventListener('input', update);
+      slugInput.addEventListener('input', update);
+
+      function toSlug(text) {
+        return text.trim().toLowerCase().replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+      }
+
+      function update() {
+        var issue = issueInput.value.trim();
+        var summary = slugInput.value;
+        var isValidIssue = /^\d*$/.test(issue);
+        var isValidSlug = /^[A-Za-z0-9\s_-]*$/.test(summary);
+        issueError.style.display = isValidIssue ? 'none' : 'block';
+        slugError.style.display = isValidSlug ? 'none' : 'block';
+        issueInput.classList.toggle('is-invalid', !isValidIssue);
+        slugInput.classList.toggle('is-invalid', !isValidSlug);
+
+        var slug = toSlug(summary);
+        var ready = selectedType !== null && issue.length > 0 && isValidIssue && isValidSlug && slug.length > 0;
+        if (ready) {
+          output.textContent = 'git switch -c ' + selectedType + '/' + issue + '-' + slug;
+        } else if (selectedType === null) {
+          output.textContent = msg('selectType');
+        } else if (!isValidIssue || !isValidSlug) {
+          output.textContent = msg('fixInput');
+        } else {
+          output.textContent = msg('enterRest');
+        }
+        copyBtn.disabled = !ready;
+      }
+
+      function fallbackCopy(text) {
+        var temp = document.createElement('textarea');
+        temp.value = text;
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+        document.body.removeChild(temp);
+      }
+
+      copyBtn.addEventListener('click', function () {
+        if (copyBtn.disabled) return;
+        var text = output.textContent;
+        var flash = function () {
+          copied = true;
+          copyBtn.textContent = msg('copied');
+          clearTimeout(copiedTimer);
+          copiedTimer = setTimeout(function () { copied = false; copyBtn.textContent = msg('copy'); }, 1200);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(flash, function () { fallbackCopy(text); flash(); });
+        } else {
+          fallbackCopy(text);
+          flash();
+        }
+      });
+
+      document.addEventListener('guilda-langchange', applyLang);
+      applyLang();
+    })();
+  </script>
+  <script>
+    (function () {
+      var list = document.getElementById("pm-dod");
+      var boxes = list.querySelectorAll("input[type=checkbox]");
+      var ring = document.getElementById("pm-ring-fg");
+      var ringText = document.getElementById("pm-ring-text");
+      var status = document.getElementById("pm-dod-status");
+      var full = 163.4;
+      function update() {
+        var done = 0;
+        for (var i = 0; i < boxes.length; i++) { if (boxes[i].checked) { done++; } }
+        ring.setAttribute("stroke-dashoffset", String(full * (1 - done / boxes.length)));
+        ringText.textContent = done + "/" + boxes.length;
+        var ready = done === boxes.length;
+        status.innerHTML = ready
+          ? '<span lang="en">Ready for review</span><span lang="ja">レビュー可能</span>'
+          : '<span lang="en">Not ready</span><span lang="ja">未完了</span>';
+        status.classList.toggle("is-ok", ready);
+      }
+      list.addEventListener("change", update);
+      update();
+    })();
+  </script>
+</body>
+</html>

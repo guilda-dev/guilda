@@ -1,40 +1,61 @@
-# Windows default autosave extension
+# ==========================
+# OS Specific (Windows / macOS)
+# ==========================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# ==========================
+# MATLAB Generic
+# ==========================
 *.asv
-
-# OSX / *nix default autosave extension
-*.m~
-
-# Compiled MEX binaries (all platforms)
 *.mex*
+*.mexw64
+*.mexmaci64
+*.mexa64
 
-# Packaged app and toolbox files
-*.mlappinstall
-*.mltbx
 
-# Generated helpsearch folders
-helpsearch*/
+# ==========================
+# MATLAB Drive Specific
+# ==========================
+.MATLABDriveTag
+*.mw
 
-# Simulink code generation folders
-slprj/
-sccprj/
 
-# Matlab code generation folders
-codegen/
+# ==========================
+# GUILDA Generic
+# ==========================
+@GUILDA/user/
 
-# Simulink autosave extension
-*.autosave
 
-# Simulink cache files
-*.slxc
+# ==========================
+# GUILDA export data
+# ==========================
+_GUILDAexport
+ 
 
-# Octave session info
-octave-workspace
 
-# python version
-.python-version
+# If you want to track the folder structure but ignore content,
+# uncomment the following line (requires a .gitkeep file inside)
+# !@GUILDA/user/.gitkeep
 
-# image file of file Icon on macOS
-Icon?
 
-stash/
-**/.DS_Store
+_GUILDAdoc/database/list_Classes.js
+_GUILDAdoc/database/GUILDAsystem
+_GUILDAdoc/database/GUILDAobject
+_GUILDAdoc/database/User
+_GUILDAdoc/database/manifest.json
+_GUILDAdoc/database/list_CallGraph.js
+_GUILDAdoc/database/callgraph_cache.mat
+_GUILDAdoc/database/images

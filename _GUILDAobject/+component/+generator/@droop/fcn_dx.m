@@ -1,0 +1,40 @@
+function dx = fcn_dx(obj, t, x, V, u, param, omega0)
+% Calculate the right side of the state equation.
+%
+% The state equation is `M*dx/dt = fcn_dx(...)`, with `M` from `fcn_Mass`.
+% The class description gives the equations.
+%
+% See also fcn_Mass, Jacobi_dx
+    arguments (Input)
+        obj
+        t      double        % [s] Time.
+        x      double        % State vector in the order of `sv_x`.
+        V      double        % [pu] Bus voltage as `[real; imag]`.
+        u      double        % Input vector in the order of `sv_u`.
+        param  double        % Dynamic parameters in the order of `sv_para`.
+        omega0 (1,1) double  % [Hz] Network frequency (`get_Hz`).
+    end
+    arguments (Output)
+        dx  % Right side of the state equation in the order of `sv_x`.
+    end
+              
+    Xd = param(2);
+    Xq = param(3);    
+        
+    delta = x(1);    
+    
+    Pm    = u(1);
+    Vfd   = u(2);
+
+    Vdq = exp(1j*delta) * conj([1,1j]*V);
+    Vd  = imag(Vdq);
+    Vq  = real(Vdq);
+
+    Id  = (Vfd-Vq)/Xd;
+    Iq  = Vd/Xq;
+    Pout = Vq*Iq + Vd*Id;
+    
+    ddelta = - Pout + Pm;
+    
+    dx  = ddelta;
+end

@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-title-ja="GUILDA ドキュメント - リファレンスと開発者向け">GUILDA Documentation - Reference and For Developer</title>
+  <script src="doc-lang.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="reference.css">
+  <style>
+    /* Header links to the tabs of the guilda-doc top page (Home, About, Getting Started, Tutorial, Background) */
+    a.tab-button.tab-link { text-decoration: none; }
+    /* Opened from GUILDA (GUILDA.doc): the links still point to the public site, so they are hidden
+       and one link to that site is shown. On the site, publish_doc turns them into ../index.html#... */
+    .tabs a.tab-link[href^="https://guilda-dev.github.io/"] { display: none; }
+    .tabs .tab-public { display: none; padding-left: 12px; padding-right: 4px; font-size: 0.85rem; font-weight: 500; }
+    .tabs a.tab-link[href^="https://guilda-dev.github.io/"] ~ .tab-public { display: inline-flex; }
+    .tabs .tab-public .tab-icon { width: 16px; height: 16px; }
+  </style>
+  <script>
+    // Home, About, Getting Started, Tutorial and Background are on the guilda-doc top page.
+    // An old link to one of their tabs or anchors (#tab-home, #about-..., ...) goes there,
+    // with the same fragment and ?lang=. Ids of this page are left alone.
+    (function () {
+      const id = decodeURIComponent(location.hash.replace(/^#/, ''));
+      if (!id || /^(tab-reference|tab-developer|ref-|reference-|class-|developer-)/.test(id)) return;
+      document.addEventListener('DOMContentLoaded', () => {
+        if (!document.getElementById(id)) location.replace(`https://guilda-dev.github.io/guilda-doc/${location.search}${location.hash}`);
+      });
+    })();
+  </script>
+  
+  <script src="./database/list_Classes.js"></script>
+  <script src="./doc-loader.js"></script>
+  <script src="./doc-tree.js"></script>
+  <script src="./database/list_developer.js"></script>
+</head>
+<body class="home-layout">
+
+  <header>
+    <div class="header-content">
+      <img src="./images/GUILDAicon.png" alt="GUILDA Logo" class="header-logo">
+      
+      <div class="tabs">
+        <a class="tab-button tab-link" href="https://guilda-dev.github.io/guilda-doc/#tab-home"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M6.5 12q2.75-5.5 5.5 0t5.5 0"/></svg><span lang="en">Home</span><span lang="ja">ホーム</span></a>
+        <a class="tab-button tab-link" href="https://guilda-dev.github.io/guilda-doc/#tab-about"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.5 7.5 21.5M12 2.5l4.5 19M4 7h16M6 11.5h12M4 7v2.5M20 7v2.5M6 11.5V14M18 11.5V14M9.6 13.5l5.8 8M14.4 13.5l-5.8 8"/></svg><span lang="en">About</span><span lang="ja">概要</span></a>
+        <a class="tab-button tab-link" href="https://guilda-dev.github.io/guilda-doc/#tab-getting-started"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 16H7M17.5 16H21.5M9.4 15 17 8.5"/><circle cx="8.25" cy="16" r="1.25"/><circle cx="16.25" cy="16" r="1.25"/></svg><span lang="en">Getting Started</span><span lang="ja">はじめに</span></a>
+        <a class="tab-button tab-link" href="https://guilda-dev.github.io/guilda-doc/#tab-tutorial"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8h18M12 3v5M6 8v10M12 8v10M18 8v10M4.5 16.5 6 18l1.5-1.5M10.5 16.5 12 18l1.5-1.5M16.5 16.5 18 18l1.5-1.5"/></svg><span lang="en">Tutorial</span><span lang="ja">チュートリアル</span></a>
+        <button class="tab-button active" onclick="openTab('tab-reference')"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/><path d="M1.5 12h2M20.5 12h2"/></svg><span lang="en">Reference</span><span lang="ja">リファレンス</span></button>
+        <a class="tab-button tab-link" href="https://guilda-dev.github.io/guilda-doc/#tab-background"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6.5C10 5 6.5 4.5 3 5v13.5c3.5-.5 7 0 9 1.5 2-1.5 5.5-2 9-1.5V5c-3.5-.5-7 0-9 1.5ZM12 6.5V20"/></svg><span lang="en">Background</span><span lang="ja">背景知識</span></a>
+        <button class="tab-button" onclick="openTab('tab-developer')"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="6.5" width="10" height="11" rx="1.5"/><path d="M1.5 12H7M4.5 9.5 7 12l-2.5 2.5M17 12h5.5M20 9.5l2.5 2.5-2.5 2.5M9.5 12h5M11 9.5h2M10.5 14.5h3"/></svg><span lang="en">For Developer</span><span lang="ja">開発者向け</span></button>
+        <a class="tab-button tab-public" href="https://guilda-dev.github.io/guilda-doc/"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span lang="en">Public site</span><span lang="ja">公開サイトへ</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="tab-reference" class="tab-content active">
+      <div class="ref-layout">
+      <aside class="ref-aside">
+        <div id="reference-source-tree"></div>
+        <h3><span lang="en">On this page</span><span lang="ja">このページの内容</span></h3>
+        <ul class="ref-toc">
+          <li><a href="#ref-inherited" onclick="document.getElementById('ref-inherited')?.scrollIntoView(); return false;"><span lang="en">Inherited Classes</span><span lang="ja">継承クラス</span></a></li>
+          <li><a href="#ref-auxiliary" onclick="document.getElementById('ref-auxiliary')?.scrollIntoView(); return false;"><span lang="en">Auxiliary Classes</span><span lang="ja">補助クラス</span></a></li>
+        </ul>
+      </aside>
+      <div class="ref-main">
+      <h1><span lang="en">Class Reference</span><span lang="ja">クラスリファレンス</span></h1>
+      <div id="reference-empty" class="ref-empty" hidden>
+        <p><strong><span lang="en">The class reference has not been generated yet.</span><span lang="ja">クラスリファレンスはまだ生成されていません。</span></strong></p>
+        <p lang="en">Run <code>GUILDA.doc</code> in MATLAB. It builds <code>_GUILDAdoc/database</code> from the source code and reopens this page.</p>
+        <p lang="ja">MATLAB で <code>GUILDA.doc</code> を実行してください。ソースコードから <code>_GUILDAdoc/database</code> を生成し、このページを再表示します。</p>
+      </div>
+
+      <div class="reference-section">
+        <h2 id="ref-inherited"><span lang="en">Inherited Classes</span><span lang="ja">継承クラス</span></h2>
+        
+        <div class="view-panel">
+          <div class="view-panel-row view-panel-row-stacked">
+            <div class="view-panel-label"><span lang="en">Display Classes</span><span lang="ja">表示するクラス</span></div>
+            <div class="view-panel-controls">
+              <div class="filter-toggles" id="class-filter-toggles"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ref-toolbar">
+          <input type="search" id="class-search" class="search-box" placeholder="Search all classes by name, package, or summary..." data-placeholder-ja="クラス名、パッケージ、概要で全クラスを検索..." autocomplete="off">
+          <label class="ref-check"><input type="checkbox" id="class-undocumented-only"> <span lang="en">Not documented only</span><span lang="ja">ドキュメント未整備のみ</span></label>
+        </div>
+        <div class="inheritance-legend" aria-label="Class marker legend" data-aria-label-ja="クラスの記号の凡例">
+          <span class="inheritance-legend-item"><span class="tree-node-marker" aria-hidden="true"></span><span lang="en">Concrete class</span><span lang="ja">具象クラス</span></span>
+          <span class="inheritance-legend-item"><span class="tree-node-marker is-abstract" aria-hidden="true"></span><span lang="en">Abstract class</span><span lang="ja">抽象クラス</span></span>
+          <span class="inheritance-legend-item"><span class="ref-badge is-undocumented is-small"><span lang="en">no docs</span><span lang="ja">説明なし</span></span><span lang="en">No documentation comments yet</span><span lang="ja">ドキュメントコメント未記入</span></span>
+        </div>
+
+        <div class="ref-table-scroll">
+          <table class="compact-table inheritance-table" aria-live="polite">
+            <thead id="inherited-list-thead"></thead>
+            <tbody id="class-list-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="reference-section">
+        <h2 id="ref-auxiliary"><span lang="en">Auxiliary Classes</span><span lang="ja">補助クラス</span></h2>
+        <p lang="en">Classes that do not correspond directly to physical components of the model but that GUILDA's analyses and data management rely on. Base classes shared by both trees (such as <code>LayerPackage</code>) are listed here too. The search box and filter above apply to this table as well.</p>
+        <p lang="ja">系統モデルの物理的な構成要素には直接対応しませんが、GUILDA の解析やデータ管理を支えるクラスです。両方の木に共通する基底クラス（<code>LayerPackage</code> など）もここに載せています。上の検索ボックスと絞り込みは、この表にも効きます。</p>
+
+        <div class="ref-table-scroll">
+          <table class="compact-table inheritance-table auxiliary-table">
+            <thead id="auxiliary-list-thead"></thead>
+            <tbody id="auxiliary-list-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      </div>
+      </div>
+    </div>
+
+    <div id="tab-developer" class="tab-content">
+      <h1><span lang="en">For Developer</span><span lang="ja">開発者向け</span></h1>
+      <p class="developer-intro" lang="en">Guides for contributors and maintainers of GUILDA. Select a topic to open its page.</p>
+      <p class="developer-intro" lang="ja">GUILDA の開発や保守に携わる人向けのガイドです。トピックを選ぶと、そのページが開きます。</p>
+
+      <div id="developer-link-container" class="developer-groups"></div>
+    </div>
+  </main>
+
+  <script>
+    // Fixed UI text in both languages; style.css shows the one of <html data-lang>.
+    function bilingual(en, ja) {
+      return `<span lang="en">${en}</span><span lang="ja">${ja}</span>`;
+    }
+
+    // Attributes cannot hold both languages: data-placeholder-ja, data-aria-label-ja and
+    // data-alt-ja give the Japanese text, and the original English is kept in data-*-en.
+    function applyLanguageAttributes() {
+      const ja = window.GUILDA_LANG?.get() === 'ja';
+      [['placeholder', 'placeholder'], ['aria-label', 'ariaLabel'], ['alt', 'alt']].forEach(([attr, key]) => {
+        const jaKey = `${key}Ja`;
+        const enKey = `${key}En`;
+        document.querySelectorAll(`[data-${attr}-ja]`).forEach(el => {
+          if (el.dataset[enKey] === undefined) el.dataset[enKey] = el.getAttribute(attr) || '';
+          el.setAttribute(attr, ja ? el.dataset[jaKey] : el.dataset[enKey]);
+        });
+      });
+    }
+
+    // Switch tabs without reloading. With targetId, scroll to that element inside the tab.
+    function openTab(tabId, targetId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-button').forEach(el => el.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      const btn = document.querySelector(`button[onclick="openTab('${tabId}')"]`);
+      if(btn) btn.classList.add('active');
+      // Keep the open tab in the fragment (and ?lang= in the query) so a reload on Back reopens it
+      if (location.hash !== `#${tabId}`) {
+        try { history.replaceState(history.state, '', `${location.pathname}${location.search}#${tabId}`); } catch (e) {}
+      }
+      const target = targetId ? document.getElementById(targetId) : null;
+      if (target) target.scrollIntoView({ block: 'start' });
+      else window.scrollTo(0, 0);
+    }
+
+    function renderDeveloperLinks() {
+      const container = document.getElementById('developer-link-container');
+      if (!container) return;
+
+      const data = typeof developerData !== 'undefined' ? developerData : null;
+      if (!Array.isArray(data) || data.length === 0) {
+        container.innerHTML = '<p style="color: var(--muted);">No developer guides found.</p>';
+        return;
+      }
+
+      const escapeHtml = (value) => (value ?? '').toString()
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+      const ja = window.GUILDA_LANG?.get() === 'ja';
+      const splitTitle = (value, fallback) => {
+        const match = /^([^:]+):\s*(.*)$/.exec(value || '');
+        return match ? { label: match[1].trim(), title: match[2] } : { label: fallback, title: value };
+      };
+
+      // "Process: Git Workflow" -> group "Process", title "Git Workflow".
+      // Groups are keyed on the English prefix so they match in both languages.
+      const groups = [];
+      data.forEach((item, index) => {
+        const en = splitTitle(item.title, 'Guides');
+        const shown = ja && item.title_ja ? splitTitle(item.title_ja, 'ガイド') : en;
+        let group = groups.find((g) => g.key === en.label);
+        if (!group) { group = { key: en.label, label: shown.label, items: [] }; groups.push(group); }
+        const description = ja && item.description_ja ? item.description_ja : item.description;
+        group.items.push({ ...item, title: shown.title, description, number: index + 1 });
+      });
+
+      container.innerHTML = groups.map((group) => `
+        <section class="developer-group is-${escapeHtml(group.key.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}" aria-label="${escapeHtml(group.label)}">
+          <h2 class="developer-group-label"><span>${escapeHtml(group.label)}</span></h2>
+          <div class="developer-link-grid">
+            ${group.items.map((item) => `
+              <a class="developer-link-card" href="${escapeHtml(item.link)}">
+                <span class="developer-link-number">${String(item.number).padStart(2, '0')}</span>
+                <span class="developer-link-content">
+                  <span class="developer-link-title">${escapeHtml(item.title)}</span>
+                  <span class="developer-link-description">${escapeHtml(item.description)}</span>
+                </span>
+                <span class="developer-link-action flow-edge">${item.link.startsWith('class.html') ? (ja ? 'リファレンスを見る' : 'View reference') : (ja ? 'ガイドを見る' : 'View guide')}</span>
+              </a>
+            `).join('')}
+          </div>
+        </section>
+      `).join('');
+    }
+
+    function firstLineText(value) {
+      const text = (value ?? '').toString().replace(/\r\n?/g, '\n').trim();
+      return text ? text.split('\n')[0] : '';
+    }
+
+    function getClassReferenceData() {
+      return window.GuildaDocLoader ? window.GuildaDocLoader.getClasses() : [];
+    }
+
+    // A power system model class: Type in schema v4, the ancestor list otherwise.
+    function isModelClass(c) {
+      if (c.Type) return c.Type === 'PowerSystemModel';
+      return c.Name === 'PowerSystemModel' || (Array.isArray(c.Ancestors) && c.Ancestors.includes('PowerSystemModel'));
+    }
+
+    function getModelCategories(data) {
+      const configured = window.GuildaDocLoader?.getSchema()?.modelCategories;
+      if (Array.isArray(configured) && configured.length) return configured;
+      const fromModel = [...new Set(data.filter(isModelClass).map(c => c.Model).filter(Boolean))];
+      if (fromModel.length) return fromModel;
+      return data.filter(c => isModelClass(c) && window.GuildaDocLoader.parentNames(c).includes('PowerSystemModel')).map(c => c.Name);
+    }
+
+    function renderReferenceNavigation() {
+      const data = getClassReferenceData();
+      const categories = getModelCategories(data);
+
+      const toggles = document.getElementById('class-filter-toggles');
+      if (toggles) {
+        toggles.innerHTML = ['All', ...categories].map(name => `
+          <button class="filter-btn${name === activeFilter ? ' active' : ''}" data-filter="${name}">${name === 'All' ? bilingual('All', 'すべて') : name}</button>
+        `).join('');
+        toggles.querySelectorAll('.filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => filterClasses(btn.dataset.filter, btn));
+        });
+      }
+
+    }
+
+    // --- Dynamic Inheritance Tree Logic ---
+    let activeFilter = 'All';
+
+    function filterClasses(className, btnElement) {
+      activeFilter = className;
+      document.querySelectorAll('#class-filter-toggles .filter-btn').forEach(btn => btn.classList.remove('active'));
+      if (btnElement) btnElement.classList.add('active');
+      renderInheritanceTree();
+    }
+
+    function classSearchText(classData) {
+      return `${classData.Name || ''} ${classData.Category || classData.Package || ''} ${classData.Origin || ''} ${classData.Parent || ''} ${classData.Model || ''} ${classData.Summary || ''} ${classData.Desc || ''}`.toLowerCase();
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function isDocumented(classData) {
+      return classData.Documented ?? Boolean(firstLineText(classData.Summary || classData.Desc));
+    }
+
+    // Without the generated database, show how to build it instead of the tables.
+    function renderReferenceEmpty() {
+      const empty = document.getElementById('reference-empty');
+      if (empty) empty.hidden = Boolean(window.GuildaDocLoader?.hasIndex());
+    }
+
+    // Draw one inheritance tree into a table. `classes` is the set to show;
+    // a class whose parents are not in the set becomes a top-level row.
+    function renderClassTree({ thead, tbody, classes, subtreeRootName, emptyText }) {
+      if (!thead || !tbody) return;
+      thead.innerHTML = `<tr><th>${bilingual('Class Hierarchy', 'クラス階層')}</th><th>${bilingual('Summary', '概要')}</th></tr>`;
+      if (!classes.length) {
+        tbody.innerHTML = `<tr><td colspan="2" class="tree-empty">${emptyText}</td></tr>`;
+        return;
+      }
+
+      const nodes = new Map(classes.map(c => [c.Name, { ...c, Children: [] }]));
+      const root = { Name: '', Synthetic: true, Children: [] };
+      const parentOf = new Map();
+      nodes.forEach(node => {
+        const parentName = window.GuildaDocLoader.parentNames(node).find(name => nodes.has(name));
+        const parent = parentName ? nodes.get(parentName) : root;
+        parent.Children.push(node);
+        parentOf.set(node.Name, parent);
+      });
+      const byName = (a, b) => a.Name.localeCompare(b.Name);
+      nodes.forEach(node => node.Children.sort(byName));
+      root.Children.sort(byName);
+
+      const subtreeRoot = subtreeRootName ? nodes.get(subtreeRootName) : root;
+      if (!subtreeRoot) {
+        tbody.innerHTML = `<tr><td colspan="2" class="tree-empty">${bilingual('No classes were found for this category.', 'このカテゴリのクラスはありません。')}</td></tr>`;
+        return;
+      }
+
+      const searchBox = document.getElementById('class-search');
+      const term = (searchBox?.value || '').trim().toLowerCase();
+      const undocumentedOnly = document.getElementById('class-undocumented-only')?.checked;
+      let visibleNames = null;
+      if (term || undocumentedOnly) {
+        visibleNames = new Set();
+        const inSubtree = node => {
+          for (let current = node; current; current = parentOf.get(current.Name)) {
+            if (current === subtreeRoot) return true;
+          }
+          return false;
+        };
+        nodes.forEach(node => {
+          if (!inSubtree(node)) return;
+          if (term && !classSearchText(node).includes(term)) return;
+          if (undocumentedOnly && isDocumented(node)) return;
+          for (let current = node; current && current !== root; current = parentOf.get(current.Name)) {
+            visibleNames.add(current.Name);
+            if (current === subtreeRoot) break;
+          }
+        });
+        if (!visibleNames.size) {
+          tbody.innerHTML = `<tr><td colspan="2" class="tree-empty">${bilingual('No matching classes found.', '該当するクラスはありません。')}</td></tr>`;
+          return;
+        }
+      }
+
+      const rows = [];
+      const flattenTree = (node, guides) => {
+        if (visibleNames && !node.Synthetic && !visibleNames.has(node.Name)) return;
+        if (!node.Synthetic) rows.push({ node, guides });
+        const children = node.Children.filter(child => !visibleNames || visibleNames.has(child.Name));
+        children.forEach((child, index) => {
+          flattenTree(child, node.Synthetic ? [] : [...guides, index < children.length - 1]);
+        });
+      };
+      flattenTree(subtreeRoot, []);
+
+      const renderGuides = guides => guides.map((hasNext, index) => {
+        const isBranch = index === guides.length - 1;
+        const guideClasses = [
+          'tree-guide',
+          isBranch ? 'tree-branch' : 'tree-ancestor',
+          hasNext ? 'has-next' : 'is-last'
+        ];
+        return `<span class="${guideClasses.join(' ')}" style="--tree-level:${index}" aria-hidden="true"></span>`;
+      }).join('');
+
+      tbody.innerHTML = rows.map(({ node, guides }) => {
+        const summary = firstLineText(node.Summary || node.Desc) || '';
+        const rowClasses = [
+          guides.length === 0 ? 'tree-root-row' : '',
+          guides.length === 1 ? 'tree-category-row' : ''
+        ].filter(Boolean).join(' ');
+        const rowAttributes = `${rowClasses ? ` class="${rowClasses}"` : ''} data-tree-depth="${guides.length}"`;
+        const classLabel = `<a class="tree-class-link${node.Abstract ? ' is-abstract' : ''}" href="${window.GuildaDocLoader.pageUrl('class.html', { class: node.Name })}" title="${escapeHtml(summary)}">${escapeHtml(node.Name)}</a>`;
+        const nodeMarker = `<span class="tree-node-marker${node.Abstract ? ' is-abstract' : ''}${guides.length === 0 ? ' is-root' : ''}" aria-hidden="true"></span>`;
+        const hierarchyCell = `<div class="tree-table-name" style="--tree-depth:${guides.length}">${renderGuides(guides)}${nodeMarker}${classLabel}</div>`;
+        const summaryCell = isDocumented(node)
+          ? escapeHtml(summary)
+          : `<span class="ref-badge is-undocumented is-small">${bilingual('no docs', '説明なし')}</span>`;
+        // Phones hide the Summary column and show the summary under the name instead.
+        const inlineSummary = `<div class="tree-inline-summary" style="--tree-depth:${guides.length}">${summaryCell}</div>`;
+
+        return `<tr${rowAttributes}>
+          <td>${hierarchyCell}${inlineSummary}</td>
+          <td>${summaryCell}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderInheritanceTree() {
+      const data = getClassReferenceData();
+      const modelClasses = data.filter(isModelClass);
+      const hasRealRoot = modelClasses.some(c => c.Name === 'PowerSystemModel');
+      renderClassTree({
+        thead: document.getElementById('inherited-list-thead'),
+        tbody: document.getElementById('class-list-tbody'),
+        classes: modelClasses,
+        subtreeRootName: activeFilter !== 'All' ? activeFilter : (hasRealRoot ? 'PowerSystemModel' : ''),
+        emptyText: bilingual('No class reference data found.', 'クラスリファレンスのデータがありません。')
+      });
+      renderAuxiliaryClassList();
+    }
+
+    function renderAuxiliaryClassList() {
+      const data = getClassReferenceData();
+      renderClassTree({
+        thead: document.getElementById('auxiliary-list-thead'),
+        tbody: document.getElementById('auxiliary-list-tbody'),
+        classes: data.filter(c => !isModelClass(c)),
+        subtreeRootName: '',
+        emptyText: bilingual('No auxiliary classes found.', '補助クラスはありません。')
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const requestedTab = location.hash.replace(/^#/, '');
+      if (requestedTab && document.getElementById(requestedTab)?.classList.contains('tab-content')) {
+        openTab(requestedTab);
+      }
+      renderDeveloperLinks();
+      document.addEventListener('guilda-langchange', renderDeveloperLinks);
+      applyLanguageAttributes();
+      document.addEventListener('guilda-langchange', applyLanguageAttributes);
+      renderReferenceEmpty();
+      renderReferenceNavigation();
+      window.GuildaDocTree?.mount(document.getElementById('reference-source-tree'), null);
+      renderInheritanceTree();
+
+      window.addEventListener('hashchange', () => {
+        const tab = location.hash.replace(/^#/, '');
+        if (document.getElementById(tab)?.classList.contains('tab-content')) openTab(tab);
+      });
+      document.getElementById('class-search')?.addEventListener('input', renderInheritanceTree);
+      document.getElementById('class-undocumented-only')?.addEventListener('change', renderInheritanceTree);
+    });
+  </script>
+</body>
+</html>

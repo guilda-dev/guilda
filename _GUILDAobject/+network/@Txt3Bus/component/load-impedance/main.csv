@@ -1,0 +1,2 @@
+Bus,P,Q,baseMVA,Pmin,Pmax,Qmin,Qmax,DX,DY,Shape,Path,Offset,ParameterID,OpfID
+2,-3,0,100,-Inf,Inf,-Inf,Inf,0,-0.1,v,,-0.05,1,1
