@@ -118,11 +118,6 @@ function data = make_classlist(data, s_root, cell_dirlist, l_disp)
             continue
         end
 
-        % 教科書のフォルダ：スキップ (ルートの _GUILDAtextbook)
-        if  list(idx).isdir && strcmp(char_name, '_GUILDAtextbook')
-            continue
-        end
-
         % ディレクトリの場合：フォルダ内を探索
         if  list(idx).isdir
             data = make_classlist( data, s_root, [cell_dirlist, {char_name}], l_disp);

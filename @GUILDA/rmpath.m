@@ -1,9 +1,8 @@
 function rmpath()
 % Remove paths for use of this software
 % The root folder stays on the path: it holds @GUILDA, so GUILDA.addpath
-% can still be called afterwards from any current folder. The optional
-% folder _GUILDAtextbook is removed too when it exists or is on the path. The folders of the setting Startup.ModelFolder are
-% removed with their subfolders on the path.
+% can still be called afterwards from any current folder. The folders of
+% the setting Startup.ModelFolder are removed with their subfolders on the path.
 % The log lines are printed in the Command Window while the setting
 % Startup.PrintPathLog is true (default).
 
@@ -15,10 +14,6 @@ function rmpath()
 
     pathList = path;
     pathList = strsplit(pathList,pathsep);
-
-    sv_optional = "_GUILDAtextbook";
-    l_optional  = arrayfun(@(s) isfolder(fullfile(GUILDApath,s)) || ismember(fullfile(GUILDApath,s),pathList), sv_optional);
-    pathlist = [pathlist, sv_optional(l_optional)];
     maxchar  = max(cellfun(@(c) numel(c), pathlist)) + 1;
 
     for i = 1:numel(pathlist)
