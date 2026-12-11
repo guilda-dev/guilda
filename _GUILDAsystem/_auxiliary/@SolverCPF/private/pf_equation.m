@@ -1,6 +1,10 @@
 function func = pf_equation(net,w,sv_load,useInt,x,Ymat)
 % Power flow equations of the CPF at x = [unknowns; lambda] (layout w, see build_layout).
-% The loads of the buses sv_load (all loads when useInt) are scaled by (1 + lambda).
+% The loads of the buses sv_load (all loads when useInt) are scaled by (1 + lambda). With
+% useInt an induction motor (component.motor.abstract) injects its getCompPQ power as it
+% is, with its load torque constant T0 (input 1) scaled by (1 + lambda) in place of its
+% power, and all its state equations are solved (dx = 0); it is not part of the power PQG
+% that fixes the P of a generator.
 % On a bus with w.rv_Qfix not NaN (switched to PQ by Limits "Q"), the components of
 % w.c_lvFree inject Q = w.rv_Qfix in place of their own Q.
     arguments (Input)
@@ -48,6 +52,12 @@ function func = pf_equation(net,w,sv_load,useInt,x,Ymat)
             isLoad  = ismember(i_Bus.s_tag,sv_load);
 
             Ueq = i_Comp.rv_Uequilibrium;
+            if useInt && isa(i_Comp, "component.motor.abstract")
+                Ueq(1)    = Ueq(1) * (1 + lambda);
+                PQC       = PQC + i_Comp.f_PQ2Bus(X_Comp,V_Bus,Ueq);
+                f_Comp{j} = i_Comp.f_dx([],X_Comp,[V_Bus(1)*cos(V_Bus(2));V_Bus(1)*sin(V_Bus(2))],Ueq);
+                continue
+            end
             PQG = PQG + i_Comp.f_PQ2Bus(X_Comp,V_Bus,Ueq) * ~isLoad;
             PQC = PQC + i_Comp.f_PQ2Bus(X_Comp,V_Bus,Ueq) * (1 + lambda * or(isLoad, useInt));
 

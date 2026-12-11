@@ -5,8 +5,9 @@ function mpc = network_to_mpc(net)
 % power flow, so that the same network can be solved by MATPOWER (runopf, rundcopf).
 % MATPOWER itself is not needed for the conversion.
 % Buses keep their order (bus i = net.a_Bus{i}); the slack bus (l_isSlack; the first bus
-% when none is set) is the reference bus. Loads (component.load.abstract) and grid-following
-% inverters (component.GFLInverter.abstract) become the fixed demand of their bus,
+% when none is set) is the reference bus. Loads (component.load.abstract), induction motors
+% (component.motor.abstract) and grid-following inverters (component.GFLInverter.abstract)
+% become the fixed demand of their bus,
 % PD/QD = -(P,Q of tab_parameter.powerflow). Every other component
 % is a generator with the limits of tab_parameter.operation and the polynomial cost of
 % tab_parameter.OPF (c2 = HP/baseMVA^2, c1 = fP/baseMVA, c0 = c; Q costs as extra gencost
@@ -60,7 +61,7 @@ function mpc = network_to_mpc(net)
 
         for k = 1:numel(bus.a_Component)
             com = bus.a_Component{k};
-            if isa(com, "component.load.abstract") || isa(com, "component.GFLInverter.abstract")
+            if isa(com, "component.load.abstract") || isa(com, "component.motor.abstract") || isa(com, "component.GFLInverter.abstract")
                 PQ = com.tab_parameter.powerflow{1, ["P","Q"]};
                 if any(isnan(PQ))
                     error(msg("GUILDA:network_to_mpc:LoadNoPQ", string(com)));

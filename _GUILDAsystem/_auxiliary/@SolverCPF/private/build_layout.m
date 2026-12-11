@@ -11,6 +11,10 @@ function w = build_layout(net, useInt, lv_PQ)
 %                PV bus, whose Q Limits "Q" bounds)
 %   w.rv_Qfix  : per bus, the fixed Q of these components after a switch to PQ (NaN: none;
 %                set by SolverCPF.solve, see pf_equation)
+%   With useInt, the states of the generators on the slack and PV buses are unknowns
+%   (the speed fixed at 0; on the slack bus the angle too), and so are all the states of
+%   an induction motor (component.motor.abstract) on a bus of any type, with all its
+%   state equations solved (dx = 0; pf_equation)
     arguments (Input)
         net                                                % Network initialized by net.initialize.
         useInt                                             % True to solve with the internal states of the components.
@@ -63,7 +67,9 @@ function w = build_layout(net, useInt, lv_PQ)
                     rv_Xeq = i_Comp.rv_Xequilibrium;
                     r_Xlen = numel(rv_Xeq);
 
-                    if useInt
+                    if useInt && isa(i_Comp, "component.motor.abstract")
+                        add_motor(j);
+                    elseif useInt
                         i_Comp.iv_CPFX = id_VX + (1:r_Xlen);
                         iv_CX = 3:r_Xlen;
 
@@ -90,7 +96,9 @@ function w = build_layout(net, useInt, lv_PQ)
                     rv_Xeq = i_Comp.rv_Xequilibrium;
                     r_Xlen = numel(rv_Xeq);
 
-                    if useInt && ~isempty(rv_Xeq)
+                    if useInt && isa(i_Comp, "component.motor.abstract")
+                        add_motor(j);
+                    elseif useInt && ~isempty(rv_Xeq)
                         i_Comp.iv_CPFX = id_VX + (1:r_Xlen);
                         iv_CX = [1,3:r_Xlen];
 
@@ -114,6 +122,9 @@ function w = build_layout(net, useInt, lv_PQ)
 
                 for j=1:numel(a_Comp)
                     i_Comp = a_Comp{j};
+                    if useInt && isa(i_Comp, "component.motor.abstract")
+                        add_motor(j);
+                    end
                     setPQ2Bus(i_Comp);
                 end
         end
@@ -140,6 +151,17 @@ function w = build_layout(net, useInt, lv_PQ)
     w.InitVal  = vertcat(I{:});
     w.c_lvFree = c_lvFree;
     w.rv_Qfix  = nan(n_Bus,1);
+
+    function add_motor(j)
+        % An induction motor: all its states are unknowns, all its state equations are solved
+        rv_Xm  = a_Comp{j}.rv_Xequilibrium(:);
+        n_Xm   = numel(rv_Xm);
+        a_Comp{j}.iv_CPFX = id_VX + (1:n_Xm);
+        Ci{j}  = zeros(n_Xm,1);
+        Ri{j}  = id_VX + (1:n_Xm);
+        Ii{j}  = rv_Xm;
+        id_VX  = id_VX + n_Xm;
+    end
 
     function setPQ2Bus(i_Comp)
         CompVeq = i_Comp.c_Vequilibrium;
