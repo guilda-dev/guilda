@@ -7,10 +7,12 @@ function [tab_variable, rm_variable, cm_Icomponent] = operating_points(net, sct_
 % equilibrium power, scaled by (1 + lambda) on the buses of sv_load) and the free parts go
 % to the components of the bus with Q = NaN (and to the first such component of the slack
 % bus for P), so a PV bus switched to PQ by Limits "Q" keeps its fixed Q. With useInt the
-% components inject their getCompPQ powers (all solved by the CPF), taken as they are.
+% components inject their getCompPQ powers (all solved by the CPF), taken as they are; an
+% induction motor at its input T0 scaled by (1 + lambda) as in pf_equation.
 % Each component then gets (x, u) from its own get_equilibrium(V, I, P, Q). With useInt, a
 % component with CPF states takes x from rm_x and u = rv_Uequilibrium, the input of the CPF
-% equations, so that dx = 0 holds for the state equations the CPF solves (a component
+% equations (for an induction motor with T0 scaled by (1 + lambda)), so that dx = 0 holds
+% for the state equations the CPF solves (a component
 % without states keeps the u of get_equilibrium, which carries its scaled power). Its local
 % controllers get x and uc from their
 % get_equilibrium(V, u, x) (get_equilibrium_at, x the state of the component at the step)
@@ -92,11 +94,16 @@ function [tab_variable, rm_variable, cm_Icomponent] = operating_points(net, sct_
             for j = 1:n_c
                 comp = sct.c_comp{j}.comp;
                 x_cpf = zeros(0,1);
+                u_cpf = comp.rv_Uequilibrium;
+                l_motor = useInt && isa(comp, "component.motor.abstract");
                 if useInt
                     x_cpf = rm_x(comp.iv_CPFX,k);
                 end
-                rm_PQ(j,:) = reshape(comp.f_PQ2Bus(x_cpf, rv_Vpol, comp.rv_Uequilibrium), 1, []);
-                if sct.c_comp{j}.l_load
+                if l_motor   % T0 scaled in place of the power (pf_equation)
+                    u_cpf(1) = u_cpf(1) * r_scale;
+                end
+                rm_PQ(j,:) = reshape(comp.f_PQ2Bus(x_cpf, rv_Vpol, u_cpf), 1, []);
+                if sct.c_comp{j}.l_load && ~l_motor
                     rm_PQ(j,:) = rm_PQ(j,:) * r_scale;
                 end
             end
@@ -123,6 +130,9 @@ function [tab_variable, rm_variable, cm_Icomponent] = operating_points(net, sct_
                     if useInt && ~isempty(comp.iv_CPFX)   % the CPF state and the input of the CPF equations
                         x = rm_x(comp.iv_CPFX, k);
                         u = reshape(comp.rv_Uequilibrium, [], 1);
+                        if isa(comp, "component.motor.abstract")
+                            u(1) = u(1) * r_scale;
+                        end
                     end
                 catch
                     x = nan(numel(blk.iv_x),1);

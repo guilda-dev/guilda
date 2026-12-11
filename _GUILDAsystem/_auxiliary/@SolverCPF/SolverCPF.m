@@ -18,7 +18,11 @@ classdef SolverCPF < auxiliary
 %   the nose.
 % - With `UseInternalState` true, the generator powers follow their state equations
 %   (getCompPQ) and all loads are scaled; when false, the components inject their
-%   equilibrium powers. True stops with GUILDA:build_layout:MissingGetCompPQ if a component
+%   equilibrium powers. An induction motor (component.motor.abstract), on a bus of any
+%   type, is then solved with all its state equations (dx = 0) and injects its getCompPQ
+%   power as it is: its load torque constant `T0` (in place of its power) is scaled by
+%   (1 + lambda). A point where it has no solution (e.g. past the stall) ends the trace as
+%   any other. True stops with GUILDA:build_layout:MissingGetCompPQ if a component
 %   has no getCompPQ.
 % - `Limits` applies the operating limits (tab_parameter.operation) along the path; Inf
 %   and NaN limits are none. "Q": a PV bus whose generators (the components with Q = NaN
