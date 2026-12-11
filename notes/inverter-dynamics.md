@@ -184,3 +184,110 @@ detached コミット(`+DebugScript/test_F136_gfm_droop.m` と `GFMDroop_Infinit
 
 - [A] §VI の修正 IEEE 39 母線系: PSS/E の動特性データで、GUILDA の IEEE39 とは一致しないため置いていない。
 - VSM 型(REGFM_B1)と GFL は後続。
+
+## 9. PLL と電流制御を持つ GFL の実装(`feature/gfl-pll`、2026-12-11)
+
+ブランチ `feature/gfl-pll`(`refactor/design-alignment` の `2bd1c6d` から分岐、未 push)。テストは guilda-verification の
+detached コミット(`+DebugScript/test_F138_gfl_pll.m` と `GFLPLL_SMIB/+Linear`、`GFLPLL_SMIB/+TimeResponse`)。
+F137 は別の worktree(誘導機)が使っていたため F138 にした。
+
+### 9.1 選んだ文献
+
+- [A] EPRI 3002027129, "Model User Guide for Generic Renewable Energy System Models," 2023(Technical Update)、§4.1、
+  Fig. 4-3(REGC_C)と Table 4-2。モデルの構造とパラメータ名。
+- [B] T. Xue et al., "A complete internal voltage-based RMS model of grid-connected VSC for weak grid instability
+  studies," ICoPESA 2024, doi:10.1109/ICOPESA61191.2024.10743601。定量テスト ①(SCR を下げたときの固有値)と既定値。
+- [C] M. G. Taul et al., "An overview of assessment methods for synchronization stability of grid-connected converters
+  under severe symmetrical grid faults," IEEE Trans. Power Electron., 2019, doi:10.1109/TPEL.2019.2892142。定量テスト ②。
+- 定性比較のみ: D. Ramasubramanian et al., "Parameterization of generic positive sequence models ...," EPSR 213, 2022。
+  REGC_C の電流ゲインに EMT モデルと同じ値(0.5、20)を使い、PLL ゲインだけ下げた例(§3.1)。弱い系統(SCR 5 → 3)で
+  減衰の悪い振動から持続振動になる傾向は、GUILDA の SCR を下げたときの傾向(9.4)と同じ向き。数値の比較はしていない。
+
+### 9.2 実装したもの [確認済み]
+
+`component.GFLInverter.PLL`(キー `gfl-pll`、`_GUILDAobject/+component/+GFLInverter/@PLL/`)。
+
+- 状態 6 個: `theta`(PLL の d 軸の角、系統の基準座標)、`xPLL`(PLL の PI の積分器、rad/s)、`xIp`、`xIq`(電流 PI の積分器)、
+  `Ed`、`Eq`(PLL 座標の電源電圧、時定数 Te の遅れ)。入力 `Ipcmd`、`Iqcmd`。出力 `P`、`Q`、`Vt`、`Ip`、`Iq`、`dwPLL`
+  (いずれも入力によらない)。
+- パラメータ 11 個([A] Fig. 4-3・Table 4-2 の名前): `re, xe, Te, Kip, Kii, Kppll, Kipll, wmax, wmin, Imax, dqflag`。
+- 式([A] Fig. 4-3): Vtd + jVtq = V e^{−jθ}、Ip + jIq = I e^{−jθ}(網の解から測った電流)。
+  dθ/dt = sat(Kppll Vtq + xPLL, [wmin, wmax])、dxPLL/dt = Kipll Vtq。i = sat(Kip (Icmd − Ip) + xI)(電流 PI の出力)、
+  dxI/dt = Kii (Icmd − Ip)。Te dE/dt = Vtd + jVtq + (re + jxe) i − E(PLL 座標)。I = (E e^{jθ} − V)/(re + jxe)。
+  Iq は q 成分そのもの(PLL がそろうと Q = −|V| Iq。[A] の Eq = Vtq + Iq re + Id Xe と [B] の Igq と同じ符号)。
+- 電流制限: 電流 PI の出力を、dqflag = 0(Q 優先)なら Iq を ±Imax、Ip を ±sqrt(Imax² − Iq²) に、dqflag = 1 なら逆の順に制限。
+  PLL の出力は [wmin, wmax]。積分器は gfm-droop と同じ形の non-windup(変化率を K·(制限 − PI 出力) に切り詰め、K = 1000 1/s)。
+- 平衡点: θ = ∠V、xPLL = 0、Icmd = xI = I e^{−jθ}、E = (V + (re + jxe) I) e^{−jθ}。|I| > Imax のときは平衡点にならない。
+- `parameter.csv` は 1 行(`XueICoPESA2024`): re = 0.004、xe = 0.08、Kip = 0.22、Kii = 95、Kppll = 65、Kipll = 2097([B] Table 1)、
+  Te = 0.0083([A] の典型値)、wmax = 999、wmin = −999、Imax = 1.5、dqflag = 0(仮定、9.3)。
+- メソッドは gfm-droop と同じ組(`fcn_dx`、`fcn_I`、`fcn_Y`、`fcn_Mass`、`Jacobi_dx/I/Y`、`get_equilibrium`、`getCompPQ`、
+  `get_spring_node`)。`Jacobi_*` は制限なしでは解析的、制限中は `fcn_dx` の中心差分。`fcn_dx` は 2 つ目の出力 `l_limited` を返す。
+- パラメータの読み込み(表・struct・parameter.csv の名前・既定の行)は GFM の抽象クラスにあるが GFL の抽象クラスにはないため、
+  PLL のコンストラクタに同じ処理を書いた(既存クラスは変えていない)。`functionSignatures.json` は `GUILDA.update_keymap(Signature=true)`
+  で変化なし(キーは実行時に keymap から作る)。
+
+### 9.3 仮定と、REGC_C から省いたもの
+
+- **既定値の仮定**: Te は [B] のモデルにないため [A] の典型値 8.3 ms。Imax は [A] の範囲 1〜1.5 の上端 1.5([B] の運転点 P = 1、
+  SCR 2 で |I| ≈ 1.1 になり、平衡点で制限に当たらない余裕をとるため)。wmax・wmin は [A] が「OEM」とする値で、制限しない大きさ ±999 rad/s。
+- **Te の座標**: [A] の図は Ed、Eq の計算の後に 1/(1 + sTe) を置くので、PLL 座標で遅らせ、e^{jθ} で網の座標に戻している。
+  網の座標で遅らせる実装もありうる [未確認、文献に記述なし]。
+- **省いたもの**: 事故後の有効電流の変化率制限 rrpwr、無効電流の変化率制限 iqrmax・iqrmin、電圧の測定フィルタ Tfltr、
+  低電圧での PLL の凍結 vdip(凍結すると [C] の脱調が起きないため、PLL は常に追従する)、電流の指令を作る外側ループ(REEC)。
+- **Ipmin**: [A] の Imin を −Ip の上限と同じ大きさにした(蓄電池のように吸収もできる)。発電だけに限る設定はない。
+
+### 9.4 文献との比較 [計測](MATLAB R2026a)
+
+**[B] Xue et al.(`GFLPLL_SMIB/+Linear`)**: 線路 R/X = 0.1、|Z| = 1/SCR、P = 1、Q = 0、無限大母線 |V| = 1(運転点は仮定)。
+[B] のゲインをそのまま入れ(Ramasubramanian 2022 の例と同じ扱い)、外側ループ(直流電圧・無効電力の PI)と直流側はない。
+
+| 量 | 文献 | GUILDA(Te = 8.3 ms) | Te = 5 ms | Te ≤ 2 ms | 文献の式 (2)〜(14) を独立に実装 |
+|---|---|---|---|---|---|
+| SCR 6 | 安定 | 安定(−4.9 1/s) | 安定 | 安定 | 安定 |
+| SCR 2 | 不安定 | 不安定(+9.7 1/s) | 不安定(+4.8) | 安定 | 安定(−10.9、外側ループあり) |
+| 不安定なモード | 23.3 Hz(dq)= 73.3 Hz | 8.5 Hz | 10.3 Hz | – | –(臨界モードは 5.3 Hz) |
+| 安定境界 | SCR 2.2〜2.3 | SCR 4.6 | SCR 2.8 | 2 まで安定 | 2 まで安定 |
+
+- 原因 1: [B] の式と Table 1 の値そのものが [B] の結果を出さない。電流ループのモードは 67〜79 Hz で強く減衰し、23 Hz 付近に
+  モードがない。PLL ゲインの単位(rad/s・Hz・V 基準)や電流 PI の時間の基準を変えても SCR 2 で不安定にならなかった
+  (スクリプトにない試算)。本文にない要素(測定フィルタ、RMS ソルバの刻み 0.3 ms、運転点など)によると考える [推測]。
+- 原因 2: 構造の違い。[B] は L フィルタの電流を状態に持ち、電圧のフィードフォワードが遅れなく効く。REGC_C は E = Vt + Z i を
+  Te で遅らせるので、端子電圧のフィードフォワードも遅れ、それが 6〜15 Hz のモードを不安定にする(Te が長いほど境界の SCR が高い)。
+  Te → 0 では [B] の式(外側ループなし)に近い固有値(4.5〜5 Hz、実部 −28〜−33)になる。
+- 原因 3: 外側ループがない。[B] の式では外側ループが SCR 2 の臨界モードの実部を −26.8 から −10.9 に上げる。
+- 合わせ込みはしていない(Te の感度は表のとおり、どの Te でも 23.3 Hz と境界 2.2〜2.3 は同時には出ない)。
+- **フェーザ近似の有効範囲**: 73.3 Hz の共振は dq 座標で 23.3 Hz(= 0.47 f0)。GUILDA の網は 50 Hz の代数式 I = YV なので、
+  dq で f の振動を、相の量の 50 ± f Hz の成分を 50 Hz のインピーダンスで計算する。23.3 Hz では 73.3 Hz の成分の線路の
+  リアクタンスが実際の 1.47 倍、26.7 Hz の成分が 0.53 倍のはずを 1 倍とするので、近似の有効範囲の端。[B] 自身も RMS の境界が
+  EMT より早く現れると述べている。GUILDA の臨界モード(6〜15 Hz)は範囲の内側だが、境界の値は EMT と一致しないと考えるべき。
+
+**[C] Taul et al.(`GFLPLL_SMIB/+TimeResponse`)**: 電源の電圧を 0.05 pu に下げ、Iqcmd を −1(1 pu の無効電流)にする。
+
+| ケース | 文献 | GUILDA | 文献の準静的モデル(独立に実装) | 判定 |
+|---|---|---|---|---|
+| Case 1(Kp 0.4、R 0.04) | 脱調 | 脱調(1 s 後 δ = −88.4 rad、f = 12.8 Hz) | 脱調(δ = −91.9 rad) | 一致 |
+| Case 2(Kp 2、R 0.04) | 同期 | δ = −0.9256 rad(平衡点 −0.9257)、50 Hz | δ = −0.927 rad | 一致 |
+| Case 3(Kp 0.4、j0.1) | 同期 | δ = 0、周波数の変化なし | δ = 0 | 一致 |
+
+- 仮定: Table II の PLL ゲインは V 単位(正規化なし)なので、1 pu = 相電圧の波高値 326.6 V(dq は振幅不変)として
+  Kppll = 326.6 Kp、Kipll = 326.6 Ki。換算しないと PLL が遅すぎ、どのケースも 1 s の間に脱調しない(準静的モデルの試算)。
+  電流ループは PR 制御器を dq の PI とみなし Kip = 20/Zb = 0.919、Kii = (Kr/2)/Zb = 229.7、Te = 0.15 ms(1.5 サンプル)、
+  xe = 0.11(Lcf + Lgf)、re = 0。事故前の電流は 0(δi = 0)。
+- 文献の実験(Fig. 15)の Case 3 は周波数が 46〜54 Hz で振れるが、GUILDA の網はリアクタンスが周波数によらない代数式なので、
+  誘導性の線路で無効電流を流しても Vtq = 0 のままで、周波数は動かない(準静的モデルも同じ)。
+
+### 9.5 テスト
+
+単体テスト `test_F138_gfl_pll`(5 件): 構築とパラメータ(表・struct・名前、知らない名前でエラー)、60 点(制限なし・電流制限・
+PLL の制限、Q 優先と P 優先)の解析的ヤコビアンと差分の一致と getCompPQ・出力の P、Q、電流制限の Q 優先・P 優先の値、
+平衡点(残差 < 1e-10)と `validate`、出力の値、SCR 4 の固有値が GUILDA を使わない REGC_C の一機無限大母線モデルと 1e-4 以内で一致
+(Te = 8.3 ms で 10.8 Hz の不安定なモード、Te = 1 ms で安定)、記述子形式も同じ固有値、外乱なしで留まる、
+[C] の Case 1 の脱調と Case 2 の平衡点。
+
+### 9.6 未解決
+
+- [B] の 23.3 Hz と境界 2.2〜2.3 は再現できない(9.4)。[B] の RMS モデルの実装の詳細(フィルタ、ソルバ)が分からない限り、
+  これ以上は調べられない。
+- 既定の Te = 8.3 ms と [B] のゲインの組み合わせは SCR 4.6 未満で不安定になる。既定値として使ってよいか [未決]。
+- GFL の抽象クラスにパラメータの読み込みを移すかどうか(GFM と同じ形にする)[未決、既存クラスの変更なので今回はしていない]。
+- 外側ループ(REEC、[B] の直流電圧・無効電力の PI)はローカル制御器として別に作る必要がある [未着手]。
