@@ -1,6 +1,6 @@
 
 classdef IEEE39Bus < PowerNetwork
-% IEEE 39-bus test system (New England 10-machine) without controllers.
+% IEEE 39-bus test system (New England 10-machine), with AVRs and PSSs on request.
 % The 39-bus, 10-machine New England system.
 % It has 39 buses, 46 branches (34 lines and 12 transformers), 10 generators and
 % 19 loads; 60 Hz.
@@ -19,15 +19,43 @@ classdef IEEE39Bus < PowerNetwork
 %   frequency deviation `omega` of gen-2axis is in pu) and `D = 2`.
 % - Loads are load-power models. The buses without a generator or a load have a
 %   load-power model with `P = Q = 0`.
+% - By default (`LocalController=false`) each generator keeps the Static AVR and governor
+%   (`avr-static`, `gov-static`), which hold `Vfield` and `Pmech` at their equilibrium.
+%   With `LocalController=true` each generator has the AVR of Table 3 and the PSS of
+%   Table 4 of the report of Hiskens (`local_controller/avr-ST1`,
+%   `local_controller/pss-PSS1`); the governor stays `gov-static` (constant `Pmech`, as
+%   in the report):
+%   - The AVR (`TR`, `KA`, `TA`, `TB`, `TC`, `EfdMax`, `EfdMin`) is
+%     controller.avr.AVR_ST1 with `ttr = TR = 0.01`, `kap = KA = 200`, `tap = TA = 0.015`
+%     and the limiter on (`Limiter = 1`, `Vap_max = 5`, `Vap_min = -5`). AVR_ST1 has no
+%     lead-lag `(1+TC*s)/(1+TB*s)` (`TC = 1`, `TB = 10`); the rate feedback
+%     `tst = TC = 1`, `kst = (TB-TC)/KA = 0.045` gives the transfer function
+%     `KA*(1+TC*s)/(1+(TB+TA)*s+TA*TC*s^2)`, which differs from the report's
+%     `KA*(1+TC*s)/((1+TB*s)*(1+TA*s))` in the `s^2` term only.
+%   - The PSS (`K`, `TW`, `T1` to `T4`, `VPSSmax`, `VPSSmin`) is controller.pss.PSS1 with
+%     `kpss = K*120*pi` (the report feeds the speed in rad/s, gen-2axis in pu),
+%     `tWS = TW`, `tn1 = T1`, `td1 = T2`, `tn2 = T3`, `td2 = T4` and the output within
+%     `+-0.2`.
+%   - The generator and load data are not changed (constant-power loads, `D = 2`).
 % - The diagram layout (net.plot_diagram) follows Figure 1 of I. Hiskens, "IEEE PES
 %   Task Force on Benchmark Systems for Stability Controls: Report on the 39-bus
 %   system (New England Reduced Model)", 2013. The loads with `P = Q = 0`, which the
 %   figure does not show, are short stubs at free places of their buses.
 %
+% With the Static AVRs and governors only (`LocalController=false`, the default) the
+% equilibrium is small-signal unstable: one real eigenvalue is about +0.29 1/s. It is
+% a mode of the voltages `Eq'` (the field voltages are fixed, and the constant-power
+% loads draw more current when the voltages fall, so a voltage drop is not restored).
+% With the AVRs and PSSs (`LocalController=true`) it is stable with the same
+% constant-power loads: the largest real part apart from the zero mode of the common
+% angle is about -0.013 1/s, and the least damped oscillation (0.64 Hz) has the damping
+% ratio 0.080.
+%
 % A constant-power load cannot be supplied at the low voltages of a bus fault, so
 % `net.simulate` with `add_fault` stops at the start of the fault (no consistent
-% initial condition, GUILDA:SolverODE:InitialConditionFailed). For a fault, replace
-% the loads with load-impedance first (second example).
+% initial condition, GUILDA:SolverODE:InitialConditionFailed), with or without the
+% local controllers. For a fault, replace the loads with load-impedance first (third
+% example).
 %
 % <@Citations>
 % - I. Hiskens, "IEEE PES Task Force on Benchmark Systems for Stability Controls: Report
@@ -45,6 +73,14 @@ classdef IEEE39Bus < PowerNetwork
 % net = network.IEEE39Bus();
 % res = net.calculate_powerflow();
 % ```
+% With the AVRs and PSSs of the report, the equilibrium is stable:
+%
+% ```matlab
+% net = network.IEEE39Bus(LocalController=true);
+% res = net.get_sys();
+% sct = res.get_mode();
+% sct.tab_mode(1:3, :)                 % the least stable modes first
+% ```
 % ```matlab
 % net = network.IEEE39Bus();
 % for b = 1:numel(net.a_Bus)
@@ -61,17 +97,39 @@ classdef IEEE39Bus < PowerNetwork
 % res = net.simulate("fault");
 % ```
 %
-% See also network.IEEE68bus, network.IEEE9bus
+% See also controller.avr.AVR_ST1, controller.pss.PSS1, network.IEEE68bus, network.IEEE9bus
 
     methods
-        function obj = IEEE39Bus()
+        function obj = IEEE39Bus(opt)
             % Create the network from the CSV data in the class folder.
+            arguments (Input)
+                opt.LocalController (1,1) logical = false  % true to add the AVR and the PSS of the report to every generator; false keeps the default Static AVR and governor (avr-static, gov-static) on the generators.
+            end
             arguments (Output)
                 obj  % IEEE39Bus network.
             end
             s_filepath   = mfilename("fullpath");
             s_dirpath    = fileparts(s_filepath);
-            PowerNetwork.import(s_dirpath, Network=obj);
+            PowerNetwork.import(s_dirpath, Network=obj, Initialize=false);   % with the controllers of local_controller/
+            if ~opt.LocalController
+                % no controller of local_controller/: the generators keep the default Static AVR and governor
+                for b = 1:numel(obj.a_Bus)
+                    for comp = reshape(obj.a_Bus{b}.a_Component, 1, [])
+                        for con = reshape(comp{1}.a_LocalController, 1, [])
+                            if con{1}.key ~= "avr-static" && con{1}.key ~= "gov-static"
+                                s_role = con{1}.s_role;
+                                comp{1}.remove_local_controller(con{1}.s_tag, RemoveNested=true);   % the PSS under an AVR too
+                                if s_role == "avr"
+                                    comp{1}.add_local_controller("avr-static");
+                                elseif s_role == "governor"
+                                    comp{1}.add_local_controller("gov-static");
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+            obj.initialize;
         end
     end
 end
