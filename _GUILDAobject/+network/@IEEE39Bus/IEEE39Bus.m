@@ -82,7 +82,7 @@ classdef IEEE39Bus < PowerNetwork
 % sct.tab_mode(1:3, :)                 % the least stable modes first
 % ```
 % ```matlab
-% net = network.IEEE39Bus();
+% net = network.IEEE39Bus(LocalController=true);
 % for b = 1:numel(net.a_Bus)
 %     c = net.a_Bus{b}.a_Component;
 %     for k = 1:numel(c)
