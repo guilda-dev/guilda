@@ -2,7 +2,8 @@ function varargout = export(obj, varargin) %#ok<STOUT>
 % Write the result to a file.
 %
 % Writes the result to a file. Each result class defines the file formats and
-% Name-Value options. A result class without an export stops with
+% Name-Value options; each takes Progress (default: ResultProgress of the "Export"
+% settings): "dialog", "disp" or "none". A result class without an export stops with
 % GUILDA:ResultBase:Unsupported.
     arguments (Input)
         obj

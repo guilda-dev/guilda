@@ -8,7 +8,8 @@ function on_history_changed(obj)
 % drawing on its next show (show_tab). In a visible figure (outside matlab -batch) redraw
 % runs from a single-shot timer (h_timer, 0.05 s) right after the run, so the GUI that ran
 % the code draws itself first, and the runs ended before the timer fires are drawn once; a
-% hidden figure (tests) draws at once.
+% hidden figure (tests) draws at once. While run_code shows its progress dialog, an ended
+% entry starts its stage Updating the app.
     arguments (Input)
         obj
     end
@@ -20,6 +21,9 @@ function on_history_changed(obj)
     tab = obj.history.tab_entry;
     if isempty(tab) || tab.Status(end) == "run"
         return
+    end
+    if ~isempty(obj.progress) && isvalid(obj.progress)
+        obj.progress.set_stage(2, "Building the tabs and drawing the network diagram");
     end
     if obj.s_active == ""
         try

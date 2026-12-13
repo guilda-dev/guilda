@@ -9,10 +9,17 @@ function s_file = export(obj, filename, opt)
 %                                stored power flow conditions (tab_PFcondition) and
 %                                admittance matrix (cm_Y).
 % A relative filename is relative to the current folder.
+%
+% Progress (default: ResultProgress of the "Export" settings) shows the progress in a dialog
+% ("dialog", true), in the Command Window ("disp") or not ("none", false); a table
+% file has the one stage Writing the file (not measured; it ends with "file 1 of 1:
+% <name>"), the JSON file Building the history ("bus 5 of 14") and Writing the file. The
+% dialog closes at the end, also on an error.
     arguments (Input)
         obj
         filename  (1,1) string = string(datetime("now","Format","uuMMdd_HHmmss")) + "_PowerFlow.csv"  % Output file; its extension selects the format.
         opt.Table (1,1) string {mustBeMember(opt.Table,["bus","branch"])} = "bus"  % Table written to a CSV or Excel file.
+        opt.Progress = GUILDA.config("Export", "ResultProgress")  % "dialog", "disp" or "none" (true: "dialog", false: "none").
     end
     arguments (Output)
         s_file  % Path of the written file.
@@ -22,6 +29,9 @@ function s_file = export(obj, filename, opt)
 
     switch lower(s_ext)
         case {".csv", ".txt", ".xlsx", ".xls"}
+            prog = ProgressGUILDA(opt.Progress, "Export of the result", Stages="Writing the file");
+            c_prog = onCleanup(@() delete(prog));
+            prog.set_stage(1, sprintf("tab_%s to %s", opt.Table, s_file));
             if opt.Table == "bus"
                 tab = obj.tab_bus;
             else
@@ -29,18 +39,22 @@ function s_file = export(obj, filename, opt)
             end
             writetable(tab, s_file, "WriteRowNames", true);
         case ".json"
-            export_json(obj, s_file);
+            prog = ProgressGUILDA(opt.Progress, "Export of the result", Stages=["Building the history", "Writing the file"]);
+            c_prog = onCleanup(@() delete(prog));
+            export_json(obj, s_file, prog);
         otherwise
             error(msg("GUILDA:ResultPF:ExportFormat", char(s_ext)));
     end
+    prog.update(1, "file 1 of 1: " + s_file);
 end
 
 
-function export_json(obj, s_file)
+function export_json(obj, s_file, prog)
 % Iteration history in the format of the GridSpring viewer
     arguments (Input)
         obj
         s_file  % Path of the JSON file to write.
+        prog    % Progress of the export: Building the history (one unit per bus), Writing the file. <@Type> ProgressGUILDA
     end
     tab_PFcondition = obj.tab_PFcondition;
     cm_Y            = obj.cm_Y;
@@ -48,6 +62,7 @@ function export_json(obj, s_file)
         error(msg("GUILDA:ResultPF:NoNetwork"));
     end
     n_Bus     = size(tab_PFcondition,1);
+    prog.set_stage(1, sprintf("bus 0 of %d", n_Bus));
 
     out = struct();
 
@@ -72,6 +87,7 @@ function export_json(obj, s_file)
     rr_Iflow = -imag(cr_Sbus) ./ rr_Vabs;
 
     for i_bus = 1:n_Bus
+        prog.update((i_bus - 1) / n_Bus, sprintf("bus %d of %d", i_bus, n_Bus));
         tab_i = tab_PFcondition(i_bus,:);
 
         type = tab_i.Type;
@@ -109,6 +125,7 @@ function export_json(obj, s_file)
     g = graph(abs(cm_Y),'omitselfloops');
     out.edges = reshape(g.Edges.EndNodes.', [], 1).';
 
+    prog.set_stage(2, s_file);
     jsonStr = jsonencode(out,"PrettyPrint",true);
     fid     = fopen(s_file, 'w');
     if fid < 0

@@ -51,6 +51,15 @@ function s_file = export_report(obj, Folder, opt)
 % the page is opened in the web browser of the system when it is written; never with
 % matlab -batch.
 %
+% Progress (default: ReportProgress of the "Export" settings) shows the progress in a dialog
+% ("dialog", true), in the Command Window ("disp") or not ("none", false). The stages are
+% Checking the network (validate and the tables of the network; not measured), Network
+% diagram (the frames of the two images, "image 1 of 2: frame 12 of 30"), Model cards
+% ("card 3 of 12: <model key>"), Signal connections (not measured), Inputs and outputs
+% ("table 5 of 40: <tag>") and Writing the page (not measured); their shares of the bar
+% follow the numbers of frames, cards and tables. The dialog closes at the end, also on
+% an error.
+%
 % The network must be up to date: before net.initialize(), or after an edit that made the
 % network, a component or a controller stale, it stops with
 % GUILDA:PowerNetwork:ReportStale ("Run net.initialize() first"). Folder is made when it
@@ -76,6 +85,7 @@ function s_file = export_report(obj, Folder, opt)
         obj
         Folder (1,1) string = fullfile(GUILDA.pwd, "_GUILDAexport")    % Folder in which the report folder is made (made when missing; its parent must exist).
         opt.Open (1,1) logical = GUILDA.config("UserInterface", "OpenReport")  % Open the page in the web browser when it is written (not with matlab -batch).
+        opt.Progress {mustBeProgress} = GUILDA.config("Export", "ReportProgress")  % "dialog", "disp" or "none" (true: "dialog", false: "none").
     end
     arguments (Output)
         s_file (1,1) string  % Absolute path of the written index.html.
@@ -114,13 +124,25 @@ function s_file = export_report(obj, Folder, opt)
     end
     mkdir(s_out);
     Folder = s_out;
+
+    % Progress: the shares of the stages follow their numbers of units (frames, cards,
+    % tables) times about the time of one unit [s] (measured on IEEE68bus and Tutorial10bus;
+    % validate and plot_connection grow with the number of elements)
+    tab_elem = obj.get_element_table();
+    sv_kind  = ["component", "local", "global", "branch"];
+    n_frame  = 30;                                   % frames of each of the two diagram images
+    n_card   = numel(unique(tab_elem.Key(ismember(tab_elem.Kind, sv_kind))));
+    n_io     = sum(ismember(tab_elem.Kind, ["component", "local"]));
+    prog = ProgressGUILDA(opt.Progress, "Model report", Stages=["Checking the network", "Network diagram", ...
+        "Model cards", "Signal connections", "Inputs and outputs", "Writing the page"], ...
+        Weights=[4 + 0.15 * n_io, 0.2 * 2 * n_frame, 0.5 + 0.25 * n_card, 1 + 0.04 * n_io, 0.4 * n_io, 0.1]);
+    c_prog = onCleanup(@() delete(prog));
+    prog.set_stage(1, "validate, get_variable_map and the equilibrium tables");
     copyfile(fullfile(s_root, "_GUILDAdoc", "vendor", "katex"), fullfile(Folder, "katex"));
 
-    tab_elem = obj.get_element_table();
     flag     = obj.validate(false);
     tab_val  = flag.summary;
     tab_map  = obj.get_variable_map();
-    sv_kind  = ["component", "local", "global", "branch"];
     sv_kindName = ["Components", "Local controllers", "Global controllers", "Branches"];
     sv_kindOne  = ["Component", "Local controller", "Global controller", "Branch"];
     c_sec = cell(9, 1);   % HTML of each section
@@ -197,6 +219,7 @@ function s_file = export_report(obj, Folder, opt)
 
     % 2. Network diagram: two images (|I| with bus tags, |V| with the bus tags and |V|) and the
     %    tables to compare; a larger figure for more than 30 buses, so that the labels stay apart
+    prog.set_stage(2, "plot_diagram of the equilibrium");
     rv_size = [900 720];
     if numel(obj.a_Bus) > 30
         rv_size = [1400 1150];
@@ -214,7 +237,8 @@ function s_file = export_report(obj, Folder, opt)
             G.BusLabel = sv_busTag + newline + compose("|V|=%.4f", abs(cv_V));
             G.ComponentLabel = strings(height(tab_comp), 1);
         end
-        l_gif = write_diagram(G, fig, fullfile(Folder, sv_img(k)));
+        l_gif = write_diagram(G, fig, fullfile(Folder, sv_img(k)), n_frame, ...
+            @(i) prog.update(((k - 1)*n_frame + i) / (2*n_frame), sprintf("image %d of 2: frame %d of %d", k, i, n_frame)));
         sv_img(k) = sv_img(k) + ".png";
         if l_gif
             sv_img(k) = replace(sv_img(k), ".png", ".gif");
@@ -277,7 +301,9 @@ function s_file = export_report(obj, Folder, opt)
     end
 
     % 5. Models: a card per key with the equations and the tabs equilibrium / parameters / variables
+    prog.set_stage(3, "Equations of the " + n_card + " model keys (GUILDA.disp_equations)");
     tab_eq = GUILDA.disp_equations(sv_key);
+    i_card = 0;
     sv_html = "<div class=""tools""><button data-toggle=""open"" data-target=""models"">Expand all</button>" + ...
         "<button data-toggle=""close"" data-target=""models"">Collapse all</button></div>";
     sv_tocModel = strings(0, 1);
@@ -292,6 +318,8 @@ function s_file = export_report(obj, Folder, opt)
             anchor(tab_models.Key(lv_k)), esc(tab_models.Key(lv_k))), ""); %#ok<AGROW>
         for i = find(lv_k)'
             s_key = tab_models.Key(i);
+            i_card = i_card + 1;
+            prog.update((i_card - 1) / n_card, sprintf("card %d of %d: %s", i_card, n_card, s_key));
             lv_inst = lv_model & tab_elem.Key == s_key;
             sv_inst = tab_elem.Tag(lv_inst);
             s_plural = "";
@@ -341,6 +369,7 @@ function s_file = export_report(obj, Folder, opt)
         end
     end
     c_sec{5} = join(sv_html, newline);
+    prog.update(1, sprintf("card %d of %d", n_card, n_card));
 
     % 6. Equilibrium
     tab_v = table(sv_busTag, abs(cv_V), rad2deg(angle(cv_V)), real(cv_S), imag(cv_S), ...
@@ -361,6 +390,7 @@ function s_file = export_report(obj, Folder, opt)
         html_table(tab_map(:, ["Index", "Kind", "Owner", "Name", "Label", "Bus", "Equilibrium"]))], newline);
 
     % 7. Signal connections (plot_connection), at about 40 px per unit of the layout
+    prog.set_stage(4, "plot_connection");
     fig = figure(Visible="off", Position=[0 0 1100 800]);
     c_fig = onCleanup(@() delete(fig(isgraphics(fig))));
     G = obj.plot_connection(Parent=fig);
@@ -374,8 +404,12 @@ function s_file = export_report(obj, Folder, opt)
     % 8. Inputs and outputs of each component and local controller
     sv_html = "<div class=""tools""><button data-toggle=""open"" data-target=""io"">Expand all</button>" + ...
         "<button data-toggle=""close"" data-target=""io"">Collapse all</button></div>";
-    for k = find(tab_val.Kind ~= "GlobalController")'
+    iv_io = find(tab_val.Kind ~= "GlobalController")';
+    prog.set_stage(5, "disp_io of " + numel(iv_io) + " components and local controllers");
+    for i_io = 1:numel(iv_io)
+        k = iv_io(i_io);
         s_tag = tab_val.Tag(k);
+        prog.update((i_io - 1) / numel(iv_io), sprintf("table %d of %d: %s", i_io, numel(iv_io), s_tag));
         s_cls = "";
         if tab_val.Status(k) == "FAIL"
             s_cls = " class=""fail""";
@@ -384,6 +418,7 @@ function s_file = export_report(obj, Folder, opt)
             esc(tab_val.Class(k)) + "</span></summary>" + html_table(obj.get_element(s_tag).disp_io()) + "</details>"; %#ok<AGROW>
     end
     c_sec{8} = join(sv_html, newline);
+    prog.update(1);
 
     % 9. Validation
     s_fail = "good";
@@ -398,6 +433,7 @@ function s_file = export_report(obj, Folder, opt)
         n_pass, n_fail, n_nc) + newline + html_table(tab_val, Fail=tab_val.Status == "FAIL");
 
     % Page
+    prog.set_stage(6, "index.html");
     sv_id    = ["overview", "diagram", "buses", "branches", "models", "equilibrium", "connection", "io", "validation"];
     sv_title = ["Overview", "Network diagram", "Buses", "Branches", "Models", "Equilibrium", ...
                 "Signal connections", "Inputs and outputs", "Validation"];
@@ -429,23 +465,25 @@ function s_file = export_report(obj, Folder, opt)
     s_file = string(fullfile(Folder, "index.html"));
     writelines(s_page, s_file, Encoding="UTF-8");
     s_file = string(java.io.File(s_file).getCanonicalPath());
+    prog.update(1, "Written: " + s_file);
     if opt.Open && ~batchStartupOptionUsed
         web(s_file, "-browser");
     end
 end
 
 
-function l_gif = write_diagram(G, fig, s_base)
+function l_gif = write_diagram(G, fig, s_base, n_frame, f_frame)
     % Write the diagram as an animated GIF (the flow dots moved by step_flow), or a PNG when frames cannot be captured
     arguments (Input)
         G                    % The diagram. <@Type> GraphNetDiagram
         fig                  % Its invisible figure. <@Type> matlab.ui.Figure
         s_base (1,1) string  % Path of the file without the extension.
+        n_frame (1,1) double % Number of frames of the GIF.
+        f_frame              % Called as f_frame(k) when frame k is written (progress). <@Type> function_handle
     end
     arguments (Output)
         l_gif (1,1) logical  % True for <s_base>.gif, false for <s_base>.png.
     end
-    n_frame = 30;
     r_dt    = 0.06;   % [s] time between frames: the dots move as on the screen
     rv_px   = fig.Position(3:4);
     try
@@ -467,6 +505,7 @@ function l_gif = write_diagram(G, fig, s_base)
             else
                 imwrite(rgb2ind(im, rm_map, "nodither"), rm_map, s_base + ".gif", WriteMode="append", DelayTime=r_dt);
             end
+            f_frame(k);
         end
         l_gif = true;
     catch

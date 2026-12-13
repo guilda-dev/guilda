@@ -19,6 +19,12 @@ function export_video(obj, s_file, opt)
 % time between frames (prepare_frame(1/FrameRate)), and after the last one NaN, so that a
 % graph that moves by real time follows the video instead of the clock.
 %
+% Progress (default: VideoProgress of the "Export" settings) shows the progress in a dialog
+% ("dialog", true), in the Command Window ("disp") or not ("none", false), in three stages:
+% Preparing (opening the video file; not measured), Frames ("frame 230 of 400", the bar
+% follows the frames written) and Closing the file (not measured). The dialog is a window
+% of its own, so it is not in the video, and it closes at the end, also on an error.
+%
 % <@Examples>
 % ```matlab
 % G.export_video("swing.mp4", FrameRate=20, TimeStep=0.05);
@@ -31,6 +37,7 @@ function export_video(obj, s_file, opt)
         opt.HoldTime (1,1) double {mustBeNonnegative} = 1  % [s] Time the last frame is held.
         opt.UpdateFcn = []                                 % Function called as UpdateFcn(t) at every frame; [] for none. <@Type> function_handle
         opt.Capture (1,1) string {mustBeMember(opt.Capture, ["figure", "axes"])} = "figure"  % Part of the window recorded.
+        opt.Progress = GUILDA.config("Export", "VideoProgress")  % "dialog", "disp" or "none" (true: "dialog", false: "none").
     end
     rv_t = obj.rv_t;
     if numel(rv_t) < 2
@@ -53,6 +60,11 @@ function export_video(obj, s_file, opt)
         h_capture = obj.ax(1);
     end
 
+    n_frame = numel(rv_frame);
+    prog = ProgressGUILDA(opt.Progress, "Video", Stages=["Preparing", "Frames", "Closing the file"], ...
+        Weights=[0.05, 0.9, 0.05]);
+    c_prog = onCleanup(@() delete(prog));
+    prog.set_stage(1, "Opening " + s_file);
     [s_profile, s_file] = video_profile(s_file, string({VideoWriter.getProfiles().Name}));
     vw = VideoWriter(s_file, s_profile);
     vw.FrameRate = opt.FrameRate;
@@ -63,14 +75,19 @@ function export_video(obj, s_file, opt)
     obj.place_bar(true);
     c_bar   = onCleanup(@() obj.place_bar());
     iv_size = [];
-    for i_frame = 1:numel(rv_frame)
+    prog.set_stage(2, sprintf("frame 0 of %d", n_frame));
+    for i_frame = 1:n_frame
         obj.prepare_frame(1 / opt.FrameRate);
         obj.set_time(rv_frame(i_frame));
         if ~isempty(opt.UpdateFcn)
             opt.UpdateFcn(rv_t(obj.i_time));
         end
         drawnow;
-        n_repeat = 1 + (i_frame == numel(rv_frame)) * round(opt.HoldTime * opt.FrameRate);
+        n_repeat = 1 + (i_frame == n_frame) * round(opt.HoldTime * opt.FrameRate);
         iv_size  = GraphBase.write_frame(vw, h_capture, iv_size, n_repeat);
+        prog.update(i_frame / n_frame, sprintf("frame %d of %d", i_frame, n_frame));
     end
+    prog.set_stage(3, "Closing " + s_file);
+    clear c_close            % close(vw): writes the end of the file
+    prog.update(1, "Written: " + s_file);
 end

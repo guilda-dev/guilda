@@ -194,7 +194,7 @@ classdef ResultODE < ResultBase
         G = plot_pqv(obj, opt)
         [G, G_chart] = plot_spring_model(obj, opt)
         [G, G_chart] = plot_diagram(obj, opt)
-        s_file = export(obj, filename)
+        s_file = export(obj, filename, opt)
         verdict = judge_out_of_step(obj, opt)
     end
 
