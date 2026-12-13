@@ -32,7 +32,7 @@
 - [graph-spring.md](graph-spring.md): ばね質点モデルの図(`GraphSpring2D` / `GraphSpring3D`)のデータの約束、`Component.get_spring_node`、入口 `plot_spring_model`(系統・`ResultODE`・`ResultPF`)と共通の組み立て関数 `tools.spring_model_data` の仕様。
 - [graph-layout.md](graph-layout.md): ネットワーク図の配置データ(Bus・Branch・Component の graph パラメータ)の新しい列、入力時の検査、`net.get_layout` / `net.set_layout`、座標のない母線の配置、変換スクリプトの仕様(D1〜D10 決定済み、未実装)。
 - [voltage-collapse-detection.md](voltage-collapse-detection.md): `simulate` の `Regularization`（false / true / "auto"）、`RegularizationTime`、`StopVoltage`（旧 `CollapseVoltage`）と flag 3（電圧崩壊）。回路方程式の正則化 ε dV/dt = j ΔI の導出（無損失ならエネルギー関数の勾配流）、速い部分系の固有値、false との崩壊時刻の差。
-- [simulate-stop-thresholds.md](simulate-stop-thresholds.md): `simulate` の停止条件の組（`StopOnOutOfStep`/`StopAngle`、`StopOnVoltageCollapse`/`StopVoltage`、`StopOnFrequency`/`StopFrequency`）。局所的な角による脱調の判定と 180 deg でも連続な事象関数、flag 4、警告 `SolverODE:Regularized`、ε の既定 1e-4 と 1e-5・1e-6 の計測。
+- [simulate-stop-thresholds.md](simulate-stop-thresholds.md): `simulate` の停止条件の組（`StopOnOutOfStep`/`StopAngle`、`StopOnVoltageCollapse`/`StopVoltage`、`StopOnFrequency`/`StopFrequency`）。局所的な角による脱調の判定と 180 deg でも連続な事象関数、flag 4、警告 `SolverODE:Regularized`、ε の既定 1e-4 と 1e-5・1e-6 の計測。auto の正則化した区間は電圧崩壊だけを判定（§8）。
 - [analysis-progress.md](analysis-progress.md): 潮流計算・最適潮流計算・連続潮流計算の `Progress`(既定でダイアログ、0.5 秒以上で表示、アプリの画面に表示)と `ProgressGUILDA` の仕様。
 - [graph-diagram-2d.md](graph-diagram-2d.md): `plot_diagram` の 2D 化(`Dimension`)、流れのアニメーション、幅と大きさの範囲の正規化(`BranchWidthRange`、`MarkerSizeRange`)、GraphBase の操作パネル(`show_controls`)の仕様(Q1〜Q17 決定済み、未実装)。
 - [tutorial-assets.md](tutorial-assets.md): チュートリアル（`_GUILDAtutorial`）の画像素材（前後ボタン、Step ごとの赤枠つきの流れ図、母線の種類・格納構造・制御器の付き方の図）の一覧と置く場所の案、ライブスクリプトへの画像とリンクの埋め込み方。

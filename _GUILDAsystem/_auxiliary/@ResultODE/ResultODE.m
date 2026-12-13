@@ -21,8 +21,10 @@ classdef ResultODE < ResultBase
 % Regularization="auto" (the default) and flag 3 this is the last few milliseconds, from
 % the time the solver failed (the network equations had no solution) to the time a bus
 % voltage fell below StopVoltage; they show the voltages falling, not the behaviour of
-% the algebraic model, which has no solution there. r_tRegularized is NaN when the network
-% equations were algebraic throughout, and the start time with Regularization=true.
+% the algebraic model, which has no solution there. When that regularized part ends
+% without a voltage collapse (flag -1, or 0 by TimeLimit), the result holds it up to
+% where it stopped. r_tRegularized is NaN when the network equations were algebraic
+% throughout, and the start time with Regularization=true.
 %
 % The trajectory is stored once, in the order of the variable map of the network
 % (rm_variable, columns = rows of tab_variable): the states of the components with their
@@ -104,7 +106,7 @@ classdef ResultODE < ResultBase
         sv_bus (:,1) string = strings(0,1)  % Bus tags, in the order of odeResults.Bus.
         c_component (:,1) cell = cell(0,1)  % Component tags of each bus, in the order of odeResults.Bus(i).Component.
         sct_network struct = struct()       % Snapshot of the network at the simulation: struct(net, false).
-        r_tRegularized (1,1) double = NaN   % [s] Time from which the network equations were integrated in the regularized form (Regularization of net.simulate): the start time with Regularization=true, the time the solver failed when "auto" judged a voltage collapse (flag 3), NaN when they were algebraic throughout.
+        r_tRegularized (1,1) double = NaN   % [s] Time from which the network equations were integrated in the regularized form (Regularization of net.simulate): the start time with Regularization=true, the time the solver failed when "auto" integrated the regularized form after it (to the voltage collapse, flag 3, or to where that integration stopped, flag -1 or 0), NaN when they were algebraic throughout.
         sct_branchY struct = struct("iv_Y", zeros(0,1), "c_Ybranch", {cell(0,1)})  % [pu] Branch admittances the run used: iv_Y (n_t x 1) is the position in c_Ybranch at each time of rv_t, c_Ybranch{k} the 2x2 matrix of each branch of sct_network.a_Branch in the k-th set of branch states (2 x 2 x n_branch; k = 1: all closed).
     end
 

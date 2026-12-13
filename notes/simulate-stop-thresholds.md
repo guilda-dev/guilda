@@ -96,7 +96,7 @@ F141 の再現例（IEEE39Bus、発電機はすべて gen-classical、定電力�
 
 - flag 4 で `SimulationIncomplete` の警告を出しています（ブリーフの「flag 2/3 と同じ警告」の解釈。flag 2 と同じく利用者が頼んだ停止なので出さない、という選択もあります）。
 - 回転速度の停止の詳細（機器、ω）は `output.message` だけにあります（新しい出力の欄は加えない決定のため）。
-- 正則化した区間（auto の数 ms）の途中で角や速度の停止が起きたときは、電圧崩壊でないので flag −1 になります（まれ）。
+- ~~正則化した区間（auto の数 ms）の途中で角や速度の停止が起きたときは、電圧崩壊でないので flag −1 になります（まれ）。~~ 実際には flag 2 と失敗の時刻を返す不具合でした。§8 で直し、その区間では角と速度を見なくなりました。
 - auto の正則化した積分は同じ区間の中のやり直しなので、進捗表示の `phase` と `timeoffset` はその区間の値のまま（明示して設定）です。
 
 ## 6. `StopOnOutOfStep` の既定を true に（2026-12-14、`fix/stop-on-out-of-step-default`）
@@ -116,3 +116,41 @@ F141 の再現例（IEEE39Bus、発電機はすべて gen-classical、定電力�
 - ハンズオン「過渡安定度」段階 3・4 の `find_cct` / `is_stable` は最後まで動き、臨界除去時間は以前の保存出力と同じ（元の系統 0.1559〜0.1565 s など）。変わった値は段階 4 の PSS なしの対策 D（0.2046 → 0.2029 s、本文の「約 0.205 秒」を「約 0.203 秒」に）と、段階 3 の脱調した場合の `MaxAngle`（360 → 約 215〜233°、止める角が局所的な 180° になったため。本文を直しました）。段階 3 の臨界の両側を重ねる図は `StopOnOutOfStep=false` にしました（脱調する側を終わりの時刻まで描くため）。
 - 段階 1 の判定の基準、段階 2・Step 6 の `judge_out_of_step` の説明に「StopOnOutOfStep で止めた結果も脱調」を加えました。
 - テスト（guilda-verification）: F38 の flag 2 の節を新しい判定に（flag 0 は "incomplete"、outOfStep のない flag 2、Threshold を先に超えた時刻）、新しい節 `ARunStoppedByStopOnOutOfStepIsOutOfStepAtTheTimeOfTheStop`（medium、既定の停止で EL007）、F40 の判定の 2 行。
+
+## 8. auto の正則化した区間では電圧崩壊だけを判定する（2026-12-14、`fix/regularized-voltage-only`）
+
+### 8.1 見つかったこと
+
+`network.Tutorial6bus` の B004 を定電力負荷（P = −0.8、Q = −0.2）にした 6 母線系統（発電機は gen-classical）で、B003 の Pmech と B004 の Pload を t = 1〜20 s で −0.3 pu ずつ変える（負荷は増える）と、既定のオプションで t = 8.60655 s に flag 2（「the angle across EL005 (B004 minus B006) reached −180 deg」）で止まっていました。
+
+- 原因: 正則化した式 ε dV/dt = j(ΣI − YV) では、崩壊する母線の位相子が回ります（定電力の電流は ~1/|V|）。|V4| が 0.75 → 0.02 に下がる間に角が 500 deg 以上回り、|V4| ≈ 0.09 で枝の角が 180 deg を越えます。発電機の内部角と端子の角の差は 6〜10 deg のままで、脱調ではありません。
+- 不具合: auto の正則化した区間で角の事象が止めると、正則化した解（`sol_r`）を捨てるのに角の停止（`m_hit("k")`）は残り、flag 2 と `output.outOfStep.Time` / `tEnd` = 代数方程式が失敗した時刻、そこまでの軌道（報告した角に届いていない）を返していました。警告は `Regularized` だけでした。
+
+### 8.2 仕様（利用者の決定）
+
+- `Regularization="auto"` の正則化した区間（代数方程式が解けなかったあと）では、電圧崩壊（`StopOnVoltageCollapse` / `StopVoltage`）だけを判定します。`StopOnOutOfStep` の角と `StopOnFrequency` の速度は見ません（`solve` の `stop_event` に `l_watch` を加え、やり直しでは false）。
+- `Regularization=true`（最初から正則化）は従来どおり角と速度も判定します。
+- 正則化したやり直しがどの理由で止まっても（電圧崩壊 flag 3、閾値を下回らずに r_window の終わり・ソルバーの停止・5000 ステップの上限で flag −1、`TimeLimit` で flag 0）、結果は正則化した区間を止まった時刻まで持ち、`r_tRegularized` はその開始（失敗の時刻）、`output.tEnd` は結果の最後の時刻です。flag −1 の `output.message` は「The simulation stopped at t = （正則化した区間の終わり） s … The algebraic network equations failed: （失敗の理由）」に続けて、これまでどおり電圧崩壊でない理由（「… so this is a numerical failure, not a voltage collapse.」）を書きます。正則化した式がまったく積分できないとき（初期条件の失敗、積分のエラー）は、これまでどおり結果は失敗の時刻で終わり、`r_tRegularized` は NaN です。
+- `output.nPhasesDone` は止まった相より前の相の数（`tp − 1`）で、値は変わりません（止まった相が結果に入るようになったため式だけ直しました）。
+- 新しい公開メンバーはありません。help（`simulate`、`SolverODE.solve`、`ResultODE`）と `DefaultTimeSimulation.json` の `Regularization` の説明を直しました（version は上げていません）。
+
+### 8.3 結果（MATLAB R2026b）
+
+| 計算 | flag | 停止の時刻 | 内容 |
+|---|---|---|---|
+| 6 母線、`Regularization=false` | −1 | 8.60655 s | 代数方程式の失敗 |
+| 6 母線、既定（auto, StopOnOutOfStep=true） | **3** | 8.61671 s | B004 < 0.02 pu。r_tRegularized = 8.60655 s。正則化した区間で EL005 の角は 180 deg を越えるが止めない |
+| 6 母線、`Regularization=true` | 2 | 8.63616 s | EL005 が −180 deg（従来どおり） |
+| 6 母線、`Regularization=true, StopOnOutOfStep=false` | 3 | 8.63616 s（2 の約 1 µs 後） | B004 |
+| IEEE39 の負荷ランプ（F141）、`Regularization=false` | −1 | 17.163742 s | |
+| IEEE39、既定（auto, StopOnOutOfStep=true） | **3** | 17.167622 s | B020（最低 B020 0.02、B034 0.18、B019 0.309）。StopOnOutOfStep=false と同じ |
+| IEEE39、`Regularization=true` | 2 | 17.169212 s | ET040（B020 minus B034）が −180 deg |
+| IEEE39、`Regularization=true, StopOnOutOfStep=false` | 3 | 17.169212 s | B020 |
+
+- `Regularization=true` では崩壊する母線の位相子が回るので、既定の StopOnOutOfStep=true だと電圧が 0.02 pu を下回る直前に枝の角で flag 2 になります（6 母線・IEEE39・I111 の 3 母線系統の地絡のどれも）。true で電圧崩壊を判定したいときは `StopOnOutOfStep=false` を付けます（決定どおり true の判定は変えていません）。
+
+### 8.4 テスト（guilda-verification）
+
+- F141: 共通設定の `StopOnOutOfStep=false` を外し既定（true）に戻しました（IEEE39 の auto はそのままで flag 3）。`Regularization=true` の 3 か所（ランプ、3 母線の地絡、`StopOnVoltageCollapse=false`）には `StopOnOutOfStep=false` を付け、ランプの節に「既定の true は ET040 で flag 2」を加えました。load-ZIP の flag −1 の節は、正則化した区間（失敗 + 0.05 s まで）を持つ、`r_tRegularized` = 失敗の時刻、新しいメッセージ、に直しました。
+- F141 の新しい節 `AutoJudgesOnlyTheVoltageCollapseInItsRegularizedPart`: 上の 6 母線の例（既定で flag 3・B004・8.6167 s、正則化した区間を持ち r_tRegularized = 失敗の時刻、その区間で EL005 の角が 180 deg を越える、true は EL005 で flag 2、true で止めなければ直後に flag 3）。
+- `TimeLimit` で正則化した区間が止まる経路は、壁時計に依存するのでテストにしていません（コードでは flag 0 で区間を残します）。

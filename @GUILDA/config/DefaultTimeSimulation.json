@@ -70,7 +70,7 @@
             "true",
             "auto"
         ],
-        "Description": "Network equations: false algebraic; true integrated with the time constant RegularizationTime; auto algebraic, and from the last solved point with RegularizationTime when the solver fails (with a warning), to judge a voltage collapse (flag = 3) when a bus voltage falls below StopVoltage; auto is false without StopOnVoltageCollapse"
+        "Description": "Network equations: false algebraic; true integrated with the time constant RegularizationTime; auto algebraic, and from the last solved point with RegularizationTime when the solver fails (with a warning), to judge a voltage collapse (flag = 3) when a bus voltage falls below StopVoltage (only the voltage is judged there, not StopOnOutOfStep or StopOnFrequency); auto is false without StopOnVoltageCollapse"
     },
     "RegularizationTime":{
         "Value": 1e-4,
