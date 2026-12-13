@@ -21,7 +21,7 @@ classdef induction_1st < component.motor.abstract
 % into the circuit, $\omega_r = 1 - s$)
 % ```math
 % 2H\dot{s} = T_m - T_e, \quad
-% T_m = T_0\,(A\omega_r^2 + B\omega_r + C), \quad
+% T_m = T_0\,(A\omega_r^2 + B\omega_r + C)\,\omega_r^m, \quad
 % T_e = |I|^2\,\mathrm{Re}\,Z_p(s) = \frac{|I_r|^2 R_r}{s}
 % ```
 % ```math
@@ -30,7 +30,8 @@ classdef induction_1st < component.motor.abstract
 % ```
 % with $I_r$ the rotor current. $T_e$ is the air-gap power, the torque in per unit at
 % synchronous speed. The current injected into the bus is $-I - jB_cV$. The rotor equation
-% is Kundur Eq. 7.104, the load torque Eq. 7.81, the circuit Fig. 7.7 and the torque-slip
+% is Kundur Eq. 7.104, the load torque Eqs. 7.80 and 7.81 (with $\max(\omega_r, 0)^m$ for
+% $\omega_r^m$, see component.motor.abstract), the circuit Fig. 7.7 and the torque-slip
 % relation Eq. 7.55 (Kundur Sect. 7.2.2).
 %
 % This model is the simplified representation of Kundur Sect. 7.2.6 (p. 304): the rotor
@@ -51,7 +52,7 @@ classdef induction_1st < component.motor.abstract
 % bus = net.add_bus();
 % im  = bus.add_component("motor-induction1", "P", -0.5, "Q", -0.2);
 % im.sv_x                          % s
-% im.tab_parameter.dynamics        % Rs, Xs, Xm, Rr, Xr, H, A, B, C
+% im.tab_parameter.dynamics        % Rs, Xs, Xm, Rr, Xr, H, A, B, C, m
 % ```
 %
 % See also component.motor.abstract, component.motor.induction_3rd, Bus.add_component
