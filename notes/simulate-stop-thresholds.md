@@ -105,3 +105,14 @@ F141 の再現例（IEEE39Bus、発電機はすべて gen-classical、定電力�
 - 停止のオプション 8 つ（`StopOnOutOfStep`、`StopAngle`、`StopOnFrequency`、`StopFrequency`、`StopOnVoltageCollapse`、`StopVoltage`、`Regularization`、`RegularizationTime`）は `GUILDA.setting("TimeSimulation", 名前=値)` で変えられ、次の `net.simulate` の既定になることを F143 で確かめました。JSON の `Valid` は `simulate` の `arguments` と同じ範囲です（変更なし）。
 - 全区間を要る呼び出しに `StopOnOutOfStep=false` を付けました: ハンズオン「過渡安定度」段階 1（除去時間 0.10/0.20 s の比較の図）と段階 2（`resFull`、止めない計算）、検証リポジトリの `time_response.m`（文献の波形と判定の再現）、F143 の止めない計算との比較。
 - **未解決（要判断）:** `judge_out_of_step` は軌道だけで判定する（基準の発電機から 360°）ので、局所的な角 180° で止まった結果（flag 2）はふつう `"incomplete"` になります。ハンズオン「過渡安定度」段階 3・4 の `is_stable`（`StopOnOutOfStep=true` を明示）は `"incomplete"` でエラーにし、`find_cct` が止まります。これは局所的な角の判定（§2）を入れた時点からで、既定の変更とは別です。段階 2 の「止めた結果も judge_out_of_step で "out-of-step"」の文も今は成り立ちません。
+
+## 7. flag 2 の結果を `judge_out_of_step` で脱調とする（2026-12-14、`fix/judge-out-of-step-flag2`）
+
+- 利用者の決定で、§6 の未解決を次のように直しました。`ResultODE.judge_out_of_step` は `flag = 2`（StopOnOutOfStep で止まった結果）を、`Reference` と `Threshold` によらず `"out-of-step"` とします。新しい公開メンバーは加えていません（結果が持つ `flag` と `output.outOfStep` を読むだけ）。
+  - `Time`: 止まった時刻 `output.outOfStep.Time`。基準からの角が `Threshold` をそれより前に超えていれば、その時刻（早い方）。
+  - `Units`: 軌道で `Threshold` を超えた機器に、止まった機器か枝 `output.outOfStep.Unit` を加えたもの（枝のタグも入ります）。
+  - `output.outOfStep` のない `flag = 2`（利用者がデータから作った結果など）は、結果の終わりの時刻で `"out-of-step"`。
+  - `MaxAngle`、`Reference`、`Threshold` は従来どおり軌道から。`flag` が 1、2 以外（0、3、4、−1）は従来どおり軌道だけで判定し、超えていなければ `"incomplete"`。
+- ハンズオン「過渡安定度」段階 3・4 の `find_cct` / `is_stable` は最後まで動き、臨界除去時間は以前の保存出力と同じ（元の系統 0.1559〜0.1565 s など）。変わった値は段階 4 の PSS なしの対策 D（0.2046 → 0.2029 s、本文の「約 0.205 秒」を「約 0.203 秒」に）と、段階 3 の脱調した場合の `MaxAngle`（360 → 約 215〜233°、止める角が局所的な 180° になったため。本文を直しました）。段階 3 の臨界の両側を重ねる図は `StopOnOutOfStep=false` にしました（脱調する側を終わりの時刻まで描くため）。
+- 段階 1 の判定の基準、段階 2・Step 6 の `judge_out_of_step` の説明に「StopOnOutOfStep で止めた結果も脱調」を加えました。
+- テスト（guilda-verification）: F38 の flag 2 の節を新しい判定に（flag 0 は "incomplete"、outOfStep のない flag 2、Threshold を先に超えた時刻）、新しい節 `ARunStoppedByStopOnOutOfStepIsOutOfStepAtTheTimeOfTheStop`（medium、既定の停止で EL007）、F40 の判定の 2 行。
