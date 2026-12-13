@@ -23,7 +23,7 @@ function [result, flag, output] = calculate_continuation_powerflow(obj, opt)
 % - `Verbose` — Print lambda at each step. Default: GUILDA.setting (false).
 % - `Limits` — Operating limits applied along the path: a subset of "Q" (PV to PQ at the Q limits of the generators), "V" (stop at Vmin/Vmax of a bus), "S" (stop at Smax of a branch), or "all" / "none". Default: GUILDA.setting ("none"). See ResultCPF.tab_switch and tab_stop.
 % - `PlotFcn` — Live display during the calculation: "pvcurve" draws |V| of every bus against lambda and extends the lines at each step; a function handle is called at the starting point and each step as stop = f(x, optimValues, state) (x the complex bus voltages; optimValues.iteration, .lambda, .correctorIterations; state "init", "iter", "done"), and a true stop ends the path there; "none" draws nothing. The PV curves after the calculation: result.plot_pvcurve(). Default: GUILDA.setting ("none").
-% - `Progress` — Progress display: "dialog" (a dialog that opens at the start of the calculation and closes at its end, showing the step and lambda; inside the GUILDA app a dialog of the app window), "disp" (one line per step in the Command Window) or "none"; true is "dialog" and false "none". Default: GUILDA.setting ("dialog").
+% - `Progress` — Progress display: "dialog" (a dialog that opens at the start of the calculation and closes at its end, with the stages Searching the nose, Searching the low-voltage solution and Building the result; up to the nose the bar follows the smallest singular value of the power flow Jacobian toward 0 (1 - σmin/σmin at the start), after the nose the load factor back toward 1 (1 - λ/λmax); a path that stops earlier at a limit or MaxIteration goes to the last stage with the reason; inside the GUILDA app a panel of the app window), "disp" (the stages and one line per step in the Command Window) or "none"; true is "dialog" and false "none". Default: GUILDA.setting ("dialog").
 % - `Export` — Call result.export after the calculation: true for the default file name, or the file name. Default: false.
 %
 % <@Examples>
@@ -73,9 +73,10 @@ function [result, flag, output] = calculate_continuation_powerflow(obj, opt)
 
     % The progress display starts before the data of the path is built and goes to the
     % solver; it closes at the end of the calculation or on an error
-    prog   = ProgressGUILDA(opt.Progress, "Continuation power flow");
+    % (the stages and their meters: see SolverCPF.solve)
+    prog   = ProgressGUILDA(opt.Progress, "Continuation power flow", ...
+        Stages=["Searching the nose", "Searching the low-voltage solution", "Building the result"], Weights=[0.45, 0.45, 0.1]);
     c_prog = onCleanup(@() delete(prog));
-    prog.update("Continuation power flow...");
     sct_solve = sct_options;
     sct_solve.Progress = prog;
     [result, flag, output] = obj.solver_CPF.solve(obj, sct_solve);

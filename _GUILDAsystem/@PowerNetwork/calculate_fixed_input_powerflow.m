@@ -185,7 +185,8 @@ function stop = show_iteration(prog, r, r0, r_tol, k, n_max, s_solver)
     stop   = false;
     r_frac = 1;
     if ~(r <= r_tol)           % NaN too: the iteration part only
-        r_frac = min(max(max(log(r0/r)/log(r0/r_tol), k/n_max), 0), 1);
+        r_ref  = max(r0, r);       % a residual above its start gives 0
+        r_frac = min(max(max(log(r_ref/r)/log(r_ref/r_tol), k/n_max), 0), 1);
     end
     prog.update(r_frac, sprintf("%s: iteration %d, residual %.2e (tolerance %.1e)", s_solver, k, r, r_tol));
 end

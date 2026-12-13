@@ -229,7 +229,8 @@ function f_iter = iteration_meter(prog, f_r, r0, r_tol, r_max, s_step)
         r = f_r(x);
         r_frac = 1;
         if ~(r <= r_tol)       % NaN too: the step part only
-            r_frac = max(log(r0/r)/log(r0/r_tol), k/r_max);
+            r_ref  = max(r0, r);   % a residual above its start gives 0
+            r_frac = max(log(r_ref/r)/log(r_ref/r_tol), k/r_max);
         end
         prog.update(min(max(r_frac, 0), 1), sprintf(s_step + ", residual %.2e (tolerance %.1e)", k, r, r_tol));
     end

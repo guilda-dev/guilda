@@ -22,15 +22,22 @@ function [result,flag,output] = solve(obj, net, sct_options)
         output  % Details: message, iterations, correctorIterations.
     end
     t0 = tic;
-    % Progress: the step and lambda in a dialog or a line. A ProgressGUILDA given by the
-    % caller is used as it is; the result keeps the mode
+    % Progress: the stages Searching the nose, Searching the low-voltage solution, Building
+    % the result. Up to the nose the meter is 1 - sigma/sigma0 (sigma the smallest singular
+    % value of the Jacobian, rv_sigma, which goes to 0 at the nose; sigma0 its value at the
+    % start); once lambda decreases (the nose is passed) it is 1 - lambda/lambda_max (lambda
+    % going back to 0, where the path ends at the low-voltage solution). A path that ends
+    % earlier (a limit, MaxIteration, PlotFcn) goes to the last stage with the reason. A
+    % ProgressGUILDA given by the caller is used as it is; the result keeps the mode
     prog = "none";
     if isfield(sct_options, "Progress"); prog = sct_options.Progress; end
     if ~isa(prog, "ProgressGUILDA")      % a mode: a display made here closes at the end or on an error
-        prog   = ProgressGUILDA(prog, "Continuation power flow");
+        prog   = ProgressGUILDA(prog, "Continuation power flow", ...
+            Stages=["Searching the nose", "Searching the low-voltage solution", "Building the result"], Weights=[0.45, 0.45, 0.1]);
         c_prog = onCleanup(@() delete(prog));  %#ok<NASGU>
     end
     sct_options.Progress = prog.mode;
+    prog.set_stage(1, sprintf("Starting at the load factor 1+λ = %.4f", 1 + sct_options.InitialLambda));
     check_network(net, sct_options.LoadBus);
 
     useInt = sct_options.UseInternalState;
@@ -75,6 +82,9 @@ function [result,flag,output] = solve(obj, net, sct_options)
     rv_N     = zeros(1,0);
     [rv_sigma, rm_part] = stability_index(st, x_current, numel(net.a_Bus));
     g_current = limit_values(lim, st.w, sol, Ymat);
+    r_sigma0  = rv_sigma(1);
+    r_lamMax  = x_current(end);
+    l_nose    = false;           % the nose is passed (lambda decreased)
 
     l_plot   = ~isequal(sct_options.PlotFcn, "none");
     l_halted = false;
@@ -130,7 +140,20 @@ function [result,flag,output] = solve(obj, net, sct_options)
             end
         end
 
-        prog.update(sprintf("Continuation power flow: step %d, lambda = %.4g", Iteration, x_current(end)));
+        r_lam = x_current(end);
+        if ~l_nose && r_lam < r_lamMax
+            l_nose = true;
+            prog.set_stage(2, sprintf("The nose is passed at the load factor 1+λ = %.4f", 1 + r_lamMax));
+        end
+        r_lamMax = max(r_lamMax, r_lam);
+        if l_nose
+            prog.update(1 - r_lam/r_lamMax, sprintf("step %d, load factor 1+λ = %.4f (nose 1+λ = %.4f)", ...
+                Iteration, 1 + r_lam, 1 + r_lamMax));
+        else
+            prog.update(1 - rv_sigma(end)/r_sigma0, sprintf("step %d, load factor 1+λ = %.4f" + newline + ...
+                "smallest singular value of the Jacobian %.3g (%.3g at the start, 0 at the nose)", ...
+                Iteration, 1 + r_lam, rv_sigma(end), r_sigma0));
+        end
         if l_plot && f_step(sol(:,end), N, Iteration, "iter")
             l_halted = true;
             break
@@ -175,6 +198,8 @@ function [result,flag,output] = solve(obj, net, sct_options)
                                  "Increase MaxIteration or StepSize.", output.iterations, r_lambdaMax);
     end
 
+    prog.set_stage(3, output.message);
+
     % Operating point of each step (variable map, component currents) and the stability
     % information: weak buses at the nose (participation in the smallest singular value,
     % average |V| sensitivity from the first point) and the loading margin [pu]
@@ -201,6 +226,7 @@ function [result,flag,output] = solve(obj, net, sct_options)
 
     result = ResultCPF(net, obj, sct_options, flag, output, t0, ...
                        sv_bus, rv_lambda, cm_Vbus, rm_x, rm_xPrd, tab_switch, tab_stop, sct_point);
+    prog.update(1);
 end
 
 
