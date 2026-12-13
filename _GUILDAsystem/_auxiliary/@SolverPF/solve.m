@@ -27,11 +27,28 @@ function [cv_V, flag, output, cm_Vhistory, rv_step] = solve(obj, cm_Y, tab_PFcon
     sct_eq = struct("tab", tab_PFcondition, "f_res", f_res, "f_jac", f_jac, "f_grad", f_grad);
     [cv_V0, l_warm] = initial_voltage(obj, tab_PFcondition, sv_bus, sct_options.WarmStart);
 
+    % Progress: stage 2 "Iteration" of Preparing, Iteration, Building the result (the stages
+    % of net.calculate_powerflow); its meter is set by run_method. A ProgressGUILDA given by
+    % the caller is used as it is
+    prog = "none";
+    if isfield(sct_options, "Progress"); prog = sct_options.Progress; end
+    if ~isa(prog, "ProgressGUILDA")      % a mode: a display made here closes at the end or on an error
+        prog   = ProgressGUILDA(prog, "Power flow", Stages=["Preparing", "Iteration", "Building the result"], Weights=[0.1, 0.8, 0.1]);
+        c_prog = onCleanup(@() delete(prog));  %#ok<NASGU>
+    end
+    sct_options.Progress = prog;
+    s_start = "from the flat start";
+    if l_warm
+        s_start = "from the kept solution (WarmStart)";
+    end
+    prog.set_stage(2, sprintf("Solver %s, %s", sct_options.Solver, s_start));
+
     [cv_V, flag, output, cm_Vhistory, rv_step] = run_method(cm_Y, sct_eq, cv_V0, sct_options);
     if l_warm && any(flag == [0 -2])   % the kept solution did not converge: once more from the flat start
         if sct_options.Verbose
             fprintf("Power flow: the kept solution (WarmStart) did not converge; solving again from the flat start.\n");
         end
+        prog.set_stage(2, sprintf("Solver %s: the kept solution did not converge; again from the flat start", sct_options.Solver));
         cv_V0 = initial_voltage(obj, tab_PFcondition, sv_bus, false);
         [cv_V, flag, output, cm_Vhistory, rv_step] = run_method(cm_Y, sct_eq, cv_V0, sct_options);
         output.message = append(output.message, ' The calculation from the kept solution (WarmStart) did not converge, so it was solved again from the flat start.');
@@ -86,20 +103,16 @@ function [cv_Vbus,flag,output,cm_Vhistory,rv_step] = run_method(cm_Y, sct_eq, cv
     r_tol  = sct.Tolerance;
     n_max  = sct.MaxIteration;
     l_plot = ~isequal(sct.PlotFcn, "none");
-    % Progress: the iteration (the virtual time of "dynamic") in a dialog or a line, through
-    % f_iter of the method next to PlotFcn. A ProgressGUILDA given by the caller is used as it is
-    prog = "none";
-    if isfield(sct, "Progress"); prog = sct.Progress; end
-    if ~isa(prog, "ProgressGUILDA")      % a mode: a display made here closes at the end or on an error
-        prog   = ProgressGUILDA(prog, "Power flow");
-        c_prog = onCleanup(@() delete(prog));  %#ok<NASGU>
-    end
-    f_iter = [];
-    if prog.mode ~= "none" && sct.Solver == "dynamic"
-        f_iter = @(x, k, ~) prog.update(sprintf("Power flow (dynamic): virtual time %.0f", k));
-    elseif prog.mode ~= "none"
-        f_iter = @(x, k, ~) prog.update(sprintf("Power flow (%s): iteration %d", sct.Solver, k));
-    end
+    prog   = sct.Progress;              % the ProgressGUILDA of solve
+    % Progress: the meter of the iteration stage (iteration_meter), through f_iter of the
+    % method next to PlotFcn. Its residual is the one of the convergence test of the method,
+    % the largest |F| of the power equations (for "gradient" and "dynamic" the largest |dP|
+    % and |dQ|, the same values since their fixed angles and voltages stay at the set
+    % values), computed in f_iter from the iterate x, which is all that f_iter receives
+    n_bus  = height(tab);
+    f_r    = @(cv_V) full(max(abs(sct_eq.f_res(reshape([real(cv_V), imag(cv_V)].', [], 1)))));
+    r0     = f_r(cv_V0);
+    l_prog = prog.mode ~= "none";
     s_display = "none";
     if sct.Verbose
         s_display = "iter";
@@ -122,6 +135,11 @@ function [cv_Vbus,flag,output,cm_Vhistory,rv_step] = run_method(cm_Y, sct_eq, cv
         tab.Varg0 = angle(cv_V0);     % initial voltages of MethodDynamic
         tab.V0    = abs(cv_V0);
         md = MethodDynamic(Y=cm_Y, PFcondition=tab, Tolerance=r_tol);
+        f_iter = [];
+        if l_prog     % the step part: the virtual time over its limit 1e4 (see MethodDynamic)
+            f_iter = iteration_meter(prog, @(Y) f_r(Y(2*n_bus+1:3*n_bus) .* exp(1j*Y(1:n_bus))), ...
+                r0, r_tol, 1e4, "dynamic: virtual time %.4g");
+        end
         md.f_iter = f_iter;
         if l_plot
             md.f_iter = live_residual(sct.PlotFcn, sct.Solver, sct_eq.f_res, sct_eq.tab, r_tol);
@@ -163,6 +181,14 @@ function [cv_Vbus,flag,output,cm_Vhistory,rv_step] = run_method(cm_Y, sct_eq, cv
                 ConvTol=r_tol, MaxIter=auto(n_max, 400), MaxFunEvals=auto(GUILDA.config("PowerFlowCalculation", "FsolveMaxFunctionEvaluations"), 0), Display=s_display, ...
                 UseParallel=GUILDA.config("PowerFlowCalculation", "FsolveUseParallel"), Feature='Solver="fsolve" of the power flow');
     end
+    f_iter = [];
+    if l_prog && sct.Solver == "gradient"
+        f_iter = iteration_meter(prog, @(xp) f_r(xp(n_bus+1:end) .* exp(1j*xp(1:n_bus))), ...
+            r0, r_tol, mt.MaxIter, "gradient: iteration %d");
+    elseif l_prog
+        f_iter = iteration_meter(prog, @(x) f_r(x(1:2:end) + 1j*x(2:2:end)), ...
+            r0, r_tol, mt.MaxIter, sct.Solver + ": iteration %d");
+    end
     mt.f_iter = f_iter;
     if l_plot
         mt.f_iter = live_residual(sct.PlotFcn, sct.Solver, f_res, tab, r_tol);
@@ -181,6 +207,32 @@ function [cv_Vbus,flag,output,cm_Vhistory,rv_step] = run_method(cm_Y, sct_eq, cv
     [rm_x, flag, output, rm_hist, rv_step] = mt.solve();
     cv_Vbus     = rm_x(1:2:end) + 1j*rm_x(2:2:end);
     cm_Vhistory = rm_hist(1:2:end,:) + 1j*rm_hist(2:2:end,:);
+end
+
+
+function f_iter = iteration_meter(prog, f_r, r0, r_tol, r_max, s_step)
+% f_iter of a Method class that gives the iteration stage of prog its measured fraction:
+% the larger of the log distance of the residual r = f_r(x) from r0 (start) to r_tol,
+% log(r0/r)/log(r0/r_tol), and the step k/r_max, clipped to [0, 1] (1 once r <= r_tol;
+% a residual that grows gives 0 and the bar stays). The detail is "<s_step>, residual r
+% (tolerance r_tol)". The residual is evaluated at "init", "done" and at most every 0.05 s
+% of "iter", so that a method with many cheap iterations ("gradient") is not slowed down
+    t_last = [];
+    f_iter = @meter;
+
+    function stop = meter(x, k, s_state)
+        stop = false;
+        if s_state == "iter" && ~isempty(t_last) && toc(t_last) < 0.05
+            return
+        end
+        t_last = tic;
+        r = f_r(x);
+        r_frac = 1;
+        if ~(r <= r_tol)       % NaN too: the step part only
+            r_frac = max(log(r0/r)/log(r0/r_tol), k/r_max);
+        end
+        prog.update(min(max(r_frac, 0), 1), sprintf(s_step + ", residual %.2e (tolerance %.1e)", k, r, r_tol));
+    end
 end
 
 
