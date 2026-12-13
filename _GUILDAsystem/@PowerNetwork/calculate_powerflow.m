@@ -29,7 +29,7 @@ function [result, flag, output] = calculate_powerflow(obj, opt)
 % - `MaxIteration` — Maximum number of iterations; NaN for the automatic value of the method (see SolverPF). Default: GUILDA.setting (NaN).
 % - `Verbose` — Print the progress of each iteration. Default: GUILDA.setting (false).
 % - `WarmStart` — true starts from the last converged solution kept by net.solver_PF when it was solved for the same bus tags; false from the flat start (see SolverPF). A run from the kept solution that ends with flag 0 or -2 is solved once more from the flat start; flag, output and the history are those of that run, and output.message says so (Verbose=true also prints one line). Default: GUILDA.setting (true).
-% - `Progress` — Progress display: "dialog" (a dialog that opens at the start of the calculation and closes at its end, showing the iteration; inside the GUILDA app a dialog of the app window), "disp" (one line per iteration in the Command Window) or "none"; true is "dialog" and false "none". Default: GUILDA.setting ("dialog").
+% - `Progress` — Progress display: "dialog" (a dialog that opens at the start of the calculation and closes at its end, with the stages Preparing, Iteration and Building the result; during the iteration the bar follows the residual of the convergence test toward Tolerance, or the iteration toward MaxIteration when that is further, see SolverPF; inside the GUILDA app a panel of the app window), "disp" (the stages and the iteration with its residual, at most every 0.05 s, in the Command Window) or "none"; true is "dialog" and false "none". Default: GUILDA.setting ("dialog").
 % - `PlotFcn` — Live display during the calculation (every Solver): "residual" draws one bar per power equation (two per bus) with its |residual|, updated during the iterations; a function handle is called at every iterate as stop = f(x, optimValues, state) (x the complex bus voltages; optimValues.iteration, .fval = residuals, .residual = the largest, .time = virtual time for "dynamic"; state "init", "iter", "done"), and a true stop ends the calculation with flag -1; "none" draws nothing. The figure after the calculation: result.plot_voltage(). Default: GUILDA.setting ("none").
 %
 % <@Examples>
@@ -66,9 +66,9 @@ function [result, flag, output] = calculate_powerflow(obj, opt)
 
     % The progress display starts before the data is gathered and goes to the solver; it
     % closes at the end of the calculation or on an error
-    prog   = ProgressGUILDA(opt.Progress, "Power flow");
+    prog   = ProgressGUILDA(opt.Progress, "Power flow", Stages=["Preparing", "Iteration", "Building the result"], Weights=[0.1, 0.8, 0.1]);
     c_prog = onCleanup(@() delete(prog));
-    prog.update("Power flow (" + opt.Solver + ")...");
+    prog.set_stage(1, "Gathering the power flow conditions of the buses");
     sct_PFcondition = obj.get_pf_condition(Display=false);
     tab_PFcondition = sct_PFcondition.Bus;
     sv_bus = string(tab_PFcondition.Properties.RowNames);
@@ -79,7 +79,7 @@ function [result, flag, output] = calculate_powerflow(obj, opt)
     sct_solve.Progress = prog;
     [cv_V, flag, output, cm_Vhistory, rv_step] = obj.solver_PF.solve(cm_Y, tab_PFcondition, sct_solve);
     r_elapsed = toc(t0);
-    delete(c_prog);
+    prog.set_stage(3, output.message);
     if ~(flag > 0)   % WhenFailed of GUILDA.setting: a warning, an error or the message
         switch GUILDA.config("PowerFlowCalculation", "WhenFailed")
             case "WARN" ; show_msg("warning", "GUILDA:PowerNetwork:PowerflowNotConverged", output.message)
@@ -92,12 +92,14 @@ function [result, flag, output] = calculate_powerflow(obj, opt)
     % "powerflow(tab)" builds a table and only "GUILDAorigin" the ResultPF and its snapshot
     if opt.Format == "V"
         result = cv_V;
+        prog.update(1);
         return
     end
     cv_I  = cm_Y*cv_V;
     cv_S  = cv_V .* conj(cv_I);
     if opt.Format == "powerflow(mat)"
         result = [cv_V, cv_I, real(cv_S), imag(cv_S)];
+        prog.update(1);
         return
     end
     tab_pf = table(cv_V, cv_I, real(cv_S), imag(cv_S), 'VariableNames', ["V","I","P","Q"], 'RowNames', sv_bus);
@@ -110,5 +112,6 @@ function [result, flag, output] = calculate_powerflow(obj, opt)
                 "rv_step", rv_step, "tab_PFcondition", tab_PFcondition);
             result = ResultPF(tab_pf, cm_Y, struct(obj, false), sct_solver);
     end
+    prog.update(1);
 end
 

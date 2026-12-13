@@ -71,10 +71,16 @@ classdef SolverPF < auxiliary
 % - solve takes the Name-Value options of net.calculate_powerflow as they are (Solver,
 %   Tolerance, MaxIteration, Verbose, WarmStart, PlotFcn, Progress). The settings without an option
 %   (<Solver><option>) are read from GUILDA.config where they are used.
-% - `Progress` (progress display of the iteration, through f_iter of the Method class next
-%   to PlotFcn): "dialog", "disp", "none", true or false (see ProgressGUILDA), or a
-%   ProgressGUILDA made by the caller (net.calculate_powerflow makes one before it gathers
-%   the data). A struct without the field shows nothing ("none").
+% - `Progress` (progress display, through f_iter of the Method class next to PlotFcn):
+%   "dialog", "disp", "none", true or false (see ProgressGUILDA), or a ProgressGUILDA made
+%   by the caller with the stages Preparing, Iteration, Building the result
+%   (net.calculate_powerflow makes one before it gathers the data). solve starts stage 2,
+%   Iteration; its measured fraction is the larger of the log distance of the residual of
+%   the convergence test from its start r0 to Tolerance, log(r0/r)/log(r0/Tolerance), and
+%   the iteration over MaxIteration (for "dynamic" the virtual time over its limit 1e4),
+%   with the detail "<solver>: iteration k, residual r (tolerance Tol)". The residual is
+%   computed from the iterate at most every 0.05 s. A struct without the field shows
+%   nothing ("none").
 %
 % <@Examples>
 % ```matlab

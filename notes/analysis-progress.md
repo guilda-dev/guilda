@@ -51,3 +51,27 @@
 - 設定: 4 つの解析の `Progress` の説明から「0.5 秒」を除いた。新しいセクション `Export`(`DefaultExport.json`、`ReportProgress`・`VideoProgress`・`NetworkProgress`・`ResultProgress`、none|disp|dialog、既定 dialog)。書き出しのメソッドへの配線はまだ(別セッション C)。
 - 残り: PF/OPF/CPF の段階と測る量(セッション B)、書き出しと GUI(`DrawerGUILDA.run_code` の不定の `uiprogressdlg` を含む、セッション C)。
 - 注意: MATLAB を起動してから最初の図を開くときは 5〜6 秒かかる(`waitbar` でも同じ、`-nodesktop` で計測)。以前は 0.5 秒未満の計算ではダイアログを開かなかったので、起動直後の短い潮流計算で初めてこの時間が見えるようになる。
+
+## 潮流計算・最適潮流計算・連続潮流計算の段階と測る量(2026-12-13、`feature/progress-meter-pf`)
+
+- 方針(ユーザーと決定): 各解析が段階を宣言し、段階の中では測った量だけでバーを進める。詳細の文には測った量を出す。バーは戻らない(ProgressGUILDA/DrawerProgressDialog が最大値を保つ)。
+- 潮流計算(`calculate_powerflow`、`SolverPF.solve`): Preparing(測らない)→ Iteration → Building the result、重み [0.1, 0.8, 0.1]。Iteration の割合は max( log(r_ref/r)/log(r_ref/Tol), k/MaxIteration ) を [0,1] に丸めたもの。r は収束判定の残差(最大 |F|)、r_ref = max(r0, r)(r0 は開始時の残差。開始時より大きい残差は 0 になり、バーは留まる)。r ≤ Tol で 1。詳細は `<Solver>: iteration k, residual r (tolerance Tol)`。
+  - 残差は Method クラスの `f_iter` には渡らないので、`SolverPF.solve` の f_iter(private `iteration_meter`)が反復点 x から `power_equation` の残差で計算する(Method クラスと f_iter の形は変えない)。gradient と dynamic の収束判定(最大 |dP|・|dQ|)は、固定する角度・電圧が設定値のままなので同じ値になる。
+  - 計算は "init"・"done" と、"iter" では 0.05 秒に 1 回まで(gradient のように反復が多く安いときに遅くしないため。"disp" の行もそれだけになる)。
+  - dynamic(MethodDynamic、仮想時間)は同じ残差を使い、ステップ側は仮想時間 / 上限 1e4。
+  - WarmStart の解が収束せず平坦な初期値から解き直すときは Iteration を始め直す(バーは戻らない)。
+- 入力固定の潮流計算(`calculate_fixed_input_powerflow`): 同じ 3 段階、重み [0.2, 0.7, 0.1]、題名を "Fixed-input power flow" にした。割合は同じ式(残差は f_F の最大 |F|、local 関数 `show_iteration`)。反復が少ないので間引かない。
+- 最適潮流計算(`calculate_optimal_powerflow`、`SolverOPF.solve`): Building the problem → Solving → Building the result、重み [0.15, 0.75, 0.1]。
+  - fmincon: OutputFcn(`record`)で、停止判定と同じ相対量を測る。相対 1 次最適性 = firstorderopt / max(1, ‖∇f(x)‖∞)(その反復点の勾配)、相対制約違反 = constrviolation / max(1, 開始時の制約違反)。実測(IEEE14bus): fmincon の停止メッセージの値と一致(4.425e-07、1.8465e-13)。絶対値の firstorderopt は停止時でも 1.8e-3 で、絶対値では許容誤差に届かない。割合は 2 つの対数距離の遅い方と k/MaxIterations の大きい方。詳細は 2 行(反復とコスト、2 つの相対量と許容誤差)。
+  - linprog/quadprog: 反復の情報がないので Solving は開始位置のまま(詳細 "... with quadprog (no iteration information until it ends)")。
+  - 安定度制約付き OPF: 第 2 段階を "Stability iterations" にし、外側の反復 it/StabilityMaxIteration で測る(各反復の開始で (it−1)/N、固有値の確認後に it/N、詳細に最小減衰比・最大実部と設定した上限だけ)。内側の OPF は "none" のまま。Building the result の詳細はメッセージの 1 行目と最後の外側反復の行。
+- 連続潮流計算(`calculate_continuation_powerflow`、`SolverCPF.solve`): Searching the nose → Searching the low-voltage solution → Building the result、重み [0.45, 0.45, 0.1]。段階名に "Step 1/2:" は付けない(ダイアログが "Stage k/n:" を付けるため)。
+  - 鼻まで: 1 − σmin/σmin0(`stability_index` が毎ステップ計算する `rv_sigma`)。詳細 `step k, load factor 1+λ = …` と σmin(開始時の値と、鼻で 0)。
+  - λ が初めて減ったら鼻を越えたとして第 2 段階: 1 − λ/λmax(λ が 0 に戻ると 1)。詳細 `step k, load factor 1+λ = … (nose 1+λ = …)`。
+  - 限界・MaxIteration・PlotFcn で止まったときは、そのまま Building the result に進み、詳細に output.message(理由)を出す。終わりに update(1)。
+  - 注意(実測、IEEE14bus、LoadBus B009・B014): σmin は初めゆっくり、鼻の近くで速く減る(185 ステップ中 90 ステップで 0.546→0.467、割合 14%。150 ステップで 37%、鼻の直前で約 79%)。測った量どおりだが、第 1 段階の後半でバーが速くなる。
+- `ProgressGUILDA.update` の古い形 `update(s_text, r_fraction)` を削除した。`r_fraction` は `{mustBeNumeric}` で、文字を渡すとエラーになる(以前の形の呼び出しが黙って別の意味にならない)。
+- 終わりの扱い: 各解析は Building the result の最後で `update(1)` を呼び、バーは 100% で閉じる。
+- テスト(guilda-verification): `test_F145_progress_meter`(分類 powerflow・opf・cpf)。記録用の `DebugScript.helper.ProgressRecorder`(ProgressGUILDA の派生、DrawerProgressDialog の `r_value` を毎回記録)をソルバーに渡し、値が減らず段階の終わりまで進むことを確かめる。解析全体の段階の順序は `Progress="disp"` の表示で確かめる。F144 は新しい形に合わせ、古い形がエラーになることを確かめる。
+- 目視: `-nodesktop` で CPF(鼻の手前・鼻の後)と OPF(fmincon の 2 行の詳細)のダイアログを `exportapp` で確認した。長い詳細は折り返して収まる。
+- 残り・未確認: 解析関数の `Progress` オプションはモードだけを受け付ける(ソルバーは ProgressGUILDA も受け付ける)。解析全体での値の記録はテストできないため、ソルバー単位の記録と "disp" の表示で確かめている。アプリの中のパネル表示は未確認。

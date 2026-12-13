@@ -61,17 +61,27 @@ function [sct_solution, flag, output] = solve(obj, prob, x0, tab_bus, tab_compon
     % record below), next to the PlotFcn of the call. Options is the last pair of c_nv.
     [s_solver, c_nv] = obj.optimoption(prob, sct_options);
     [rm_x, rv_k, rv_f, rv_cv] = deal([]);
-    % Progress: the solver and, for fmincon, each iteration (record) in a dialog or a line.
-    % A ProgressGUILDA given by the caller is used as it is
+    % Progress: stage 2 "Solving" of Building the problem, Solving, Building the result (the
+    % stages of net.calculate_optimal_powerflow). For fmincon, record measures each iteration:
+    % the slower of the log distances of the relative first-order optimality and of the
+    % relative constraint violation (the measures of the stopping test of fmincon) from their
+    % start to their tolerances, or the iteration over MaxIterations
+    % when that is further. linprog and quadprog give no iterations: the stage stays at its
+    % start. A ProgressGUILDA given by the caller is used as it is
     prog = "none";
     if isfield(sct_options, "Progress"); prog = sct_options.Progress; end
     if ~isa(prog, "ProgressGUILDA")      % a mode: a display made here closes at the end or on an error
-        prog   = ProgressGUILDA(prog, "Optimal power flow");
-        c_prog = onCleanup(@() delete(prog));  %#ok<NASGU>
+        prog   = ProgressGUILDA(prog, "Optimal power flow", Stages=["Building the problem", "Solving", "Building the result"], Weights=[0.15, 0.75, 0.1]);
+        c_prog = onCleanup(@() delete(prog));
     end
-    prog.update("Optimal power flow (" + s_method + "): solving with " + s_solver + "...");
+    rv_start    = [NaN, NaN];      % relative first-order optimality and constraint violation at the start (record)
+    r_violScale = NaN;             % max(1, constraint violation at the start)
     if s_solver == "fmincon"
         c_nv{end}.OutputFcn = @record;
+        o_fmc = c_nv{end};
+        prog.set_stage(2, sprintf("%s with fmincon (%s)", s_method, o_fmc.Algorithm));
+    else
+        prog.set_stage(2, sprintf("%s with %s (no iteration information until it ends)", s_method, s_solver));
     end
     [sol,fval,flag,output,lambda] = solve(prob,x0,c_nv{:});
     if isstruct(fval)
@@ -214,8 +224,29 @@ function [sct_solution, flag, output] = solve(obj, prob, x0, tab_bus, tab_compon
             rv_k(end+1)     = optimValues.iteration;
             rv_f(end+1)     = optimValues.fval;
             rv_cv(end+1)    = optimValues.constrviolation;
-            prog.update(sprintf("Optimal power flow (fmincon): iteration %d, cost %.6g, constraint violation %.2e", ...
-                optimValues.iteration, optimValues.fval, optimValues.constrviolation));
+            if prog.mode == "none"
+                return
+            end
+            % the relative measures of the stopping test of fmincon: the first-order
+            % optimality over max(1, |gradient of the cost|inf) at the iterate and the
+            % constraint violation over max(1, its value at the start)
+            r_opt  = optimValues.firstorderopt;
+            r_viol = optimValues.constrviolation;
+            if isempty(r_opt);  r_opt  = NaN; end
+            if isempty(r_viol); r_viol = NaN; end
+            if isnan(r_violScale); r_violScale = max(1, r_viol); end
+            rv_r = [r_opt / max([1, norm(optimValues.gradient, Inf)]), r_viol / r_violScale];
+            rv_start(isnan(rv_start)) = rv_r(isnan(rv_start));   % the first iteration with a value is the start
+            % each: 1 at its tolerance, log(r_ref/r)/log(r_ref/tol) above it (r_ref = max(start, r),
+            % so a value above its start gives 0); NaN (not given) is left out by min
+            rv_tol  = [o_fmc.OptimalityTolerance, o_fmc.ConstraintTolerance];
+            rv_ref  = max(rv_start, rv_r);
+            rv_part = log(rv_ref./rv_r) ./ log(rv_ref./rv_tol);
+            rv_part(rv_r <= rv_tol) = 1;
+            r_frac = max(min(rv_part), optimValues.iteration/o_fmc.MaxIterations);
+            prog.update(min(max(r_frac, 0), 1), sprintf("fmincon: iteration %d, cost %.6g" + newline + ...
+                "relative first-order optimality %.2e (tolerance %.1e), relative constraint violation %.2e (tolerance %.1e)", ...
+                optimValues.iteration, optimValues.fval, rv_r(1), rv_tol(1), rv_r(2), rv_tol(2)));
         end
     end
 end
