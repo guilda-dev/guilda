@@ -1,6 +1,6 @@
 # `simulate` の停止条件（脱調・電圧崩壊・回転速度）
 
-基準: ブランチ `feature/simulate-stop-thresholds`（`develop` 2ed4bc9 から、6c3b2db をマージ）、2026-12-13。数値は MATLAB R2026b で計測しました。前提: [voltage-collapse-detection.md](voltage-collapse-detection.md)。
+基準: ブランチ `feature/simulate-stop-thresholds`（`develop` 2ed4bc9 から、c674f2c までをマージ）、2026-12-13。数値は MATLAB R2026b で計測しました。前提: [voltage-collapse-detection.md](voltage-collapse-detection.md)。
 
 ## 1. 仕様（利用者の決定）
 
@@ -88,10 +88,13 @@ F141 の再現例（IEEE39Bus、発電機はすべて gen-classical、定電力�
 - F141: 改名、`StopOnVoltageCollapse=false` の節、切り替えの警告（文面と識別子）、既定 1e-4、1e-6 の遅れと 5000 ステップ未満。
 - F40: 新しい停止位置（EL009）、既定 180 と範囲、解列した発電機を見ない節、`StopNoRotorAngle` の節を「発電機 1 台の系統も基準なしに見る」に置き換え。
 - F34: simulate のオプションの並び。F38: コメントのみ。
-- F143（新規）: 2 母線の系統で、発電機の滑り（内部角）、発電機群の分離（枝の角）、±180 の両向きと StopAngle = 120、外乱のない IEEE9・IEEE39 で止まらない、地絡中の母線を見ない、回転速度の停止（flag 4）と設定。
+- F143（新規）: 2 母線の系統で、発電機の滑り（内部角）、発電機群の分離（枝の角）、±180 の両向きと StopAngle = 120、外乱で角が跳んだ区間の始まりでの停止（IEEE9、StopAngle = 90 で t = 1.5 s）、外乱のない IEEE9・IEEE39 で止まらない、地絡中の母線を見ない、回転速度の停止（flag 4）と設定。
+- 角が 90 deg を越えると事象のもう 1 つの零点でコールバックが呼ばれ（続行）、そこからソルバーの刻みが止めない計算と変わります。F143 の滑りの例では止めない計算との差を許容誤差（1e-2 rad）で比べています（IEEE9 の F40 の例は完全に一致）。
+- F40 の `SampleTimeEndsARunTheSolverStopsAtTheTimeItStopped`（large）は約 230 s かかります。`Regularization=false` でも約 116 s で、この変更の前からの重さです（Pmech を 1e3 pu まで増やす例。auto の正則化は 5000 ステップの上限で打ち切られます）。
 
 ## 7. 未対応・判断が必要なもの
 
 - flag 4 で `SimulationIncomplete` の警告を出しています（ブリーフの「flag 2/3 と同じ警告」の解釈。flag 2 と同じく利用者が頼んだ停止なので出さない、という選択もあります）。
 - 回転速度の停止の詳細（機器、ω）は `output.message` だけにあります（新しい出力の欄は加えない決定のため）。
 - 正則化した区間（auto の数 ms）の途中で角や速度の停止が起きたときは、電圧崩壊でないので flag −1 になります（まれ）。
+- auto の正則化した積分は同じ区間の中のやり直しなので、進捗表示の `phase` と `timeoffset` はその区間の値のまま（明示して設定）です。
