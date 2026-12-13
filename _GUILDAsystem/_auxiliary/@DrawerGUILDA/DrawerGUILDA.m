@@ -70,6 +70,7 @@ classdef DrawerGUILDA < auxiliary
         a_listener   % Listener of the history (Changed). <@Type> event.listener
         n_change     % Number of the ended runs of the history; a diagram drawn at a smaller number is out of date. <@Type> double
         h_timer      % Single-shot timer (0.05 s) of the drawing after a run in a visible figure. <@Type> timer
+        progress = []  % Progress dialog of the run of run_code with Progress ([] otherwise). <@Type> DrawerProgressDialog
     end
 
     methods

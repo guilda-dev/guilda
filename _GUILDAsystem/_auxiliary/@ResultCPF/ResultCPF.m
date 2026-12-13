@@ -209,6 +209,6 @@ classdef ResultCPF < ResultBase
         [G, G_pv] = plot_stability_index(obj, opt)
         [G, G_pv] = plot_generator(obj, opt)
         [G, G_pv] = plot_branch(obj, opt)
-        s_file = export(obj, filename)
+        s_file = export(obj, filename, opt)
     end
 end

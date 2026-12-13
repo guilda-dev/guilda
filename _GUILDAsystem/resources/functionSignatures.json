@@ -735,7 +735,8 @@
     "inputs": [
       {"name":"obj","kind":"required","type":"ResultPF"},
       {"name":"filename","kind":"ordered","type":["string","scalar"],"purpose":"Output file; its extension selects the format. Default: string(datetime(\"now\",\"Format\",\"uuMMdd_HHmmss\"))+\"_PowerFlow.csv\"."},
-      {"name":"Table","kind":"namevalue","type":["string","scalar","choices=cellstr([\"bus\",\"branch\"])"],"purpose":"Table written to a CSV or Excel file. Default: \"bus\"."}
+      {"name":"Table","kind":"namevalue","type":["string","scalar","choices=cellstr([\"bus\",\"branch\"])"],"purpose":"Table written to a CSV or Excel file. Default: \"bus\"."},
+      {"name":"Progress","kind":"namevalue","purpose":"\"dialog\", \"disp\" or \"none\" (true: \"dialog\", false: \"none\"). Default: GUILDA.config(\"Export\",\"ResultProgress\")."}
     ],
     "outputs": [
       {"name":"s_file","purpose":"Path of the written file."}
@@ -844,7 +845,8 @@
     "inputs": [
       {"name":"obj","kind":"required","type":"ResultOPF"},
       {"name":"filename","kind":"ordered","type":["string","scalar"],"purpose":"Output file; its extension selects the format. Default: string(datetime(\"now\",\"Format\",\"uuMMdd_HHmmss\"))+\"_OPF.csv\"."},
-      {"name":"Table","kind":"namevalue","type":["string","scalar","choices=cellstr([\"bus\",\"cub\",\"branch\"])"],"purpose":"Table to write. Default: \"bus\"."}
+      {"name":"Table","kind":"namevalue","type":["string","scalar","choices=cellstr([\"bus\",\"cub\",\"branch\"])"],"purpose":"Table to write. Default: \"bus\"."},
+      {"name":"Progress","kind":"namevalue","purpose":"\"dialog\", \"disp\" or \"none\" (true: \"dialog\", false: \"none\"). Default: GUILDA.config(\"Export\",\"ResultProgress\")."}
     ],
     "outputs": [
       {"name":"s_file","purpose":"Path of the written file."}
@@ -988,7 +990,8 @@
   "ResultCPF.export": {
     "inputs": [
       {"name":"obj","kind":"required","type":"ResultCPF"},
-      {"name":"filename","kind":"ordered","type":["string","scalar"],"purpose":"Output file; its extension selects the format. Default: string(datetime(\"now\",\"Format\",\"uuMMdd_HHmmss\"))+\"_CPF.csv\"."}
+      {"name":"filename","kind":"ordered","type":["string","scalar"],"purpose":"Output file; its extension selects the format. Default: string(datetime(\"now\",\"Format\",\"uuMMdd_HHmmss\"))+\"_CPF.csv\"."},
+      {"name":"Progress","kind":"namevalue","purpose":"\"dialog\", \"disp\" or \"none\" (true: \"dialog\", false: \"none\"). Default: GUILDA.config(\"Export\",\"ResultProgress\")."}
     ],
     "outputs": [
       {"name":"s_file","purpose":"Path of the written file."}
@@ -1131,7 +1134,8 @@
   "ResultODE.export": {
     "inputs": [
       {"name":"obj","kind":"required","type":"ResultODE"},
-      {"name":"filename","kind":"ordered","type":["string","scalar"],"purpose":"Output file; its extension selects the format. Default: string(datetime(\"now\",\"Format\",\"uuMMdd_HHmmss\"))+\"_simulation.csv\"."}
+      {"name":"filename","kind":"ordered","type":["string","scalar"],"purpose":"Output file; its extension selects the format. Default: string(datetime(\"now\",\"Format\",\"uuMMdd_HHmmss\"))+\"_simulation.csv\"."},
+      {"name":"Progress","kind":"namevalue","purpose":"\"dialog\", \"disp\" or \"none\" (true: \"dialog\", false: \"none\"). Default: GUILDA.config(\"Export\",\"ResultProgress\")."}
     ],
     "outputs": [
       {"name":"s_file","purpose":"Path of the written file."}

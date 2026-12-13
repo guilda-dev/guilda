@@ -35,6 +35,13 @@ function path = export(obj, path, opt)
 % bus, branch, component, local_controller, global_controller and scenario subfolders and
 % the class file written by an earlier export.
 %
+% Progress (default: NetworkProgress of the "Export" settings) shows the progress in a
+% dialog ("dialog", true), in the Command Window ("disp") or not ("none", false), in two
+% stages: Preparing (the old subfolders deleted, the controllers collected; not measured)
+% and Writing files, where the bar follows the files written, one unit per table or model
+% key ("file 3 of 9: component/gen-classical"; a key counts once for its main, dynamics and
+% opf files). The dialog closes at the end, also on an error.
+%
 % <@Examples>
 % ```matlab
 % net  = network.IEEE14bus;
@@ -51,6 +58,7 @@ function path = export(obj, path, opt)
         path            (1,1) string           % Model folder to write (created; its parent must exist).
         opt.Overwrite   (1,1) logical = false  % Replace an existing folder.
         opt.ClassFile   (1,1) logical          % Write the class file <name>.m (name = folder name without the leading @). Default: true when the folder name starts with @.
+        opt.Progress {mustBeProgress} = GUILDA.config("Export", "NetworkProgress")  % "dialog", "disp" or "none" (true: "dialog", false: "none").
     end
     arguments (Output)
         path  % The written model folder.
@@ -67,10 +75,14 @@ function path = export(obj, path, opt)
     if s_parent ~= "" && ~isfolder(s_parent)
         error(msg("GUILDA:export:NoParentFolder", s_parent));
     end
+    if isfolder(path) && ~opt.Overwrite
+        error(msg("GUILDA:export:FolderExists", path));
+    end
+    prog = ProgressGUILDA(opt.Progress, "Export of the network", Stages=["Preparing", "Writing files"], ...
+        Weights=[0.1, 0.9]);
+    c_prog = onCleanup(@() delete(prog));
+    prog.set_stage(1, "Model folder " + path);
     if isfolder(path)
-        if ~opt.Overwrite
-            error(msg("GUILDA:export:FolderExists", path));
-        end
         for s_sub = ["network", "bus", "branch", "component", "local_controller", "global_controller", "scenario"]
             if isfolder(fullfile(path, s_sub))
                 rmdir(fullfile(path, s_sub), "s");
@@ -84,18 +96,41 @@ function path = export(obj, path, opt)
         mkdir(fullfile(path, s_sub));
     end
 
+    % The controllers: local ones of the components in order (the controllers of each depth
+    % first), global ones with their controlled components
+    a_Comp  = tools.vcellfun(@(bus) bus.a_Component, obj.a_Bus);
+    c_Con     = cell(0,1);
+    c_ConComp = cell(0,1);
+    for i_comp = 1:numel(a_Comp)
+        a_Coni    = all_controllers(a_Comp{i_comp});
+        c_Con     = [c_Con; a_Coni]; %#ok<AGROW>
+        c_ConComp = [c_ConComp; repmat({string(a_Comp{i_comp})}, numel(a_Coni), 1)]; %#ok<AGROW>
+    end
+    c_Unit = cellfun(@(con) string(cellfun(@(u) string(u), con.controlledUnits, 'UniformOutput', false)), ...
+                     obj.a_GlobalController, 'UniformOutput', false);
+
+    % Files: network, bus, branch, one per component key, local and global controller key,
+    % scenario, and the class file
+    sv_key  = tools.vcellfun(@(comp) string(comp.key), a_Comp);
+    [sv_key,~,i_keymap] = unique(sv_key);
+    n_file  = 3 + numel(sv_key) + numel(unique(string(cellfun(@(c) c.key, c_Con, 'UniformOutput', false)))) + ...
+        numel(unique(string(cellfun(@(c) c.key, obj.a_GlobalController, 'UniformOutput', false)))) + numel(obj.a_Scenario) + opt.ClassFile;
+    f_done  = @(i_file, s_name) prog.update(i_file / n_file, sprintf("file %d of %d: %s", i_file, n_file, s_name));
+    prog.set_stage(2, sprintf("file 0 of %d", n_file));
+
     % Export network base values
     writetable(obj.a_Parameter{cellfun(@(p) p.s_tag=="base", obj.a_Parameter)}.tab_parameter, fullfile(path, "network", "parameter.csv"));
+    f_done(1, "network/parameter.csv");
 
     % Export bus and branch data
     sv_bus = string(obj.a_Bus);
     writetable(bus_table(obj),             fullfile(path, "bus",    "parameter.csv"));
+    f_done(2, "bus/parameter.csv");
     writetable(branch_table(obj, sv_bus), fullfile(path, "branch", "parameter.csv"));
+    f_done(3, "branch/parameter.csv");
+    i_file = 3;
 
     % Export component data
-    a_Comp  = tools.vcellfun(@(bus) bus.a_Component, obj.a_Bus);
-    sv_key  = tools.vcellfun(@(comp) string(comp.key), a_Comp);
-    [sv_key,~,i_keymap] = unique(sv_key);
     for i_key = 1:numel(sv_key)
         s_path_comp   = fullfile(path, "component", sv_key(i_key));
         a_Compi       = a_Comp(i_keymap == i_key);
@@ -105,41 +140,47 @@ function path = export(obj, path, opt)
         writetable(tab_para, fullfile(s_path_comp, "main.csv"));
         writetable(tab_dyn,  fullfile(s_path_comp, "dynamics.csv"));
         writetable(tab_opf,  fullfile(s_path_comp, "opf.csv"));
+        i_file = i_file + 1;
+        f_done(i_file, "component/" + sv_key(i_key));
     end
 
-    % Export local controllers (the components in order, the controllers of each depth first)
-    c_Con     = cell(0,1);
-    c_ConComp = cell(0,1);
-    for i_comp = 1:numel(a_Comp)
-        a_Coni    = all_controllers(a_Comp{i_comp});
-        c_Con     = [c_Con; a_Coni]; %#ok<AGROW>
-        c_ConComp = [c_ConComp; repmat({string(a_Comp{i_comp})}, numel(a_Coni), 1)]; %#ok<AGROW>
-    end
-    write_controllers(c_Con, c_ConComp, fullfile(path, "local_controller"), false);
+    % Export local controllers
+    i_file = write_controllers(c_Con, c_ConComp, fullfile(path, "local_controller"), false, i_file, f_done);
 
     % Export global controllers (one row per controlled component)
     if ~isempty(obj.a_GlobalController)
         mkdir(fullfile(path, "global_controller"));
-        c_Unit = cellfun(@(con) string(cellfun(@(u) string(u), con.controlledUnits, 'UniformOutput', false)), ...
-                         obj.a_GlobalController, 'UniformOutput', false);
-        write_controllers(obj.a_GlobalController, c_Unit, fullfile(path, "global_controller"), true);
+        i_file = write_controllers(obj.a_GlobalController, c_Unit, fullfile(path, "global_controller"), true, i_file, f_done);
     end
 
-    write_scenarios(obj, path);
+    i_file = write_scenarios(obj, path, i_file, f_done);
 
     % Class file
     if opt.ClassFile
         writelines(class_file(s_class, obj), fullfile(path, s_class + ".m"));
+        f_done(i_file + 1, s_class + ".m");
     end
 
 end
 
 
-function write_controllers(c_Con, c_Comp, s_dir, l_global)
+function i_file = write_controllers(c_Con, c_Comp, s_dir, l_global, i_file, f_done)
     % <s_dir>/<key>/parameter.csv for the controllers c_Con; c_Comp{k} holds the full tags of
     % the component of c_Con{k} (local) or of its controlled components (global).
     % <s_dir>/<key>/option.json: get_option of the controllers of the key, by FullTag, when
-    % one of them has a value (a complex value is written as {"re": ..., "im": ...})
+    % one of them has a value (a complex value is written as {"re": ..., "im": ...}).
+    % Each key is one file of the progress: f_done(i_file, "<folder>/<key>").
+    arguments (Input)
+        c_Con  (:,1) cell      % Controllers.
+        c_Comp (:,1) cell      % Full tags of the component (local) or controlled components (global) of each.
+        s_dir  (1,1) string    % local_controller or global_controller folder of the model folder.
+        l_global (1,1) logical % Global controllers (FullTag before Component).
+        i_file (1,1) double    % Number of the files written before.
+        f_done                 % Called as f_done(i_file, s_name) when a key is written. <@Type> function_handle
+    end
+    arguments (Output)
+        i_file (1,1) double    % Number of the files written, these included.
+    end
     sv_key = strings(numel(c_Con), 1);
     for k = 1:numel(c_Con)
         sv_key(k) = c_Con{k}.key;
@@ -174,6 +215,9 @@ function write_controllers(c_Con, c_Comp, s_dir, l_global)
         if ~isempty(fieldnames(sct_option))
             writelines(jsonencode(sct_option, PrettyPrint=true, ConvertInfAndNaN=false), fullfile(s_dir, s_key, "option.json"));
         end
+        i_file = i_file + 1;
+        [~, s_folder] = fileparts(s_dir);
+        f_done(i_file, s_folder + "/" + s_key);
     end
 end
 

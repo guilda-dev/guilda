@@ -75,3 +75,19 @@
 - テスト(guilda-verification): `test_F145_progress_meter`(分類 powerflow・opf・cpf)。記録用の `DebugScript.helper.ProgressRecorder`(ProgressGUILDA の派生、DrawerProgressDialog の `r_value` を毎回記録)をソルバーに渡し、値が減らず段階の終わりまで進むことを確かめる。解析全体の段階の順序は `Progress="disp"` の表示で確かめる。F144 は新しい形に合わせ、古い形がエラーになることを確かめる。
 - 目視: `-nodesktop` で CPF(鼻の手前・鼻の後)と OPF(fmincon の 2 行の詳細)のダイアログを `exportapp` で確認した。長い詳細は折り返して収まる。
 - 残り・未確認: 解析関数の `Progress` オプションはモードだけを受け付ける(ソルバーは ProgressGUILDA も受け付ける)。解析全体での値の記録はテストできないため、ソルバー単位の記録と "disp" の表示で確かめている。アプリの中のパネル表示は未確認。
+
+## 書き出しと GUI の進捗表示(2026-12-13、`feature/progress-export`)
+
+- 各書き出しに `Progress`(none|disp|dialog、true/false は dialog/none)を加えた。既定は `GUILDA.config("Export", "<Key>Progress")`、呼び出しの値が優先。段階を宣言した `ProgressGUILDA` を作り、`onCleanup` で消す(エラーでも閉じる)。更新は新しい形 `prog.update(r_fraction, detail)` だけを使う。測れない部分は段階の開始位置に留まる。
+- `net.export_report`(`ReportProgress`): Checking the network(validate など、測らない)→ Network diagram(2 枚 × 30 フレーム、`image 1 of 2: frame 12 of 30`)→ Model cards(`card 3 of 12: <key>`)→ Signal connections(測らない)→ Inputs and outputs(`table 5 of 40: <tag>`)→ Writing the page(測らない)。重みは単位数 × 1 単位の時間 [s] の目安: Checking 4 + 0.15 × 要素数、フレーム 0.2、カード 0.5 + 0.25 × キー数、接続図 1 + 0.04 × 要素数、表 0.4、ページ 0.1。実測(他の MATLAB の負荷が高い状態、ダイアログの百分率をタイマーで読んだ): IEEE68bus 全体 92 秒(Checking 19 秒、図 16 秒、カード 2 秒、接続図 6 秒、入出力 44 秒)、Tutorial10bus 31 秒(8.5 / 7 / 3.4 / 2.1 / 9.7 秒)。どちらもバーは単調に増えた。フォルダの検査で止まるときはダイアログを開かない。
+- `export_video`(`VideoProgress`): Preparing → Frames(`frame 230 of 400`)→ Closing the file(`close(vw)` を明示的に実行してから閉じる)。重み [0.05, 0.9, 0.05]。
+- `net.export`(`NetworkProgress`): Preparing(古いフォルダの削除、制御器の収集)→ Writing files。単位は network/bus/branch の表、部品のキー、ローカル制御器のキー、グローバル制御器のキー、シナリオ、クラスファイル(`file 3 of 9: component/<key>`)。`write_controllers` と `write_scenarios` は書いた数を返す。
+- 結果の書き出し(`ResultProgress`): ResultPF の表・ResultOPF・ResultCPF は 1 段階 Writing the file(writetable は測れないので、終わりに `file 1 of 1: <name>`)。ResultPF の JSON は Building the history(`bus k of n`)→ Writing the file。ResultODE は Building the table(CSV: `bus k of n`)→ Writing the file(MAT は第 2 段階だけ)。ResultBase.export の help に Progress を書いた。
+- GUI: `DrawerGUILDA.run_code` の不定の `uiprogressdlg` を `DrawerProgressDialog`(アプリの窓の中のパネル)に替えた。段階は Running the code(メッセージとコード、測らない)→ Updating the app。履歴の `run` の最後の `Changed` で `on_history_changed` が main layout を作るので、その前に第 2 段階を始めるため、private プロパティ `progress` に実行中のダイアログを置き、`on_history_changed` が `set_stage(2)` を呼ぶ。重み [0.7, 0.3]。
+- Result の書き出しと `export_video` は `mustBeProgress`(`@PowerNetwork/private`)を使えないので、arguments では検証せず `ProgressGUILDA` のコンストラクターが検証する(不正な値は書き出しの前に MATLAB:validators:mustBeMember で止まる)。
+- テスト: guilda-verification の `test_F146_export_progress`(分類 io・graph・gui)。"disp" の出力で段階の順と `k of n` が n of n まで減らずに進むこと、none/dialog/true/false を受け付けること、ウィンドウのある MATLAB ではダイアログの百分率をタイマーで読み、戻らずに進むことと GUI の読み込みの 2 段階を確かめる(-batch では SKIP)。
+- 目視(`-nodesktop`、`exportapp`): export_video(IEEE68bus、201 フレーム、`frame 59 of 201`、31 %)、GUI の読み込み(段階 1 `Loading the network...` とコード、0 %。段階 2 `Building the tabs and drawing the network diagram`、70 %、main layout を作る間。読み込み後はダイアログなし)、export_report の段階 3 の文(`card 4 of 6: gov-static`、43 %)。export_report は途中に呼べる場所がないため、`disp` の実行で得た文と同じ段階・重みのダイアログに表示して確かめた。どの文も 1 行に収まった。
+- 注意: タイマーの中から `exportapp` を呼ぶと、export_report の実行中に MATLAB が止まった(画像は 1 枚もできなかった)。画面の写しは主スレッドの中(UpdateFcn、リスナー)で撮る。
+- 未対応・注意:
+  - `calculate_continuation_powerflow(Export=...)` は `result.export(filename)` を既定の Progress で呼ぶので、CPF のダイアログの後に書き出しのダイアログが開く(CPF の関数はセッション B の担当)。
+  - `export_video` を GUILDA アプリの窓の中のグラフに Capture="figure" で使うと、ダイアログ(アプリの窓の中のパネル)がフレームに写りうる。アプリからは `export_video` を呼んでいないので、今は対処していない。

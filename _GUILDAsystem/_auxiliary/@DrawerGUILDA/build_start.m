@@ -10,7 +10,7 @@ function build_start(obj)
 % - MATPOWER case: a case name or a .m/.mat file (Tag "start_matpower", Browse... opens uigetfile);
 %   Load (Tag "start_matpower_load") runs `net = PowerNetwork.import_matpower("<case>");`.
 %
-% The loads run with a progress dialog. When the run ends with a network in `net`, the
+% The loads run with a progress dialog (run_code: Running the code, then Updating the app). When the run ends with a network in `net`, the
 % history listener (on_history_changed) replaces the start screen with the main layout; a
 % failed run shows its message under the choices (Tag "start_message").
     arguments (Input)

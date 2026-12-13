@@ -41,11 +41,13 @@ function sct_tab = tab_list()
 % - `s_title`: the title of the tab (tab bar).
 % - `s_group`: the group of the entries of the tab (a section of the script).
 % - `[l_ok, s_detail] = f_run(s_label, s_code, Progress=s_message)`: run code through the
-%   history in the group of the tab. With Progress, an indeterminate uiprogressdlg without
-%   cancel shows s_message while it runs (visible figure only). Code that runs an analysis
-%   passes no Progress: the analysis shows its own progress dialog (ProgressGUILDA) in the
-%   app figure (Tag "GUILDA:app"), and two dialogs in one figure would both stay open. A
-%   failure shows an alert (visible figure only); the log keeps it in any case.
+%   history in the group of the tab. With Progress, a progress dialog (DrawerProgressDialog)
+%   in the app window shows s_message and the code in the stage Running the code, then the
+%   stage Updating the app (visible figure only); neither is measured, so the bar does not
+%   move within a stage. Code that runs an analysis passes no Progress: the analysis shows
+%   its own progress dialog (ProgressGUILDA), with its measured stages, in the app figure
+%   (Tag "GUILDA:app"), and two dialogs would lie one over the other. A failure shows an
+%   alert (visible figure only); the log keeps it in any case.
 % - `h_banner = f_stale_banner(h_grid, i_row)`: a banner in row i_row of the uigridlayout
 %   h_grid (all columns). While the network is stale it shows the stale tags and the button
 %   "Run initialize", which runs `net.initialize();` through the history; otherwise the
