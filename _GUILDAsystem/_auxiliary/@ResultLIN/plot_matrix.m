@@ -27,6 +27,17 @@ function [G, G_block] = plot_matrix(obj, opt)
 %   equations, then the bus balance). Only a result of the network (output.s_layer
 %   "PowerNetwork") has it; another layer stops with GUILDA:ResultLIN:NetworkOnly.
 %
+% Group chooses the groups of the rows and columns:
+%
+% - "element" (default): the owner tag, as above.
+% - "variable": the name of the variable without its tag (delta_B001SG1 -> delta), so
+%   all the delta rows of every element are together, then all the omega rows, ... (in
+%   the order of the first variable of each name; variables of different classes with
+%   the same name share a group). The separators, the frames of the diagonal blocks,
+%   the tick labels and the clicks are by these names; the block clicked (e.g. omega ×
+%   delta) names its rows and columns by the owner tags (B001SG1, B002SG1, ...), and the
+%   data tips of the matrix show the full names.
+%
 % Clicking anywhere in a block of the matrix (a circle, an empty cell, or a data tip on
 % it: the graph turns on the data cursor mode) shows that block on the right, in G_block
 % (GraphMatrix, a line around each cell): its title is the element tag (or "row tag ×
@@ -54,6 +65,7 @@ function [G, G_block] = plot_matrix(obj, opt)
 % res = net.get_sys();
 % [G, Gb] = res.plot_matrix();                   % A by element; click a block
 % G = res.plot_matrix(Matrix="J", Type="DAE", Display="magnitude");
+% [G, Gb] = res.plot_matrix(Group="variable");   % delta, omega, ... of every generator
 % G.Tolerance = 1e-8;                             % hide the tiny entries
 % G.select("B001SG1");                            % the rows and columns of an element
 % res = net.get_sys({sim, [0.5 1 2]});
@@ -65,6 +77,7 @@ function [G, G_block] = plot_matrix(obj, opt)
         obj
         opt.Matrix (1,1) string {mustBeMember(opt.Matrix, ["J","A","B","C","D","E"])} = "A"  % Matrix drawn: "A" ... "E" of get_ss(Type) or "J" (A of get_ss("DAE") over [x; v]).
         opt.Display (1,1) string {mustBeMember(opt.Display, ["pattern","magnitude"])} = "pattern"  % "pattern" (nonzero entries) or "magnitude" (log10|value|).
+        opt.Group (1,1) string {mustBeMember(opt.Group, ["element","variable"])} = "element"  % Groups of the rows and columns: "element" (owner tag) or "variable" (name without the tag).
         opt.Type (1,1) string {mustBeMember(opt.Type, ["ODE","DAE"])} = obj.Type  % Model of "A" ... "E": "ODE" or "DAE"; the Type of the result when omitted.
         opt.Port (1,1) string {mustBeMember(opt.Port, ["PI","PQ","I"])} = default_port(obj)  % Bus port of the "DAE" (see get_ss); options.Port of the result when omitted.
         opt.Form (1,1) string {mustBeMember(opt.Form, ["descriptor","absorbed","hessian"])} = obj.Form  % View (see get_ss); res.Form when omitted.
@@ -160,10 +173,20 @@ function [G, G_block] = plot_matrix(obj, opt)
         sv_label.x = "variable";
     end
 
-    % Groups: the owner tag of each variable, the rows and columns sorted by group (in the
-    % order of the first variable of each)
+    % Groups: the owner tag of each variable ("element") or its name without the tag
+    % ("variable"), the rows and columns sorted by group (in the order of the first variable
+    % of each)
     for s_side = ["x","u","y"]
-        [~, ~, iv_g] = unique(sct_side.(s_side).sv_owner, "stable");
+        sv_owner = sct_side.(s_side).sv_owner;
+        sv_group = sv_owner;
+        if opt.Group == "variable"
+            sv_group = sct_side.(s_side).sv_name;
+            for i = 1:numel(sv_group)
+                sv_group(i) = strip_tag(sv_group(i), sv_owner(i));
+            end
+        end
+        sct_side.(s_side).sv_group = sv_group;
+        [~, ~, iv_g] = unique(sv_group, "stable");
         [~, iv_perm] = sort(iv_g);
         sct_side.(s_side).iv_perm = iv_perm;
     end
@@ -185,8 +208,10 @@ function [G, G_block] = plot_matrix(obj, opt)
     sct.c_matrix    = c_matrix;
     sct.sv_rowName  = sct_side.(s_row).sv_name(iv_r);
     sct.sv_colName  = sct_side.(s_col).sv_name(iv_c);
-    sct.sv_rowGroup = sct_side.(s_row).sv_owner(iv_r);
-    sct.sv_colGroup = sct_side.(s_col).sv_owner(iv_c);
+    sct.sv_rowGroup = sct_side.(s_row).sv_group(iv_r);
+    sct.sv_colGroup = sct_side.(s_col).sv_group(iv_c);
+    sct_owner = struct("sv_row", sct_side.(s_row).sv_owner(iv_r), "sv_col", sct_side.(s_col).sv_owner(iv_c), ...
+        "l_variable", opt.Group == "variable");     % the labels of the block
     sct.l_frame     = true;
     sct.l_groupTicks = true;
     sct.s_pattern   = "circle";
@@ -225,9 +250,9 @@ function [G, G_block] = plot_matrix(obj, opt)
         G = GraphMatrix(sct, Parent=uipanel(h_root, c_panel{:}, "Position", [0 0 0.6 1]), Display=opt.Display);
         uipanel(h_root, "BorderType", "none", "Units", "normalized", "Position", [0.6 0.03 0.002 0.94], ...
             "BackgroundColor", [0.7 0.7 0.7], "Tag", "GUILDA:ResultLIN:MatrixSeparator");   % the line between the two panels
-        G_block = GraphMatrix(block_data(sct, sct.sv_rowGroup(1), sct.sv_colGroup(1)), ...
+        G_block = GraphMatrix(block_data(sct, sct_owner, sct.sv_rowGroup(1), sct.sv_colGroup(1)), ...
             Parent=uipanel(h_root, c_panel{:}, "Position", [0.602 0 0.398 1]), Display="signedlog");
-        G.ElementClickedFcn = @(G, data) show_block(G, data, G_block, sct);
+        G.ElementClickedFcn = @(G, data) show_block(G, data, G_block, sct, sct_owner);
         if n_t > 1
             G.link(G_block);
         end
@@ -239,13 +264,14 @@ function [G, G_block] = plot_matrix(obj, opt)
 end
 
 
-function show_block(G, data, G_block, sct)
+function show_block(G, data, G_block, sct, sct_owner)
 % Click on the matrix: the block of the group of the row and of the column of the cell clicked (ClickedCell), in G_block
     arguments (Input)
-        G             % The matrix (GraphMatrix).
-        data          % Event data (GraphEventData).
-        G_block       % The graph of the block (GraphMatrix).
-        sct struct    % Data of the matrix.
+        G                   % The matrix (GraphMatrix).
+        data                % Event data (GraphEventData).
+        G_block             % The graph of the block (GraphMatrix).
+        sct struct          % Data of the matrix.
+        sct_owner struct    % Owner tags of the rows and columns and the Group (see block_data).
     end
     if data.Kind ~= "rowgroup" || ~isvalid(G_block)
         return
@@ -254,15 +280,19 @@ function show_block(G, data, G_block, sct)
     if any(isnan(rv_cell))
         return
     end
-    G_block.set_data(block_data(sct, sct.sv_rowGroup(rv_cell(1)), sct.sv_colGroup(rv_cell(2))));
+    G_block.set_data(block_data(sct, sct_owner, sct.sv_rowGroup(rv_cell(1)), sct.sv_colGroup(rv_cell(2))));
     G_block.set_time(G.rv_t(G.i_time));
 end
 
 
-function sct_block = block_data(sct, s_row, s_col)
+function sct_block = block_data(sct, sct_owner, s_row, s_col)
 % Data of the block of the rows of group s_row and the columns of group s_col: the values written in the cells
+%
+% The rows and columns are named by the variable names without the tag (Group "element")
+% or by the owner tags (Group "variable").
     arguments (Input)
         sct struct          % Data of the matrix.
+        sct_owner struct    % Owner tags of the rows (sv_row) and columns (sv_col); l_variable: Group "variable".
         s_row (1,1) string  % Group of the rows.
         s_col (1,1) string  % Group of the columns.
     end
@@ -273,8 +303,13 @@ function sct_block = block_data(sct, s_row, s_col)
     lv_c = sct.sv_colGroup == s_col;
     sct_block = sct;
     sct_block.c_matrix    = cellfun(@(M) M(lv_r, lv_c), sct.c_matrix, "UniformOutput", false);
-    sct_block.sv_rowName  = strip_tag(sct.sv_rowName(lv_r), s_row);
-    sct_block.sv_colName  = strip_tag(sct.sv_colName(lv_c), s_col);
+    if sct_owner.l_variable
+        sct_block.sv_rowName = sct_owner.sv_row(lv_r);
+        sct_block.sv_colName = sct_owner.sv_col(lv_c);
+    else
+        sct_block.sv_rowName = strip_tag(sct.sv_rowName(lv_r), s_row);
+        sct_block.sv_colName = strip_tag(sct.sv_colName(lv_c), s_col);
+    end
     sct_block.sv_rowGroup = sct.sv_rowGroup(lv_r);
     sct_block.sv_colGroup = sct.sv_colGroup(lv_c);
     sct_block.s_title     = s_row + " × " + s_col;
