@@ -1163,6 +1163,7 @@
       {"name":"obj","kind":"required","type":"ResultLIN"},
       {"name":"Matrix","kind":"namevalue","type":["string","scalar","choices=cellstr([\"J\",\"A\",\"B\",\"C\",\"D\",\"E\"])"],"purpose":"Matrix drawn: \"A\" ... \"E\" of get_ss(Type) or \"J\" (A of get_ss(\"DAE\") over [x; v]). Default: \"A\"."},
       {"name":"Display","kind":"namevalue","type":["string","scalar","choices=cellstr([\"pattern\",\"magnitude\"])"],"purpose":"\"pattern\" (nonzero entries) or \"magnitude\" (log10|value|). Default: \"pattern\"."},
+      {"name":"Group","kind":"namevalue","type":["string","scalar","choices=cellstr([\"element\",\"variable\"])"],"purpose":"Groups of the rows and columns: \"element\" (owner tag) or \"variable\" (name without the tag). Default: \"element\"."},
       {"name":"Type","kind":"namevalue","type":["string","scalar","choices=cellstr([\"ODE\",\"DAE\"])"],"purpose":"Model of \"A\" ... \"E\": \"ODE\" or \"DAE\"; the Type of the result when omitted. Default: obj.Type."},
       {"name":"Port","kind":"namevalue","type":["string","scalar","choices=cellstr([\"PI\",\"PQ\",\"I\"])"],"purpose":"Bus port of the \"DAE\" (see get_ss); options.Port of the result when omitted. Default: default_port(obj)."},
       {"name":"Form","kind":"namevalue","type":["string","scalar","choices=cellstr([\"descriptor\",\"absorbed\",\"hessian\"])"],"purpose":"View (see get_ss); res.Form when omitted. Default: obj.Form."},
@@ -1171,7 +1172,7 @@
     ],
     "outputs": [
       {"name":"G","purpose":"The matrix (GraphMatrix), elements the groups of the rows (\"rowgroup\") and of the columns (\"colgroup\")."},
-      {"name":"G_block","purpose":"The block clicked (GraphMatrix, Display \"value\"); empty for an axes as Parent."}
+      {"name":"G_block","purpose":"The block clicked (GraphMatrix, Display \"signedlog\"); empty for an axes as Parent."}
     ]
   },
   "ResultLIN.plot_kernel": {

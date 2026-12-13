@@ -164,7 +164,7 @@
   "ResultCPF.plot_branch": {"main": ["Quantity", "Branch", "PVCurve", "PVBus"], "labels": {"Branch": {"hint": "empty: every branch (loss: the total)"}, "PVBus": {"hint": "empty: the buses of plot_pvcurve (LoadBus)"}}, "groups": [{"name": "Advanced", "members": ["Parent"]}]},
   "ResultLIN.plot_eigenvalue": {"main": ["Type", "Tolerance"], "groups": [{"name": "Advanced", "members": ["Parent"]}]},
   "ResultLIN.plot_eigenvalue_path": {"main": ["Type", "Tolerance"], "groups": [{"name": "Advanced", "members": ["Parent"]}]},
-  "ResultLIN.plot_matrix": {"main": ["Matrix", "Display", "Type"], "groups": [{"name": "Advanced", "members": ["Port", "Form", "Index", "Parent"]}]},
+  "ResultLIN.plot_matrix": {"main": ["Matrix", "Display", "Group", "Type"], "groups": [{"name": "Advanced", "members": ["Port", "Form", "Index", "Parent"]}]},
   "ResultLIN.plot_kernel": {"main": ["Kernel", "Label"], "groups": [{"name": "Advanced", "members": ["Index", "Parent"]}]},
   "ResultLIN.plot_participation": {"main": ["Type"], "groups": [{"name": "Advanced", "members": ["Index", "Parent"]}]},
   "ResultLIN.plot_eigenvector": {"main": ["Side", "Type"], "groups": [{"name": "Advanced", "members": ["Index", "Parent"]}]},
