@@ -1,0 +1,7 @@
+<!--This is an XML file containing error messages related to the function "tools.set_lossless".-->
+<rsccat version="4.0" locale="en" product="GUILDA">
+    <message>
+        <entry key="BranchType">Branch {0} has the type ''{1}'', which Lossless cannot convert. Convertible types: {2}.</entry>
+        <entry key="ZeroReactance">Branch {0} has X = 0, so it cannot be made a pure reactance.</entry>
+    </message>
+</rsccat>

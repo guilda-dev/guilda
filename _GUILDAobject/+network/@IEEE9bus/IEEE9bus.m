@@ -95,32 +95,20 @@ classdef IEEE9bus < PowerNetwork
         function obj = IEEE9bus(opt)
             % Create the network from the CSV data in the class folder.
             arguments (Input)
-                opt.LocalController (1,1) logical = false  % true to add an AVR and a PSS to every generator; false keeps the default Static AVR and governor (avr-static, gov-static) on the generators.
+                opt.Generator       (1,1) string {mustBeMember(opt.Generator, ["gen-1axis","gen-classical"])} = "gen-1axis"  % Model of every generator: the model of the data or a simpler one (see the class help).
+                opt.LocalController (1,1) logical = false  % true: the controllers of local_controller/ (an AVR and a PSS on every generator) for every role not given; false: the Static AVR and governor only.
+                opt.AVR             (1,:) string {mustBeMember(opt.AVR, ["avr-static","avr-ST1"])}  % AVR models to keep from the data; the other generators get "avr-static" (default: from LocalController).
+                opt.PSS             (1,:) string {mustBeMember(opt.PSS, ["none","pss-PSS1"])}  % PSS models to keep from the data, "none" for no PSS (default: from LocalController).
+                opt.Lossless        (1,1) string {mustBeMember(opt.Lossless, ["none","ignoreR","ignoreG","rotate"])} = "none"  % Branches as pure reactances: "none" (the data), "ignoreR", "ignoreG" or "rotate" (see the class help).
             end
             arguments (Output)
                 obj  % IEEE9bus network.
             end
-            s_filepath   = mfilename("fullpath");
-            s_dirpath    = fileparts(s_filepath);
+            s_dirpath = fileparts(mfilename("fullpath"));
             PowerNetwork.import(s_dirpath, Network=obj, Initialize=false);   % with the controllers of local_controller/
-            if ~opt.LocalController
-                % no controller of local_controller/: the generators keep the default Static AVR and governor
-                for b = 1:numel(obj.a_Bus)
-                    for comp = reshape(obj.a_Bus{b}.a_Component, 1, [])
-                        for con = reshape(comp{1}.a_LocalController, 1, [])
-                            if con{1}.key ~= "avr-static" && con{1}.key ~= "gov-static"
-                                s_role = con{1}.s_role;
-                                comp{1}.remove_local_controller(con{1}.s_tag, RemoveNested=true);   % the PSS under an AVR too
-                                if s_role == "avr"
-                                    comp{1}.add_local_controller("avr-static");
-                                elseif s_role == "governor"
-                                    comp{1}.add_local_controller("gov-static");
-                                end
-                            end
-                        end
-                    end
-                end
-            end
+            c_opt = namedargs2cell(rmfield(opt, "Lossless"));
+            tools.set_generator_models(obj, c_opt{:});
+            tools.set_lossless(obj, opt.Lossless);
             obj.initialize;
         end
     end

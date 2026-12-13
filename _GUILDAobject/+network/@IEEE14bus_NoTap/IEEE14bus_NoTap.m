@@ -97,14 +97,21 @@ classdef IEEE14bus_NoTap < PowerNetwork
     end
 
     methods
-        function obj = IEEE14bus_NoTap()
+        function obj = IEEE14bus_NoTap(opt)
             % Create the network from the CSV data in the class folder.
+            arguments (Input)
+                opt.Generator       (1,1) string {mustBeMember(opt.Generator, ["gen-park","gen-2axis","gen-1axis","gen-classical"])} = "gen-park"  % Model of every generator: the model of the data or a simpler one (see the class help).
+                opt.Lossless        (1,1) string {mustBeMember(opt.Lossless, ["none","ignoreR","ignoreG","rotate"])} = "none"  % Branches as pure reactances: "none" (the data), "ignoreR", "ignoreG" or "rotate" (see the class help).
+            end
             arguments (Output)
                 obj  % IEEE14bus_NoTap network.
             end
-            s_filepath   = mfilename("fullpath");
-            s_dirpath    = fileparts(s_filepath);
-            PowerNetwork.import(s_dirpath, Network=obj);
+            s_dirpath = fileparts(mfilename("fullpath"));
+            PowerNetwork.import(s_dirpath, Network=obj, Initialize=false);
+            c_opt = namedargs2cell(rmfield(opt, "Lossless"));
+            tools.set_generator_models(obj, c_opt{:});
+            tools.set_lossless(obj, opt.Lossless);
+            obj.initialize;
         end
     end
 end
