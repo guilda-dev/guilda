@@ -32,7 +32,7 @@ function [result, flag, output] = calculate_fixed_input_powerflow(obj, opt)
 % - `Tolerance` — Largest residual of a converged solution. Default: GUILDA.setting (1e-8).
 % - `MaxIteration` — Maximum number of iterations; NaN for the automatic value (50 "newton", 100 "levenberg-marquardt", 400 "fsolve"). Default: GUILDA.setting (NaN).
 % - `Verbose` — Print the progress of each iteration. Default: GUILDA.setting (false).
-% - `Progress` — Progress display: "dialog" (a dialog that opens when the calculation lasts 0.5 s or longer, showing the iteration; inside the GUILDA app a dialog of the app window), "disp" (one line per iteration in the Command Window) or "none"; true is "dialog" and false "none". Default: GUILDA.setting ("dialog").
+% - `Progress` — Progress display: "dialog" (a dialog that opens at the start of the calculation and closes at its end, showing the iteration; inside the GUILDA app a dialog of the app window), "disp" (one line per iteration in the Command Window) or "none"; true is "dialog" and false "none". Default: GUILDA.setting ("dialog").
 % - `WarmStart` — true starts from the held equilibrium when every component holds one; false, or a component without one, from a power flow that is not written. A run from the held equilibrium that ends with flag 0 or -2 is solved once more from that power flow; flag, output and the history are those of that run, and output.message says so (Verbose=true also prints one line). Default: GUILDA.setting (true).
 %
 % output.tab_component is the solution of each component: one row per component (row
