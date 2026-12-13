@@ -23,7 +23,7 @@ function [result, flag, output] = calculate_continuation_powerflow(obj, opt)
 % - `Verbose` — Print lambda at each step. Default: GUILDA.setting (false).
 % - `Limits` — Operating limits applied along the path: a subset of "Q" (PV to PQ at the Q limits of the generators), "V" (stop at Vmin/Vmax of a bus), "S" (stop at Smax of a branch), or "all" / "none". Default: GUILDA.setting ("none"). See ResultCPF.tab_switch and tab_stop.
 % - `PlotFcn` — Live display during the calculation: "pvcurve" draws |V| of every bus against lambda and extends the lines at each step; a function handle is called at the starting point and each step as stop = f(x, optimValues, state) (x the complex bus voltages; optimValues.iteration, .lambda, .correctorIterations; state "init", "iter", "done"), and a true stop ends the path there; "none" draws nothing. The PV curves after the calculation: result.plot_pvcurve(). Default: GUILDA.setting ("none").
-% - `Progress` — Progress display: "dialog" (a dialog that opens when the calculation lasts 0.5 s or longer, showing the step and lambda; inside the GUILDA app a dialog of the app window), "disp" (one line per step in the Command Window) or "none"; true is "dialog" and false "none". Default: GUILDA.setting ("dialog").
+% - `Progress` — Progress display: "dialog" (a dialog that opens at the start of the calculation and closes at its end, showing the step and lambda; inside the GUILDA app a dialog of the app window), "disp" (one line per step in the Command Window) or "none"; true is "dialog" and false "none". Default: GUILDA.setting ("dialog").
 % - `Export` — Call result.export after the calculation: true for the default file name, or the file name. Default: false.
 %
 % <@Examples>

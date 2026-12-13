@@ -1,0 +1,47 @@
+{
+    "version": 1,
+    "ReportProgress":{
+        "Value": "dialog",
+        "Type": "select",
+        "FromLogical": ["none", "dialog"],
+        "options":[
+            "none",
+            "disp",
+            "dialog"
+        ],
+        "Description": "Progress display of net.export_report (the HTML report of the network): 'dialog' (opens at the start and closes at the end), 'disp' (one line per step in the Command Window) or 'none'"
+    },
+    "VideoProgress":{
+        "Value": "dialog",
+        "Type": "select",
+        "FromLogical": ["none", "dialog"],
+        "options":[
+            "none",
+            "disp",
+            "dialog"
+        ],
+        "Description": "Progress display of export_video of a graph (plot_* of a result): 'dialog' (opens at the start and closes at the end), 'disp' (one line per step in the Command Window) or 'none'"
+    },
+    "NetworkProgress":{
+        "Value": "dialog",
+        "Type": "select",
+        "FromLogical": ["none", "dialog"],
+        "options":[
+            "none",
+            "disp",
+            "dialog"
+        ],
+        "Description": "Progress display of net.export (the files of the network): 'dialog' (opens at the start and closes at the end), 'disp' (one line per step in the Command Window) or 'none'"
+    },
+    "ResultProgress":{
+        "Value": "dialog",
+        "Type": "select",
+        "FromLogical": ["none", "dialog"],
+        "options":[
+            "none",
+            "disp",
+            "dialog"
+        ],
+        "Description": "Progress display of the export of a result (result.export): 'dialog' (opens at the start and closes at the end), 'disp' (one line per step in the Command Window) or 'none'"
+    }
+}

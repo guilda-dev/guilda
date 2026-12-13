@@ -1,0 +1,7 @@
+<!--This is an XML file containing error messages related to the class "DrawerProgressDialog".-->
+<rsccat version="4.0" locale="en" product="GUILDA">
+    <message>
+        <entry key="Weights">Weights must have one nonnegative value for each of the {0} stages, with a positive sum.</entry>
+        <entry key="Stage">The stage must be an integer from 1 to {0}; it was {1}.</entry>
+    </message>
+</rsccat>

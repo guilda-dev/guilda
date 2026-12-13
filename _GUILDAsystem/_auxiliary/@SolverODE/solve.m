@@ -80,8 +80,9 @@ function [sct_sol, flag, output] = solve(obj, sct_dae, sct_event, rv_x0, sct_opt
     te = sct_event(end).t2;
     odeProg = sct_options.Progress;              % net.simulate gives the one it made before the data of the run
     if ~isa(odeProg, "ProgressGUILDA")      % a mode: a display made here closes at the end or on an error
-        odeProg = ProgressGUILDA(odeProg, "Time simulation", [ts,te], sct_options.TimeLimit);
-        c_prog  = onCleanup(@() delete(odeProg));  %#ok<NASGU>
+        odeProg = ProgressGUILDA(odeProg, "Time simulation", [ts,te], sct_options.TimeLimit, Stages="Integration");
+        c_prog  = onCleanup(@() delete(odeProg));
+        odeProg.set_stage(1);
     end
     o.SolverOptions.OutputFcn = odeProg.OutputFcn;
     ev_prog  = odeEvent("EventFcn", @(t,x) odeProg.Events(t), "Response", "stop");
@@ -156,6 +157,7 @@ function [sct_sol, flag, output] = solve(obj, sct_dae, sct_event, rv_x0, sct_opt
 
         % update reporter
         odeProg.timeoffset = t1;
+        odeProg.phase      = tp;
         odeProg.message  = "|";
         if tp~=np
             sr_evti  = sct_event(tp+1).sr_event;

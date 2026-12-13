@@ -1,0 +1,6 @@
+<!--This is an XML file containing error messages related to the class "ProgressGUILDA".-->
+<rsccat version="4.0" locale="en" product="GUILDA">
+    <message>
+        <entry key="Stage">The stage must be an integer from 1 to {0}; it was {1}.</entry>
+    </message>
+</rsccat>

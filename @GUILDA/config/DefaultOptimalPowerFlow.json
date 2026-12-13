@@ -67,7 +67,7 @@
             "disp",
             "dialog"
         ],
-        "Description": "Progress display during the calculation (the solver and its iterations): 'dialog' (opens when the calculation lasts 0.5 s or longer), 'disp' (one line per step in the Command Window) or 'none'"
+        "Description": "Progress display during the calculation (the solver and its iterations): 'dialog' (opens at the start of the calculation and closes at its end), 'disp' (one line per step in the Command Window) or 'none'"
     },
     "MaxIteration":{
         "Value": NaN,
