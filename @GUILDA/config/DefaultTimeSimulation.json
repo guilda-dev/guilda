@@ -40,9 +40,9 @@
         "Description": "[s] Interval of the recorded times on a uniform grid from the start time; the start and end of each phase are also recorded. NaN or 0 records the steps of the solver"
     },
     "StopOnOutOfStep":{
-        "Value": false,
+        "Value": true,
         "Type": "logical",
-        "Description": "Stop the simulation when a local angle reaches StopAngle (flag = 2): the internal angle of a generator from its terminal bus voltage, or the voltage angle across a branch (minus its phase shift)"
+        "Description": "Stop the simulation when a local angle reaches StopAngle (flag = 2): the internal angle of a generator from its terminal bus voltage, or the voltage angle across a branch (minus its phase shift); false: run to the end time"
     },
     "StopAngle":{
         "Value": 180,
