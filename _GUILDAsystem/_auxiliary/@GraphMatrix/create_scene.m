@@ -2,8 +2,10 @@ function create_scene(obj)
 % Draw the axes of the matrix: the image, the dots of the pattern, the separators, the ticks, the colorbar and the data tips.
 %
 % The image and the dots are made empty here and filled by update_scene for the sample
-% and the Display shown. The rows go down (row 1 at the top). Each element has one line
-% object with a segment before each of its blocks. The tick labels are chosen again when
+% and the Display shown. The circles are sized to the cells (fit_marks), again when the
+% axes are resized; the zero circles are drawn below the nonzero ones. The rows go down
+% (row 1 at the top). Each element has one line object with a segment before each of its
+% blocks. The tick labels are chosen again when
 % the figure is resized (a listener kept in sct_plt). The data tips of the figure show the
 % names and the value; an UpdateFcn set before by another graph of the figure still
 % serves its own objects; drawing again (set_data) does not wrap it twice, and the
@@ -29,14 +31,13 @@ function create_scene(obj)
         "CDataMapping", "direct", "AlphaData", 0, "PickableParts", "all", "Tag", "HitArea");
     plt.Image = image(ax, "XData", [1 max(n_col, 1)], "YData", [1 max(n_row, 1)], "CData", NaN, ...
         "CDataMapping", "scaled", "AlphaData", 0, "Visible", "off");
-    r_size = max(4, min(15, 1500 / max([n_row, n_col, 1])));     % dots shrink with the size of the matrix
-    plt.Pattern = line(ax, NaN, NaN, "LineStyle", "none", "Marker", ".", "MarkerSize", r_size, ...
-        "Color", [0 0.25 0.6], "Visible", "off");
+    % The zero circles first, so the nonzero ones are drawn above them; fit_marks sizes both to the cells
     plt.Zero = line(ax, NaN, NaN, "LineStyle", "none", "Marker", "o", "Visible", "off", "Tag", "Zero");
-    if d.s_pattern == "circle"     % nonzero: red filled circles; zero: hollow circles
-        r_size = max(3, min(10, 600 / max([n_row, n_col, 1])));
-        set(plt.Pattern, "Marker", "o", "MarkerSize", r_size, "Color", [0.75 0 0], "MarkerFaceColor", [0.85 0.1 0.1]);
-        set(plt.Zero, "MarkerSize", r_size, "Color", [0.6 0.6 0.6], "MarkerFaceColor", "w");
+    plt.Pattern = line(ax, NaN, NaN, "LineStyle", "none", "Marker", ".", "Color", [0 0.25 0.6], "Visible", "off");
+    if d.s_pattern == "circle"     % nonzero: solid red circles; zero: hollow circles
+        rv_red = [0.85 0.1 0.1];
+        set(plt.Pattern, "Marker", "o", "Color", rv_red, "MarkerFaceColor", rv_red);
+        set(plt.Zero, "Color", [0.7 0.7 0.7], "MarkerFaceColor", "w");
     end
     if d.l_cellGrid                % a line around every cell
         rv_x = [reshape([repmat([0.5; n_col + 0.5], 1, n_row + 1); NaN(1, n_row + 1)], 1, []), ...
@@ -109,6 +110,14 @@ function create_scene(obj)
         end
     catch
     end
+    try                                 % the marks: the axes tell their size once laid out (the figure before)
+        plt.Listener(end+1) = listener(ax, "SizeChanged", @(~, ~) fit_marks(wr.Handle));
+    catch
+        try
+            plt.Listener(end+1) = listener(fig, "SizeChanged", @(~, ~) fit_marks(wr.Handle));
+        catch
+        end
+    end
 
     % Data tips: names and value; separators are clicks on their group
     dcm = datacursormode(fig);
@@ -124,6 +133,7 @@ function create_scene(obj)
     set(dcm, "Enable", "on", "UpdateFcn", @(src, event) hover_text(src, event, wr, fcn_prev));
 
     obj.sct_plt = plt;
+    fit_marks(obj);
     obj.apply_style((1:n_elem)');
 end
 

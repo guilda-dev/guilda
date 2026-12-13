@@ -7,7 +7,7 @@ Tutorial*, TEST31bus, Txt3Bus は変えていません。
 ## 状況
 
 - 実装済み（このブランチ）。develop へのマージ待ちです。
-- テストは guilda-verification の `+DebugScript/test_F141_standard_network_options.m`（このブランチのワークツリーで全件成功）。
+- テストは guilda-verification の `+DebugScript/test_F142_standard_network_options.m`（このブランチのワークツリーで全件成功）。
 
 ## 決めたこと（ユーザーと合意した内容）
 
@@ -52,17 +52,31 @@ Tutorial*, TEST31bus, Txt3Bus は変えていません。
 
 | クラス | Generator（既定） | AVR | PSS | Governor |
 |---|---|---|---|---|
-| IEEE9bus | gen-1axis, gen-classical（gen-1axis） | avr-static, avr-ST1 | none, pss-PSS1 | なし |
-| IEEE14bus, IEEE14bus_NoTap | gen-park, gen-2axis, gen-1axis, gen-classical（gen-park） | なし | なし | なし |
-| IEEE39Bus | gen-2axis, gen-1axis, gen-classical（gen-2axis） | avr-static, avr-ST1 | none, pss-PSS1 | なし |
-| IEEE68bus | gen-1axis, gen-classical（gen-1axis） | avr-static, avr-ST1 | none, pss-PSS1 | なし |
-| IEEJ_EAST10, IEEJ_EAST30 | park, 2axis, 1axis, classical（gen-park） | avr-static, avr-DC1 | なし | gov-static, gov-LPT1, gov-LPT4 |
-| IEEJ_WEST10 | 同上 | avr-static, avr-DC1 | なし | gov-static, gov-LPT1 |
-| IEEJ_WEST30 | 同上 | avr-static, avr-DC1 | なし | gov-static, gov-LPT1, gov-LPT3 |
+| IEEE9bus | gen-1axis, gen-classical（gen-1axis） | avr-static, avr-ST1 | none, pss-PSS1 | gov-static |
+| IEEE14bus, IEEE14bus_NoTap | gen-park, gen-2axis, gen-1axis, gen-classical（gen-park） | avr-static | none | gov-static |
+| IEEE39Bus | gen-2axis, gen-1axis, gen-classical（gen-2axis） | avr-static, avr-ST1 | none, pss-PSS1 | gov-static |
+| IEEE68bus | gen-1axis, gen-classical（gen-1axis） | avr-static, avr-ST1 | none, pss-PSS1 | gov-static |
+| IEEJ_EAST10, IEEJ_EAST30 | park, 2axis, 1axis, classical（gen-park） | avr-static, avr-DC1 | none | gov-static, gov-LPT1, gov-LPT4 |
+| IEEJ_WEST10 | 同上 | avr-static, avr-DC1 | none | gov-static, gov-LPT1 |
+| IEEJ_WEST30 | 同上 | avr-static, avr-DC1 | none | gov-static, gov-LPT1, gov-LPT3 |
 
+- 9 クラスとも同じ 6 つのオプションを同じ順で持ちます: `Generator`, `LocalController`, `AVR`, `PSS`, `Governor`,
+  `Lossless`（IEEJ はその前に `Section`）。
 - AVR・PSS・Governor の既定は `LocalController`（既定 false）から決まります。全クラスに `Lossless`（既定 "none"）があります。
-- 有効な値が Static だけになる役割（IEEE の Governor、IEEJ の PSS、IEEE14bus の制御器）はオプション自体を設けていません
-  （判断。下の未決事項）。
+- データにモデルがない役割（IEEE9bus・IEEE39Bus・IEEE68bus の Governor、IEEJ の PSS、IEEE14bus と IEEE14bus_NoTap の
+  AVR・PSS・Governor）は Static の値だけを受け付けます（`mustBeMember` の候補もその 1 つだけ）。指定しても既定と同じ系統です。
+- IEEE14bus と IEEE14bus_NoTap の `LocalController` は論理値（既定 false）です。データに制御器がないので、true でも
+  同じ系統になります（クラスのヘルプに記載）。
+
+## 全クラスで同じオプション（2026-12-13 の決定）
+
+- ユーザーの判断で、9 クラスすべてに同じ 6 つのオプションを同じ意味で設けました（一律の API）。
+- データにモデルがない役割は Static の値だけを受け付けます: `AVR` は `"avr-static"`、`PSS` は `"none"`、`Governor` は
+  `"gov-static"`。ほかの値は `mustBeMember` でエラーです。
+- IEEE14bus と IEEE14bus_NoTap には `LocalController`（論理値、既定 false）も加えました。true でも同じ系統です。
+- 処理は `tools.set_generator_models` のままで、変更していません（Static の値は以前から常に残す扱い）。
+- クラスのヘルプの「there is no `Governor` option」などの文を、「データにないのでその役割は Static の値だけ」に改めました。
+- 既定の結果は変わりません。テストは guilda-verification の `test_F142_standard_network_options.m` を拡張しました（12 件。F139・F8・F16・F85・I93 と合わせて 94 件成功）。
 
 ## 確かめたこと
 
@@ -73,14 +87,14 @@ Tutorial*, TEST31bus, Txt3Bus は変えていません。
 - 各クラスの各 Generator キーで構築でき、潮流は変わらず（差 < 1e-12）、外乱なしの 1 秒のシミュレーションで状態は平衡点から
   1e-6 未満しか動かない。制御器付き（IEEJ の DC1 と調速機、IEEE39Bus の ST1 と PSS1）でも同じ。
 - Lossless の 3 方式で全クラスの潮流が収束し、母線注入の和（損失）は 1e-8 未満、Y 行列の実部は 0。
-- テスト F141（11 件）が成功。既存のテストの IEEE14bus_lossless と論理値の `Governor` の使用箇所は guilda-verification 側で
+- テスト F142（11 件）が成功。既存のテストの IEEE14bus_lossless と論理値の `Governor` の使用箇所は guilda-verification 側で
   書き換えました（F8, F16, F85, I93, linearization_reference_net、IEEJ の cite1・cite12 の time_response と README）。
   線形化の基準値（linearization_reference.mat）の "IEEE14bus_lossless" は `IEEE14bus(Lossless="ignoreR")` で作るので、
   基準値ファイルは作り直していません。
 
 ## 未決事項・注意
 
-- 有効な値が 1 つだけの役割オプションを設けるか（一律の API にするか）。今は設けていません。
+- 有効な値が 1 つだけの役割オプションを設けるか → 2026-12-13 に決定（下の「全クラスで同じオプション」）。
 - rotate で X < 0（直列コンデンサ）のブランチは符号を保ちます（容量性のまま）。同梱の系統に X ≤ 0 のブランチはありません。
 - guilda-doc（guilda-doc, guilda-doc-preview）の生成済みクラスリファレンスに `network.IEEE14bus_lossless` が残っています。
   `publish_doc` で作り直すと消えます。

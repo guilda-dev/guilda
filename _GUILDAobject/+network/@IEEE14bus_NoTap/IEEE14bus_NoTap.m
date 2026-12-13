@@ -78,8 +78,10 @@ classdef IEEE14bus_NoTap < PowerNetwork
 %   `Xd_p`, `Xq`, `Xq_p`, `Td_p`, `Tq_p`; gen-1axis `M`, `D`, `Xd`, `Xq`, `Xd_p`, `Td_p`;
 %   gen-classical `M`, `D` and `Xd = Xq = Xd_p` of the data (a constant voltage behind the
 %   transient reactance). The power flow does not depend on the generator model.
-% - The data has no AVR, PSS or governor: every generator keeps the Static AVR and
-%   governor, and there are no `LocalController`, `AVR`, `PSS` or `Governor` options.
+% - `LocalController`, `AVR`, `PSS`, `Governor`: the data has no AVR, PSS or governor,
+%   so every generator keeps the Static AVR and governor. Each role takes only its
+%   static value, `AVR="avr-static"`, `PSS="none"` or `Governor="gov-static"`, and
+%   `LocalController=true` gives the same network as the default `false`.
 % - `Lossless`: makes the network lossless. The series impedance `z = R + jX` of every
 %   branch (pi lines and two_winding_transformer transformers) becomes a pure reactance
 %   `jX'`: `"none"` (default) keeps the data, `"ignoreR"` sets `R = 0` (`y = 1/(jX)`),
@@ -120,6 +122,10 @@ classdef IEEE14bus_NoTap < PowerNetwork
             % Create the network from the CSV data in the class folder.
             arguments (Input)
                 opt.Generator       (1,1) string {mustBeMember(opt.Generator, ["gen-park","gen-2axis","gen-1axis","gen-classical"])} = "gen-park"  % Model of every generator: the model of the data or a simpler one (see the class help).
+                opt.LocalController (1,1) logical = false  % true: the controllers of local_controller/ for every role not given; the data has none, so true gives the same network as false.
+                opt.AVR             (1,:) string {mustBeMember(opt.AVR, "avr-static")}  % AVR models to keep from the data: the data has no AVR, so "avr-static" only (default: from LocalController).
+                opt.PSS             (1,:) string {mustBeMember(opt.PSS, "none")}  % PSS models to keep from the data: the data has no PSS, so "none" only (default: from LocalController).
+                opt.Governor        (1,:) string {mustBeMember(opt.Governor, "gov-static")}  % Governor models to keep from the data: the data has no governor, so "gov-static" only (default: from LocalController).
                 opt.Lossless        (1,1) string {mustBeMember(opt.Lossless, ["none","ignoreR","ignoreG","rotate"])} = "none"  % Branches as pure reactances: "none" (the data), "ignoreR", "ignoreG" or "rotate" (see the class help).
             end
             arguments (Output)
