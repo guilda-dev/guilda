@@ -128,11 +128,12 @@ classdef IEEJ_WEST10 < PowerNetwork
 % - `LocalController`: `true` gives every role not set by the options below the
 %   controllers of `local_controller/` (the AVR avr-DC1 of every generator and the
 %   governors of the source); `false` (default) leaves the Static AVR and governor only.
-% - `AVR`: `"avr-static"` or `"avr-DC1"`. `Governor`: a string vector of `"gov-static"`,
+% - `AVR`: `"avr-static"` or `"avr-DC1"`; `PSS`: `"none"` only, since the source has no
+%   PSS. `Governor`: a string vector of `"gov-static"`,
 %   `"gov-LPT1"`: a machine gets the governor that the source gives it when that key is in
 %   the vector, and the Static governor otherwise. Every machine has LPT1 in the source.
 %   `Governor="gov-static"` gives every machine the Static governor. Each overrides
-%   `LocalController` for its role. The source has no PSS, so there is no `PSS` option.
+%   `LocalController` for its role.
 % - With `Generator="gen-classical"`, which has no field dynamics, an AVR other than
 %   `"avr-static"` is an error, also when `LocalController=true` asks for it; governors
 %   are allowed.
@@ -180,6 +181,7 @@ classdef IEEJ_WEST10 < PowerNetwork
                 opt.Generator       (1,1) string {mustBeMember(opt.Generator, ["gen-park","gen-2axis","gen-1axis","gen-classical"])} = "gen-park"  % Model of every generator: the model of the data or a simpler one (see the class help).
                 opt.LocalController (1,1) logical = false  % true: the controllers of local_controller/ (an AVR on every generator and the governors) for every role not given; false: the Static AVR and governor only.
                 opt.AVR             (1,:) string {mustBeMember(opt.AVR, ["avr-static","avr-DC1"])}  % AVR models to keep from the data; the other generators get "avr-static" (default: from LocalController).
+                opt.PSS             (1,:) string {mustBeMember(opt.PSS, "none")}  % PSS models to keep from the data: the data has no PSS, so "none" only (default: from LocalController).
                 opt.Governor        (1,:) string {mustBeMember(opt.Governor, ["gov-static","gov-LPT1"])}  % Governor models to keep from the data; the other generators get "gov-static" (default: from LocalController).
                 opt.Lossless        (1,1) string {mustBeMember(opt.Lossless, ["none","ignoreR","ignoreG","rotate"])} = "none"  % Branches as pure reactances: "none" (the data), "ignoreR", "ignoreG" or "rotate" (see the class help).
             end

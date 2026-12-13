@@ -68,11 +68,12 @@ classdef IEEE39Bus < PowerNetwork
 % - `LocalController`: `true` gives every role not set by the options below the
 %   controllers of `local_controller/` (the AVR avr-ST1 and the PSS pss-PSS1 of every
 %   generator); `false` (default) leaves the Static AVR and governor only.
-% - `AVR`: `"avr-static"` or `"avr-ST1"`; `PSS`: `"none"` (no PSS) or `"pss-PSS1"`. Each
-%   overrides `LocalController` for its role, e.g. `LocalController=true, PSS="none"`
-%   gives the AVRs without PSSs. With `AVR="avr-static"` a PSS acts on the field voltage
-%   through the Static AVR (controller.avr.Static). The governor is always `gov-static`:
-%   the data has no governor, so there is no `Governor` option.
+% - `AVR`: `"avr-static"` or `"avr-ST1"`; `PSS`: `"none"` (no PSS) or `"pss-PSS1"`;
+%   `Governor`: `"gov-static"` only, since the data has no governor (every generator
+%   keeps the Static governor). Each overrides `LocalController` for its role, e.g.
+%   `LocalController=true, PSS="none"` gives the AVRs without PSSs. With
+%   `AVR="avr-static"` a PSS acts on the field voltage through the Static AVR
+%   (controller.avr.Static).
 % - With `Generator="gen-classical"`, which has no field dynamics, an AVR other than
 %   `"avr-static"` or a PSS is an error, also when `LocalController=true` asks for them.
 % - `Lossless`: makes the network lossless. The series impedance `z = R + jX` of every
@@ -134,6 +135,7 @@ classdef IEEE39Bus < PowerNetwork
                 opt.LocalController (1,1) logical = false  % true: the controllers of local_controller/ (the AVR and the PSS of the report on every generator) for every role not given; false: the Static AVR and governor only.
                 opt.AVR             (1,:) string {mustBeMember(opt.AVR, ["avr-static","avr-ST1"])}  % AVR models to keep from the data; the other generators get "avr-static" (default: from LocalController).
                 opt.PSS             (1,:) string {mustBeMember(opt.PSS, ["none","pss-PSS1"])}  % PSS models to keep from the data, "none" for no PSS (default: from LocalController).
+                opt.Governor        (1,:) string {mustBeMember(opt.Governor, "gov-static")}  % Governor models to keep from the data: the data has no governor, so "gov-static" only (default: from LocalController).
                 opt.Lossless        (1,1) string {mustBeMember(opt.Lossless, ["none","ignoreR","ignoreG","rotate"])} = "none"  % Branches as pure reactances: "none" (the data), "ignoreR", "ignoreG" or "rotate" (see the class help).
             end
             arguments (Output)
