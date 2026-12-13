@@ -30,8 +30,8 @@ classdef induction_1st < component.motor.abstract
 % ```
 % with $I_r$ the rotor current. $T_e$ is the air-gap power, the torque in per unit at
 % synchronous speed. The current injected into the bus is $-I - jB_cV$. The rotor equation
-% is Kundur Eq. 7.79, the load torque Eq. 7.81, and the circuit and the torque those of
-% Fig. 7.9 and Eq. 7.55 (Kundur Sect. 7.2.2).
+% is Kundur Eq. 7.104, the load torque Eq. 7.81, the circuit Fig. 7.7 and the torque-slip
+% relation Eq. 7.55 (Kundur Sect. 7.2.2).
 %
 % This model is the simplified representation of Kundur Sect. 7.2.6 (p. 304): the rotor
 % circuit transients are left out and the steady circuit sets the torque at each slip. The
