@@ -7,15 +7,18 @@ function verdict = judge_out_of_step(obj, opt)
 % result. The verdict is
 %
 % - "out-of-step" when a unit is out of step (also when the simulation stopped early after
-%   that),
+%   that), or when the run was stopped by StopOnOutOfStep (result.flag = 2),
 % - "incomplete" when no unit is out of step but the simulation did not reach its end
-%   (result.flag ~= 1; also a run stopped by StopOnOutOfStep, flag = 2, or StopOnFrequency,
-%   flag = 4, before an angle from the reference exceeded Threshold),
+%   (result.flag is not 1 or 2: TimeLimit, a voltage collapse, StopOnFrequency or a stop of
+%   the solver),
 % - "stable" otherwise.
 %
 % The stop of StopOnOutOfStep (net.simulate) watches local angles (a generator from its
-% terminal bus, the angle across a branch), not the angle from a reference: its
-% output.outOfStep is not used here, and the verdict comes from the trajectories only.
+% terminal bus, the angle across a branch) up to StopAngle, not the angle from the
+% reference: a run with flag = 2 is out of step whatever Reference and Threshold are. Its
+% Time is the time of the stop (output.outOfStep.Time), or the first time beyond Threshold
+% when that is earlier, and its Units include the unit of the stop (output.outOfStep.Unit:
+% a component or a branch). Runs with another flag are judged from the trajectories only.
 %
 % The reference is the generator of the slack bus (Reference="slack", the default; the
 % first component with delta on the slack bus of the network snapshot sct_network), the
@@ -31,6 +34,14 @@ function verdict = judge_out_of_step(obj, opt)
 % verdict = result.judge_out_of_step();
 % verdict = result.judge_out_of_step(Reference="COI", Threshold=180);
 % verdict = result.judge_out_of_step(Reference="B003SG1");
+%
+% % A run stopped by StopOnOutOfStep (the default) is out of step at the time of the stop
+% [result, flag] = net.simulate("fault");             % flag = 2 when a local angle reached StopAngle
+% verdict = result.judge_out_of_step();               % verdict.Verdict = "out-of-step" when flag = 2
+% verdict.Time, verdict.Units                         % result.output.outOfStep.Time and .Unit
+% % A run to the end time judged from the trajectories only
+% result  = net.simulate("fault", StopOnOutOfStep=false);
+% verdict = result.judge_out_of_step();
 % ```
 %
 % See also ResultODE
@@ -40,7 +51,7 @@ function verdict = judge_out_of_step(obj, opt)
         opt.Threshold (1,1) double {mustBePositive} = 360  % [deg] Largest allowed absolute rotor angle relative to the reference.
     end
     arguments (Output)
-        verdict struct  % Verdict ("stable" | "out-of-step" | "incomplete"), Time [s] (first time beyond Threshold, NaN when none), Units (tags of the units out of step), MaxAngle [deg] (largest absolute relative angle), Reference, Threshold.
+        verdict struct  % Verdict ("stable" | "out-of-step" | "incomplete"), Time [s] (first time beyond Threshold or the time of a stop of StopOnOutOfStep, NaN when none), Units (tags of the units out of step, and the component or branch of a stop of StopOnOutOfStep), MaxAngle [deg] (largest absolute relative angle), Reference, Threshold.
     end
     tab   = obj.tab_variable;
     sv_cp = vertcat(strings(0,1), obj.c_component{:});
@@ -81,10 +92,26 @@ function verdict = judge_out_of_step(obj, opt)
     lm_out = m_rel > r_lim;
     lv_out = any(lm_out, 1);
 
+    sv_out = sv_unit(lv_out(:));
+    r_time = rv_t(find(any(lm_out, 2), 1));
+    l_stop = isequal(obj.flag, 2);      % stopped by StopOnOutOfStep (a local angle reached StopAngle)
+    if l_stop
+        sct_st = struct([]);
+        if isfield(obj.output, "outOfStep")
+            sct_st = obj.output.outOfStep;
+        end
+        if ~isempty(sct_st)
+            r_time = min([r_time; sct_st.Time]);
+            sv_out = unique([sv_out; string(sct_st.Unit)], "stable");
+        elseif isempty(r_time)
+            r_time = max([rv_t; NaN]);  % the end of the result (NaN without time points)
+        end
+    end
+
     verdict = struct();
-    if any(lv_out)
+    if any(lv_out) || l_stop
         verdict.Verdict = "out-of-step";
-        verdict.Time    = rv_t(find(any(lm_out, 2), 1));
+        verdict.Time    = r_time;
     elseif ~isequal(obj.flag, 1)
         verdict.Verdict = "incomplete";
         verdict.Time    = NaN;
@@ -92,7 +119,7 @@ function verdict = judge_out_of_step(obj, opt)
         verdict.Verdict = "stable";
         verdict.Time    = NaN;
     end
-    verdict.Units     = sv_unit(lv_out(:));
+    verdict.Units     = sv_out;
     verdict.MaxAngle  = max([m_rel(:); NaN], [], "omitnan")*180/pi;
     verdict.Reference = s_ref;
     verdict.Threshold = opt.Threshold;

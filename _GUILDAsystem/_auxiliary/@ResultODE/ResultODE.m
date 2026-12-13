@@ -36,7 +36,8 @@ classdef ResultODE < ResultBase
 % picture of the phasors and plot_diagram a 3D network diagram of every output time.
 % plot_pqv draws the path of each bus in (P, Q, |V|) as a 3D line over the output times.
 % export writes all trajectories as a table (CSV, Excel) or as a MAT-file.
-% judge_out_of_step judges the rotor angles (stable, out of step).
+% judge_out_of_step judges the rotor angles (stable, out of step; a run stopped by
+% StopOnOutOfStep is out of step).
 %
 % - `tab_variable` has one row per variable with Index, Kind ("x" | "Vre" | "Vim" | "u" |
 %   "uc"), Role, Owner, Name, Label, Bus and Equilibrium: the leading rows of
