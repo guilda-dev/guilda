@@ -59,9 +59,8 @@ classdef IEEJ_EAST10 < PowerNetwork
 %   constants of the figure. `Prate` is the rated MW of table 4.2 divided by 1000, and
 %   `PLM` is 5, or -10 (load-limit operation) for G2 and G7. At night G3 and G5 are
 %   pumping with locked governors (LPT=0), so they have the Static governor and constant
-%   `Pmech`. `Governor=false` (with `LocalController=true`) gives every generator the Static
-%   governor, and `LocalController=false` keeps the Static AVR and governor on every
-%   generator, whatever `Governor` is.
+%   `Pmech`. `Governor="gov-static"` (with `LocalController=true`) gives every generator the
+%   Static governor (see Options below).
 % - Loads are load-ZIP models with the default parameters, which are the voltage
 %   characteristic of the source model NLT=2: constant-current P (constant impedance below
 %   0.7 pu) and constant-impedance Q. The frequency characteristics of NLT=2, 4 %/Hz (P)
@@ -78,7 +77,7 @@ classdef IEEJ_EAST10 < PowerNetwork
 %   6.586+j1.866 (night).
 % - With the AVRs and governors (`LocalController=true`) both equilibria are stable: the largest
 %   real part apart from the zero mode of the common angle is `-0.0086` (peak, real) and
-%   `-0.061 +- 2.90i` (night). With the AVRs only (`Governor=false`) both are stable too,
+%   `-0.061 +- 2.90i` (night). With the AVRs only (`Governor="gov-static"`) both are stable too,
 %   apart from the zero modes of the common angle and frequency: `-0.064 +- 1.52i` (peak)
 %   and `-0.084 +- 2.74i` (night). With the Static AVRs and governors only (`LocalController=false`,
 %   the default) each section has an unstable real eigenvalue: `0.033` (peak) and `0.100`
@@ -97,6 +96,36 @@ classdef IEEJ_EAST10 < PowerNetwork
 % format. GUILDA obtained the data, ModelData (revision 2000-09-21), on 2026-12-11; they
 % agree with the GUILDA input data of the four IEEJ networks (EAST10, WEST10, EAST30 and
 % WEST30).
+%
+% Options:
+%
+% - `Generator`: the model of every generator, `"gen-park"` (default, the data),
+%   `"gen-2axis"`, `"gen-1axis"` or `"gen-classical"`. A simpler model takes the
+%   parameters of the data that it has and drops the others: gen-2axis `M`, `D`, `Xd`,
+%   `Xd_p`, `Xq`, `Xq_p`, `Td_p`, `Tq_p`; gen-1axis `M`, `D`, `Xd`, `Xq`, `Xd_p`, `Td_p`;
+%   gen-classical `M`, `D` and `Xd = Xq = Xd_p` of the data (a constant voltage behind the
+%   transient reactance). The power flow does not depend on the generator model.
+% - `LocalController`: `true` gives every role not set by the options below the
+%   controllers of `local_controller/` (the AVR avr-DC1 of every generator and the
+%   governors of the source); `false` (default) leaves the Static AVR and governor only.
+% - `AVR`: `"avr-static"` or `"avr-DC1"`. `Governor`: a string vector of `"gov-static"`,
+%   `"gov-LPT1"`, `"gov-LPT4"`: a machine gets the governor that the source gives it when
+%   that key is in the vector, and the Static governor otherwise. For example
+%   `Governor="gov-LPT1"` gives IEEJ_LPT1 to the thermal and nuclear machines and the
+%   Static governor to the hydro machines G3 and G5. `Governor="gov-static"` gives every
+%   machine the Static governor. Each overrides `LocalController` for its role. The source
+%   has no PSS, so there is no `PSS` option.
+% - With `Generator="gen-classical"`, which has no field dynamics, an AVR other than
+%   `"avr-static"` is an error, also when `LocalController=true` asks for it; governors
+%   are allowed.
+% - `Lossless`: makes the network lossless. The series impedance `z = R + jX` of every
+%   branch (pi lines and pi_transformer transformers) becomes a pure reactance `jX'`:
+%   `"none"` (default) keeps the data, `"ignoreR"` sets `R = 0` (`y = 1/(jX)`),
+%   `"ignoreG"` keeps the susceptance of `1/z` (`y = j*imag(1/z)`, `X' = (R^2 + X^2)/X`)
+%   and `"rotate"` turns `1/z` onto the susceptance axis with its magnitude
+%   (`y = -j*abs(1/z)`, `X' = sqrt(R^2 + X^2)`). The line charging `C`, the taps and the
+%   phases stay, `Gshunt` of every bus is set to 0 and the loads do not change, so the
+%   generators supply exactly the loads (tools.set_lossless).
 %
 % <@Citations>
 % - 電気学会 電力系統モデル標準化調査専門委員会, 「電力系統の標準モデル」,
@@ -122,11 +151,18 @@ classdef IEEJ_EAST10 < PowerNetwork
 % (card 36) for good, with the AVRs and without governors:
 %
 % ```matlab
-% net  = network.IEEJ_EAST10(LocalController=true, Governor=false);
+% net  = network.IEEJ_EAST10(LocalController=true, Governor="gov-static");
 % sc   = net.add_scenario("fault-open", Time=[0,20]);
 % sc.add_fault("B036", [0,0.07]);
 % sc.add_open_branch("EL065", 0.07);
 % sol  = net.simulate("fault-open", Tolerance=1e-6, AbsoluteTolerance=1e-6);
+% ```
+%
+% Generators of the one-axis model with the AVRs and only the governors of the thermal and
+% nuclear machines, on branches without resistance:
+%
+% ```matlab
+% net = network.IEEJ_EAST10(Generator="gen-1axis", AVR="avr-DC1", Governor="gov-LPT1", Lossless="ignoreR");
 % ```
 %
 % See also controller.avr.AVR_DC1, controller.governor.IEEJ_LPT1, controller.governor.IEEJ_LPT4, component.generator.park, network.IEEE68bus

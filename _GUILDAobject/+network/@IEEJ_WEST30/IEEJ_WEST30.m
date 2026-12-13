@@ -58,7 +58,7 @@ classdef IEEJ_WEST30 < PowerNetwork
 %   and the others LPT = 1. At night the pumping machines at buses 8, 14, 24 and 25 have a
 %   locked governor (LPT = 0), which is the Static governor here, the machine at bus 2 is LPT = 3
 %   and the others LPT = 1. The data is in `local_controller/gov-LPT1` and
-%   `local_controller/gov-LPT3`. With `Governor=false` every machine has the Static
+%   `local_controller/gov-LPT3`. With `Governor="gov-static"` every machine has the Static
 %   governor and keeps `Pmech` at its equilibrium; `LocalController=false` (the default) adds neither AVRs nor governors: every
 %   generator keeps the Static AVR and governor (`avr-static`, `gov-static`).
 % - The report's load is NLT = 2: P is constant current down to 0.7 pu and constant
@@ -99,6 +99,36 @@ classdef IEEJ_WEST30 < PowerNetwork
 % format. GUILDA obtained the data, ModelData (revision 2000-09-21), on 2026-12-11; they
 % agree with the GUILDA input data of the four IEEJ networks (EAST10, WEST10, EAST30 and
 % WEST30).
+%
+% Options:
+%
+% - `Generator`: the model of every generator, `"gen-park"` (default, the data),
+%   `"gen-2axis"`, `"gen-1axis"` or `"gen-classical"`. A simpler model takes the
+%   parameters of the data that it has and drops the others: gen-2axis `M`, `D`, `Xd`,
+%   `Xd_p`, `Xq`, `Xq_p`, `Td_p`, `Tq_p`; gen-1axis `M`, `D`, `Xd`, `Xq`, `Xd_p`, `Td_p`;
+%   gen-classical `M`, `D` and `Xd = Xq = Xd_p` of the data (a constant voltage behind the
+%   transient reactance). The power flow does not depend on the generator model.
+% - `LocalController`: `true` gives every role not set by the options below the
+%   controllers of `local_controller/` (the AVR avr-DC1 of every generator and the
+%   governors of the source); `false` (default) leaves the Static AVR and governor only.
+% - `AVR`: `"avr-static"` or `"avr-DC1"`. `Governor`: a string vector of `"gov-static"`,
+%   `"gov-LPT1"`, `"gov-LPT3"`: a machine gets the governor that the source gives it when
+%   that key is in the vector, and the Static governor otherwise. For example
+%   `Governor="gov-LPT1"` gives IEEJ_LPT1 to the thermal and nuclear machines and the
+%   Static governor to the hydro machines. `Governor="gov-static"` gives every machine the
+%   Static governor. Each overrides `LocalController` for its role. The source has no PSS,
+%   so there is no `PSS` option.
+% - With `Generator="gen-classical"`, which has no field dynamics, an AVR other than
+%   `"avr-static"` is an error, also when `LocalController=true` asks for it; governors
+%   are allowed.
+% - `Lossless`: makes the network lossless. The series impedance `z = R + jX` of every
+%   branch (pi lines and pi_transformer transformers) becomes a pure reactance `jX'`:
+%   `"none"` (default) keeps the data, `"ignoreR"` sets `R = 0` (`y = 1/(jX)`),
+%   `"ignoreG"` keeps the susceptance of `1/z` (`y = j*imag(1/z)`, `X' = (R^2 + X^2)/X`)
+%   and `"rotate"` turns `1/z` onto the susceptance axis with its magnitude
+%   (`y = -j*abs(1/z)`, `X' = sqrt(R^2 + X^2)`). The line charging `C`, the taps and the
+%   phases stay, `Gshunt` of every bus is set to 0 and the loads do not change, so the
+%   generators supply exactly the loads (tools.set_lossless).
 %
 % <@Citations>
 % - 電気学会 電力系統モデル標準化調査専門委員会, 「電力系統の標準モデル」,

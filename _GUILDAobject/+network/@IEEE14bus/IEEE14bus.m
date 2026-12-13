@@ -76,6 +76,25 @@ classdef IEEE14bus < PowerNetwork
 %    ///  :   Shunt (bus)
 % ```
 %
+% Options:
+%
+% - `Generator`: the model of every generator, `"gen-park"` (default, the data),
+%   `"gen-2axis"`, `"gen-1axis"` or `"gen-classical"`. A simpler model takes the
+%   parameters of the data that it has and drops the others: gen-2axis `M`, `D`, `Xd`,
+%   `Xd_p`, `Xq`, `Xq_p`, `Td_p`, `Tq_p`; gen-1axis `M`, `D`, `Xd`, `Xq`, `Xd_p`, `Td_p`;
+%   gen-classical `M`, `D` and `Xd = Xq = Xd_p` of the data (a constant voltage behind the
+%   transient reactance). The power flow does not depend on the generator model.
+% - The data has no AVR, PSS or governor: every generator keeps the Static AVR and
+%   governor, and there are no `LocalController`, `AVR`, `PSS` or `Governor` options.
+% - `Lossless`: makes the network lossless. The series impedance `z = R + jX` of every
+%   branch (pi lines and two_winding_transformer transformers) becomes a pure reactance
+%   `jX'`: `"none"` (default) keeps the data, `"ignoreR"` sets `R = 0` (`y = 1/(jX)`),
+%   `"ignoreG"` keeps the susceptance of `1/z` (`y = j*imag(1/z)`, `X' = (R^2 + X^2)/X`)
+%   and `"rotate"` turns `1/z` onto the susceptance axis with its magnitude
+%   (`y = -j*abs(1/z)`, `X' = sqrt(R^2 + X^2)`). The line charging `C`, the taps and the
+%   phases stay, `Gshunt` of every bus is set to 0 and the loads do not change, so the
+%   generators supply exactly the loads (tools.set_lossless).
+%
 % <@Citations>
 % - R. D. Zimmerman, C. E. Murillo-Sánchez, and R. J. Thomas, "MATPOWER: Steady-state
 %   operations, planning, and analysis tools for power systems research and education,"
@@ -94,6 +113,13 @@ classdef IEEE14bus < PowerNetwork
 % sc  = net.add_scenario("fault");
 % sc.add_fault("B008", [1,1.05]);
 % sol = net.simulate("fault");
+% ```
+%
+% Without branch resistance and with classical generators:
+%
+% ```matlab
+% net = network.IEEE14bus(Lossless="ignoreR", Generator="gen-classical");
+% res = net.calculate_powerflow();     % the generators supply exactly the loads
 % ```
 %
 % See also network.IEEE14bus_NoTap, network.IEEE14bus_lossless, PowerNetwork.import_matpower
