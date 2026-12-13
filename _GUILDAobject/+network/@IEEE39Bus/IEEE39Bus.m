@@ -57,6 +57,33 @@ classdef IEEE39Bus < PowerNetwork
 % local controllers. For a fault, replace the loads with load-impedance first (third
 % example).
 %
+% Options:
+%
+% - `Generator`: the model of every generator, `"gen-2axis"` (default, the data),
+%   `"gen-1axis"` or `"gen-classical"`. A simpler model takes the parameters of the data
+%   that it has and drops the others: gen-1axis `M`, `D`, `Xd`, `Xq`, `Xd_p`, `Td_p` (no
+%   `Xq_p`, `Tq_p`); gen-classical `M`, `D` and `Xd = Xq = Xd_p` of the data (a constant
+%   voltage behind the transient reactance). The power flow does not depend on the
+%   generator model.
+% - `LocalController`: `true` gives every role not set by the options below the
+%   controllers of `local_controller/` (the AVR avr-ST1 and the PSS pss-PSS1 of every
+%   generator); `false` (default) leaves the Static AVR and governor only.
+% - `AVR`: `"avr-static"` or `"avr-ST1"`; `PSS`: `"none"` (no PSS) or `"pss-PSS1"`. Each
+%   overrides `LocalController` for its role, e.g. `LocalController=true, PSS="none"`
+%   gives the AVRs without PSSs. With `AVR="avr-static"` a PSS acts on the field voltage
+%   through the Static AVR (controller.avr.Static). The governor is always `gov-static`:
+%   the data has no governor, so there is no `Governor` option.
+% - With `Generator="gen-classical"`, which has no field dynamics, an AVR other than
+%   `"avr-static"` or a PSS is an error, also when `LocalController=true` asks for them.
+% - `Lossless`: makes the network lossless. The series impedance `z = R + jX` of every
+%   branch (pi lines and two_winding_transformer transformers) becomes a pure reactance
+%   `jX'`: `"none"` (default) keeps the data, `"ignoreR"` sets `R = 0` (`y = 1/(jX)`),
+%   `"ignoreG"` keeps the susceptance of `1/z` (`y = j*imag(1/z)`, `X' = (R^2 + X^2)/X`)
+%   and `"rotate"` turns `1/z` onto the susceptance axis with its magnitude
+%   (`y = -j*abs(1/z)`, `X' = sqrt(R^2 + X^2)`). The line charging `C`, the taps and the
+%   phases stay, `Gshunt` of every bus is set to 0 and the loads do not change, so the
+%   generators supply exactly the loads (tools.set_lossless).
+%
 % <@Citations>
 % - I. Hiskens, "IEEE PES Task Force on Benchmark Systems for Stability Controls: Report
 %   on the 39-bus system (New England Reduced Model)," Tech. Rep., 2013,
@@ -103,32 +130,20 @@ classdef IEEE39Bus < PowerNetwork
         function obj = IEEE39Bus(opt)
             % Create the network from the CSV data in the class folder.
             arguments (Input)
-                opt.LocalController (1,1) logical = false  % true to add the AVR and the PSS of the report to every generator; false keeps the default Static AVR and governor (avr-static, gov-static) on the generators.
+                opt.Generator       (1,1) string {mustBeMember(opt.Generator, ["gen-2axis","gen-1axis","gen-classical"])} = "gen-2axis"  % Model of every generator: the model of the data or a simpler one (see the class help).
+                opt.LocalController (1,1) logical = false  % true: the controllers of local_controller/ (the AVR and the PSS of the report on every generator) for every role not given; false: the Static AVR and governor only.
+                opt.AVR             (1,:) string {mustBeMember(opt.AVR, ["avr-static","avr-ST1"])}  % AVR models to keep from the data; the other generators get "avr-static" (default: from LocalController).
+                opt.PSS             (1,:) string {mustBeMember(opt.PSS, ["none","pss-PSS1"])}  % PSS models to keep from the data, "none" for no PSS (default: from LocalController).
+                opt.Lossless        (1,1) string {mustBeMember(opt.Lossless, ["none","ignoreR","ignoreG","rotate"])} = "none"  % Branches as pure reactances: "none" (the data), "ignoreR", "ignoreG" or "rotate" (see the class help).
             end
             arguments (Output)
                 obj  % IEEE39Bus network.
             end
-            s_filepath   = mfilename("fullpath");
-            s_dirpath    = fileparts(s_filepath);
+            s_dirpath = fileparts(mfilename("fullpath"));
             PowerNetwork.import(s_dirpath, Network=obj, Initialize=false);   % with the controllers of local_controller/
-            if ~opt.LocalController
-                % no controller of local_controller/: the generators keep the default Static AVR and governor
-                for b = 1:numel(obj.a_Bus)
-                    for comp = reshape(obj.a_Bus{b}.a_Component, 1, [])
-                        for con = reshape(comp{1}.a_LocalController, 1, [])
-                            if con{1}.key ~= "avr-static" && con{1}.key ~= "gov-static"
-                                s_role = con{1}.s_role;
-                                comp{1}.remove_local_controller(con{1}.s_tag, RemoveNested=true);   % the PSS under an AVR too
-                                if s_role == "avr"
-                                    comp{1}.add_local_controller("avr-static");
-                                elseif s_role == "governor"
-                                    comp{1}.add_local_controller("gov-static");
-                                end
-                            end
-                        end
-                    end
-                end
-            end
+            c_opt = namedargs2cell(rmfield(opt, "Lossless"));
+            tools.set_generator_models(obj, c_opt{:});
+            tools.set_lossless(obj, opt.Lossless);
             obj.initialize;
         end
     end
