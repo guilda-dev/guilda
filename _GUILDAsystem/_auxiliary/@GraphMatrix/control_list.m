@@ -1,5 +1,5 @@
-function sct_ctl = control_list(obj) %#ok<MANU>
-% Controls of the panel of show_controls: Display, ColorLimits and Tolerance.
+function sct_ctl = control_list(obj)
+% Controls of the panel of show_controls: Display, ColorLimits, Tolerance and, with groupings in the data, Group.
 %
 % ColorLimits has an Auto checkbox ([NaN NaN]: limits over all samples); while it is
 % checked the spinners show the limits in use (the CLim of the axes; for "signedlog" the
@@ -21,6 +21,10 @@ function sct_ctl = control_list(obj) %#ok<MANU>
         "Label",     {"Display", "Color limits", "Tolerance"}, ...
         "Group",     {"View", "Color", "View"}, ...
         "EnableFcn", {[], @(G) G.Display ~= "pattern", []});
+    if ~isempty(obj.sct_data) && ~isempty(obj.sct_data.sv_grouping)
+        sct_ctl(end+1) = struct("Property", "Group", "Widget", "dropdown", "Items", obj.sct_data.sv_grouping, ...
+            "Limits", [], "Step", [], "Label", "Group", "Group", "View", "EnableFcn", []);
+    end
 end
 
 
