@@ -1,11 +1,14 @@
 function s_file = export_report(obj, Folder, opt)
 % Write an HTML report of the model of the network, to check it in a browser.
 %
-% Writes one page `<Folder>/index.html` with the figures of the network diagram
-% (`diagram.gif` and `diagram_values.gif`, or `.png`) and `connection.png`, and a copy of
-% KaTeX in `<Folder>/katex` (the files that the reference pages use, from
-% `_GUILDAdoc/vendor/katex`), so that the page opens offline, without a CDN. The sections,
-% in this order:
+% Makes a new folder `GUILDAreport_<tag>_<yyyyMMdd_HHmmss>` in Folder (default:
+% `_GUILDAexport` of the GUILDA folder, made when missing), with the tag of the network
+% (characters other than letters, digits, - and _ replaced by _) and the time; when such a
+% folder exists already (two reports in one second), `_2`, `_3`, ... is added. It writes
+% there one page `index.html` with the figures of the network diagram (`diagram.gif` and
+% `diagram_values.gif`, or `.png`) and `connection.png`, and a copy of KaTeX in `katex`
+% (the files that the reference pages use, from `_GUILDAdoc/vendor/katex`), so that the
+% page opens offline, without a CDN. The sections, in this order:
 %
 % 1. Overview: the tag, Hz and baseMVA of the network, the slack bus, the number of
 %    buses, branches, components and controllers, the generation, load and loss at the
@@ -14,9 +17,9 @@ function s_file = export_report(obj, Folder, opt)
 %    compare with it: the buses (type, power-flow settings and |V|, ∠V at the
 %    equilibrium) and the branches (G, B, Ysvd and the flows into both ends). Two images,
 %    switched by buttons: the branches colored by |I| with the bus tags, and the buses
-%    colored by |V| with the values (`LabelMode="value"`). The caption of each tells what
-%    the colors, the widths, the markers and the moving dots show, from the settings of
-%    the diagram.
+%    colored by |V| with the tag and |V| of each bus. The caption of each tells what the
+%    colors, the widths, the markers and the moving dots show, from the settings of the
+%    diagram.
 % 3. Buses: slack bus, components and the parameters (powerflow, dynamics, operation)
 % 4. Branches: end buses and the parameters (dynamics, operation)
 % 5. Models: one card for each model key used in the network (components, local
@@ -44,55 +47,73 @@ function s_file = export_report(obj, Folder, opt)
 % in an invisible figure. When the frames cannot be captured, a still PNG is written
 % instead and the caption says so. The figures are closed.
 %
+% With Open=true (default: OpenReport of the "UserInterface" settings, see GUILDA.setting)
+% the page is opened in the web browser of the system when it is written; never with
+% matlab -batch.
+%
 % The network must be up to date: before net.initialize(), or after an edit that made the
 % network, a component or a controller stale, it stops with
-% GUILDA:PowerNetwork:ReportStale ("Run net.initialize() first"). An existing Folder is an
-% error unless Overwrite=true, which replaces only the files written by the report
-% (index.html, the figures and katex/). The network is not changed.
+% GUILDA:PowerNetwork:ReportStale ("Run net.initialize() first"). Folder is made when it
+% is missing and its parent exists (else GUILDA:PowerNetwork:ReportNoParentFolder). It must
+% not be the GUILDA folder itself nor in one of its folders of GUILDA (_GUILDA*, @* and +*,
+% except _GUILDAexport), compared after resolving a relative path, .. and symbolic links:
+% GUILDA:PowerNetwork:ReportSystemFolder. Nothing is written when it stops. The network
+% is not changed.
 %
 % <@Examples>
 % ```matlab
 % net = network.Tutorial10bus();
 % net.initialize();
-% s_file = net.export_report(fullfile(tempdir, "report10"), Overwrite=true);
+% s_file = net.export_report();                              % _GUILDAexport/GUILDAreport_..., opened
+% s_file = net.export_report(tempdir, Open=false);           % in tempdir, not opened
 % web(s_file, "-browser")
 % ```
 %
-% See also PowerNetwork.validate, GUILDA.disp_equations, Component.disp_io, PowerNetwork.plot_diagram, PowerNetwork.plot_connection
+% See also PowerNetwork.validate, GUILDA.disp_equations, Component.disp_io, PowerNetwork.plot_diagram, PowerNetwork.plot_connection, GUILDA.setting
 %
 % <@Group> Queries and checks
     arguments (Input)
         obj
-        Folder (1,1) string                    % Folder to write (created; its parent must exist).
-        opt.Overwrite (1,1) logical = false    % Replace the report files of an existing folder.
+        Folder (1,1) string = fullfile(GUILDA.pwd, "_GUILDAexport")    % Folder in which the report folder is made (made when missing; its parent must exist).
+        opt.Open (1,1) logical = GUILDA.config("UserInterface", "OpenReport")  % Open the page in the web browser when it is written (not with matlab -batch).
     end
     arguments (Output)
         s_file (1,1) string  % Absolute path of the written index.html.
     end
     simulateFcn_check(obj, "GUILDA:PowerNetwork:ReportStale");
 
-    % Folder
-    Folder = strip(Folder, "right", filesep);
-    s_parent = fileparts(Folder);
-    if s_parent ~= "" && ~isfolder(s_parent)
-        error(msg("GUILDA:PowerNetwork:ReportNoParentFolder", Folder));
+    % Folder: an absolute path without .., . and symbolic links (java resolves a relative path
+    % against its own folder, so it gets the absolute one), outside the folders of GUILDA
+    s_root = GUILDA.pwd();
+    if ~java.io.File(Folder).isAbsolute()
+        Folder = fullfile(pwd, Folder);
     end
-    if isfolder(Folder)
-        if ~opt.Overwrite
-            error(msg("GUILDA:PowerNetwork:ReportFolderExists", Folder));
+    Folder = string(java.io.File(Folder).getCanonicalPath());
+    s_rootC = string(java.io.File(s_root).getCanonicalPath());
+    if startsWith(Folder + filesep, s_rootC + filesep, IgnoreCase=ispc || ismac)
+        s_rel = extractAfter(Folder, strlength(s_rootC));
+        s_top = extractBefore(strip(s_rel, "left", filesep) + filesep, filesep);
+        if s_rel == "" || (~strcmpi(s_top, "_GUILDAexport") && ~isempty(regexp(s_top, "^(_GUILDA|@|\+)", "once")))
+            error(msg("GUILDA:PowerNetwork:ReportSystemFolder", Folder, s_rootC));
         end
-        for s_old = ["index.html", "diagram.gif", "diagram_values.gif", "diagram.png", "diagram_values.png", "connection.png"]
-            if isfile(fullfile(Folder, s_old))
-                delete(fullfile(Folder, s_old));
-            end
+    end
+    if ~isfolder(Folder)
+        if ~isfolder(fileparts(Folder))
+            error(msg("GUILDA:PowerNetwork:ReportNoParentFolder", Folder));
         end
-        if isfolder(fullfile(Folder, "katex"))
-            rmdir(fullfile(Folder, "katex"), "s");
-        end
-    else
         mkdir(Folder);
     end
-    s_root = GUILDA.pwd();
+    s_name = "GUILDAreport_" + regexprep(obj.s_tag, "[^A-Za-z0-9_-]", "_") + "_" + ...
+        string(datetime("now", Format="yyyyMMdd_HHmmss"));
+    s_out = fullfile(Folder, s_name);
+    for k = 2:1000                     % a report of the same second: the next free number
+        if ~isfolder(s_out) && ~isfile(s_out)
+            break
+        end
+        s_out = fullfile(Folder, s_name + "_" + k);
+    end
+    mkdir(s_out);
+    Folder = s_out;
     copyfile(fullfile(s_root, "_GUILDAdoc", "vendor", "katex"), fullfile(Folder, "katex"));
 
     tab_elem = obj.get_element_table();
@@ -408,6 +429,9 @@ function s_file = export_report(obj, Folder, opt)
     s_file = string(fullfile(Folder, "index.html"));
     writelines(s_page, s_file, Encoding="UTF-8");
     s_file = string(java.io.File(s_file).getCanonicalPath());
+    if opt.Open && ~batchStartupOptionUsed
+        web(s_file, "-browser");
+    end
 end
 
 

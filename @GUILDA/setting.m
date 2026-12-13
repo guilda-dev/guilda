@@ -33,6 +33,7 @@ function setting(s_category, varargin)
 % GUILDA.config("PowerFlowCalculation", "Tolerance")
 % GUILDA.setting("Startup", ModelFolder=["/home/user/myModels", "/home/user/lab"])
 % GUILDA.setting("Startup", ModelFolder=strings(1,0))   % no folder
+% GUILDA.setting("UserInterface", OpenReport=false)    % net.export_report does not open the page
 % ```
 %
 % See also GUILDA.config
