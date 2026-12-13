@@ -48,8 +48,13 @@ function [rv_Xequilibrium, rv_Uequilibrium] = get_equilibrium(obj, c_V, c_I, r_P
     c0  = p.Rr^2*(p.Rs - g*abs(Za)^2);
     r_D = c1^2 - 4*c2*c0;
     if r_D < 0
+        if r_P > 0
+            s_reason = "the power is beyond the largest power the machine can generate at this voltage";
+        else
+            s_reason = "the power is beyond the largest power of the motor at this voltage";
+        end
         error(msg("GUILDA:Component:MotorNoEquilibrium", char(obj.s_tag), char(string(r_P)), char(string(r_V)), ...
-                  "the power is beyond the largest power of the motor at this voltage"))
+                  s_reason))
     end
     r_den = -c1 - sqrt(r_D);
     if r_den ~= 0

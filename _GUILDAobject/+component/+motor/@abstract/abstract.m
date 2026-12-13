@@ -26,7 +26,9 @@ classdef abstract < Component
 % its two roots, the one on the stable side of the power-slip curve (where the consumed
 % power rises with the slip, the root nearer to $s = 0$) is taken; without a real root
 % the motor cannot take $-P$ at $|V|$ and `get_equilibrium` stops with
-% GUILDA:Component:MotorNoEquilibrium. The input `T0` makes the torques balance there.
+% GUILDA:Component:MotorNoEquilibrium. The same method gives the equilibrium of a power-flow
+% `P > 0`, where the machine runs as an induction generator at a negative slip. The input
+% `T0` makes the torques balance there.
 % The reactive power of the circuit is in general not the power-flow `Q`: the input `Bc`
 % supplies the difference, $B_c = (Q - Q_\mathrm{motor})/|V|^2$ with $Q_\mathrm{motor}$ the
 % reactive power that the circuit injects (negative), as the compensation of the induction
