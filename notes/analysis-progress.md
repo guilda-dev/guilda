@@ -86,6 +86,8 @@
 - GUI: `DrawerGUILDA.run_code` の不定の `uiprogressdlg` を `DrawerProgressDialog`(アプリの窓の中のパネル)に替えた。段階は Running the code(メッセージとコード、測らない)→ Updating the app。履歴の `run` の最後の `Changed` で `on_history_changed` が main layout を作るので、その前に第 2 段階を始めるため、private プロパティ `progress` に実行中のダイアログを置き、`on_history_changed` が `set_stage(2)` を呼ぶ。重み [0.7, 0.3]。
 - Result の書き出しと `export_video` は `mustBeProgress`(`@PowerNetwork/private`)を使えないので、arguments では検証せず `ProgressGUILDA` のコンストラクターが検証する(不正な値は書き出しの前に MATLAB:validators:mustBeMember で止まる)。
 - テスト: guilda-verification の `test_F146_export_progress`(分類 io・graph・gui)。"disp" の出力で段階の順と `k of n` が n of n まで減らずに進むこと、none/dialog/true/false を受け付けること、ウィンドウのある MATLAB ではダイアログの百分率をタイマーで読み、戻らずに進むことと GUI の読み込みの 2 段階を確かめる(-batch では SKIP)。
+- 目視(`-nodesktop`、`exportapp`): export_video(IEEE68bus、201 フレーム、`frame 59 of 201`、31 %)、GUI の読み込み(段階 1 `Loading the network...` とコード、0 %。段階 2 `Building the tabs and drawing the network diagram`、70 %、main layout を作る間。読み込み後はダイアログなし)、export_report の段階 3 の文(`card 4 of 6: gov-static`、43 %)。export_report は途中に呼べる場所がないため、`disp` の実行で得た文と同じ段階・重みのダイアログに表示して確かめた。どの文も 1 行に収まった。
+- 注意: タイマーの中から `exportapp` を呼ぶと、export_report の実行中に MATLAB が止まった(画像は 1 枚もできなかった)。画面の写しは主スレッドの中(UpdateFcn、リスナー)で撮る。
 - 未対応・注意:
   - `calculate_continuation_powerflow(Export=...)` は `result.export(filename)` を既定の Progress で呼ぶので、CPF のダイアログの後に書き出しのダイアログが開く(CPF の関数はセッション B の担当)。
   - `export_video` を GUILDA アプリの窓の中のグラフに Capture="figure" で使うと、ダイアログ(アプリの窓の中のパネル)がフレームに写りうる。アプリからは `export_video` を呼んでいないので、今は対処していない。
