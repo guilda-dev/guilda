@@ -34,7 +34,7 @@ function [cv_V, flag, output, cm_Vhistory, rv_step] = solve(obj, cm_Y, tab_PFcon
     if isfield(sct_options, "Progress"); prog = sct_options.Progress; end
     if ~isa(prog, "ProgressGUILDA")      % a mode: a display made here closes at the end or on an error
         prog   = ProgressGUILDA(prog, "Power flow", Stages=["Preparing", "Iteration", "Building the result"], Weights=[0.1, 0.8, 0.1]);
-        c_prog = onCleanup(@() delete(prog));  %#ok<NASGU>
+        c_prog = onCleanup(@() delete(prog));
     end
     sct_options.Progress = prog;
     s_start = "from the flat start";

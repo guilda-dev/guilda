@@ -72,7 +72,7 @@ function [sct_solution, flag, output] = solve(obj, prob, x0, tab_bus, tab_compon
     if isfield(sct_options, "Progress"); prog = sct_options.Progress; end
     if ~isa(prog, "ProgressGUILDA")      % a mode: a display made here closes at the end or on an error
         prog   = ProgressGUILDA(prog, "Optimal power flow", Stages=["Building the problem", "Solving", "Building the result"], Weights=[0.15, 0.75, 0.1]);
-        c_prog = onCleanup(@() delete(prog));  %#ok<NASGU>
+        c_prog = onCleanup(@() delete(prog));
     end
     rv_start    = [NaN, NaN];      % relative first-order optimality and constraint violation at the start (record)
     r_violScale = NaN;             % max(1, constraint violation at the start)

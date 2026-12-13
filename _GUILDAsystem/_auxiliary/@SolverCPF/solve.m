@@ -34,7 +34,7 @@ function [result,flag,output] = solve(obj, net, sct_options)
     if ~isa(prog, "ProgressGUILDA")      % a mode: a display made here closes at the end or on an error
         prog   = ProgressGUILDA(prog, "Continuation power flow", ...
             Stages=["Searching the nose", "Searching the low-voltage solution", "Building the result"], Weights=[0.45, 0.45, 0.1]);
-        c_prog = onCleanup(@() delete(prog));  %#ok<NASGU>
+        c_prog = onCleanup(@() delete(prog));
     end
     sct_options.Progress = prog.mode;
     prog.set_stage(1, sprintf("Starting at the load factor 1+λ = %.4f", 1 + sct_options.InitialLambda));
