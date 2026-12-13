@@ -109,7 +109,7 @@ classdef IEEE14bus_NoTap < PowerNetwork
 % sol = net.simulate("fault");
 % ```
 %
-% See also network.IEEE14bus, network.IEEE14bus_lossless
+% See also network.IEEE14bus
 
     properties(Constant) % Data
         ver = 1  % Version of the bundled network data.

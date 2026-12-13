@@ -122,7 +122,7 @@ classdef IEEE14bus < PowerNetwork
 % res = net.calculate_powerflow();     % the generators supply exactly the loads
 % ```
 %
-% See also network.IEEE14bus_NoTap, network.IEEE14bus_lossless, PowerNetwork.import_matpower
+% See also network.IEEE14bus_NoTap, PowerNetwork.import_matpower
 
     properties(Constant) % Data
         ver = 1  % Version of the bundled network data.
