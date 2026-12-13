@@ -1,0 +1,8 @@
+{
+    "version": 1,
+    "OpenReport":{
+        "Value": true,
+        "Type": "logical",
+        "Description": "Open the HTML report of net.export_report in the web browser when it is written (never with matlab -batch)"
+    }
+}
