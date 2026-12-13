@@ -21,5 +21,5 @@ function dx = fcn_dx(t, x, V, u, param, omega0)
     c_I = c_V/(param(1) + 1j*param(2) + 1j*param(3)*(param(4) + 1j*s*param(5))/(param(4) + 1j*s*(param(3) + param(5))));
     wr  = 1 - s;
     Te  = real(c_V*conj(c_I)) - param(1)*abs(c_I)^2;
-    dx  = u(1)*(param(7) + param(8)*wr + param(9)*wr^2) - Te;
+    dx  = u(1)*(param(7)*wr^2 + param(8)*wr + param(9)) - Te;
 end

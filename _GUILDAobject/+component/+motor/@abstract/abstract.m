@@ -4,7 +4,7 @@ classdef abstract < Component
 % An induction motor has the single-cage equivalent circuit: the stator (`Rs`, `Xs`), the
 % magnetizing reactance `Xm` and the rotor (`Rr/s`, `Xr`), with the slip
 % $s = 1 - \omega_r$ ($\omega_r$ [pu] the rotor speed). The motor drives a mechanical load of
-% torque $T_m = T_0 (a + b\omega_r + c\omega_r^2)$. Subclasses define the states and the
+% torque $T_m = T_0 (A\omega_r^2 + B\omega_r + C)$ (Kundur Eq. 7.81). Subclasses define the states and the
 % electrical equations: `induction_1st` (the slip only, the circuit in steady state) and
 % `induction_3rd` (the slip and the transient voltage behind the transient reactance). Add
 % a motor with `Bus.add_component` and the key `"motor-induction1"` or
@@ -25,7 +25,8 @@ classdef abstract < Component
 % The reactive power of the circuit is in general not the power-flow `Q`: the input `Bc`
 % supplies the difference, $B_c = (Q - Q_\mathrm{motor})/|V|^2$ with $Q_\mathrm{motor}$ the
 % reactive power that the circuit injects (negative), as the compensation of the induction
-% motor models of PSS/E. Like the mechanical power of a generator, both are steady inputs
+% motor models of PSS/E. This is the shunt-capacitor way of Milano (Sect. 15.2.1) to match a
+% given reactive power. Like the mechanical power of a generator, both are steady inputs
 % (`rv_Uequilibrium`): a local controller or an input event may change them.
 %
 % **Parameters** (`sv_para`, the columns of `tab_parameter.dynamics`; per unit on the
@@ -36,9 +37,9 @@ classdef abstract < Component
 % - `Rr` [pu]: Rotor resistance.
 % - `Xr` [pu]: Rotor leakage reactance.
 % - `H` [s]: Inertia constant of the motor and its load (on the system base).
-% - `a`, `b`, `c`: Coefficients of the load torque in $\omega_r^0$, $\omega_r^1$, $\omega_r^2$.
+% - `A`, `B`, `C`: Coefficients of the load torque in $\omega_r^2$, $\omega_r^1$, $\omega_r^0$.
 %
-% `Rs`, `Xs` and `Xr` must be nonnegative, `Xm`, `Rr` and `H` positive, and `a`, `b`, `c`
+% `Rs`, `Xs` and `Xr` must be nonnegative, `Xm`, `Rr` and `H` positive, and `A`, `B`, `C`
 % finite and not all 0. The `parameter` argument of `add_component` is a table whose
 % columns include `sv_para`, a scalar struct with some of them (a missing field or a NaN
 % value takes the value of the first row of the bundled `parameter.csv`, another field
@@ -46,19 +47,26 @@ classdef abstract < Component
 % `parameter.csv`, or anything else but text (default NaN) for its first row. The rows of
 % `parameter.csv` (`LargeIndustrial`, `SmallIndustrial`) are typical values of a large and a
 % small industrial motor on the rating of the motor, with a constant load torque
-% (`a` = 1): they are on the system base for a motor whose rating is the system base.
+% (`C` = 1): they are on the system base for a motor whose rating is the system base.
 % Scale them for another rating $S$: impedances by $S_\mathrm{base}/S$, `H` by
 % $S/S_\mathrm{base}$.
 %
 % The motor is not limited: a slip above 1 (the rotor turning backwards) is computed as
 % it is. A protection that trips a stalled motor is a trip event of the scenario.
 %
+% <@Citations>
+% - P. Kundur, *Power System Stability and Control*. New York, NY, USA: McGraw-Hill, 1994,
+%   Sect. 7.2, pp. 279–306, ISBN 0-07-035958-X.
+% - F. Milano, *Power System Modelling and Scripting* (Power Systems). Berlin Heidelberg,
+%   Germany: Springer, 2010, Sect. 15.2.1, pp. 348–349, doi:
+%   [10.1007/978-3-642-13669-6](https://doi.org/10.1007/978-3-642-13669-6).
+%
 % <@Examples>
 % ```matlab
 % net = PowerNetwork();
 % bus = net.add_bus();
 % im  = bus.add_component("motor-induction3", "P", -0.5, "Q", -0.2);
-% im.tab_parameter.dynamics        % Rs, Xs, Xm, Rr, Xr, H, a, b, c
+% im.tab_parameter.dynamics        % Rs, Xs, Xm, Rr, Xr, H, A, B, C
 % ```
 %
 % See also component.motor.induction_1st, component.motor.induction_3rd, Bus.add_component
@@ -66,7 +74,7 @@ classdef abstract < Component
     properties (Constant) % Model definition
         sv_u = ["T0";"Bc"];                                        % Input port names.
         sv_y = strings(0,1);                                       % Output names (none).
-        sv_para = ["Rs";"Xs";"Xm";"Rr";"Xr";"H";"a";"b";"c"];       % Dynamic parameter names.
+        sv_para = ["Rs";"Xs";"Xm";"Rr";"Xr";"H";"A";"B";"C"];       % Dynamic parameter names.
     end
 
     methods (Access={?Component})
@@ -156,8 +164,8 @@ function check_motor(tab, s_owner)
             error(msg("GUILDA:Component:MotorParameterValue", char(s_owner), s_name + " must be finite and positive"))
         end
     end
-    rm_abc = [tab.a, tab.b, tab.c];
+    rm_abc = [tab.A, tab.B, tab.C];
     if ~all(isfinite(rm_abc), "all") || any(all(rm_abc == 0, 2))
-        error(msg("GUILDA:Component:MotorParameterValue", char(s_owner), "a, b and c must be finite and not all 0"))
+        error(msg("GUILDA:Component:MotorParameterValue", char(s_owner), "A, B and C must be finite and not all 0"))
     end
 end

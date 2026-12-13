@@ -35,13 +35,13 @@ function [Axx,Bxv,Bxu] = Jacobi_dx(t, x, V, u, param, omega0)
     Ii  = imag(c_I);
     wr  = 1 - s;
 
-    Axx = [-u(1)*(param(8) + 2*param(9)*wr), -(Ir - G*Er - B*Ei), -(Ii + B*Er - G*Ei);
+    Axx = [-u(1)*(param(8) + 2*param(7)*wr), -(Ir - G*Er - B*Ei), -(Ii + B*Er - G*Ei);
            wb*Ei,                                 -k*(1 - dX*B),       k*dX*G + wb*s;
            -wb*Er,                                -k*dX*G - wb*s,      -k*(1 - dX*B)];
     Bxv = [-(G*Er + B*Ei), -(G*Ei - B*Er);
            -k*dX*B,        -k*dX*G;
             k*dX*G,        -k*dX*B];
-    Bxu = [param(7) + param(8)*wr + param(9)*wr^2, 0;
+    Bxu = [param(7)*wr^2 + param(8)*wr + param(9), 0;
            0, 0;
            0, 0];
 end
