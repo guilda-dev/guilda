@@ -4,12 +4,13 @@ function [x0, xp0, l_failed, s_why, me_why] = CalculateInitialCondition(o, optio
 % of o.InitialValue exactly: they are continuous at an event, and an offset event has already
 % been added to them. Only the algebraic variables are solved, from the algebraic equations
 % (the zero rows of the mass matrix) for the network of the phase, by Newton's method with the
-% analytic Jacobian and the values of o.InitialValue as the start. xp0 is the slope of both.
+% analytic Jacobian and the values of o.InitialValue as the start, at the time o.InitialTime
+% (from the start of the phase). xp0 is the slope of both.
 % decic and the consistency step of the solver are not used: they may move the differential
 % states (decic when it cannot keep them, the solver for a sparse mass matrix that is not
 % diagonal).
     arguments (Input)
-        o                       % MATLAB ode object of the phase (InitialValue, MassMatrix, ODEFcn, Jacobian).
+        o                       % MATLAB ode object of the phase (InitialTime, InitialValue, MassMatrix, ODEFcn, Jacobian).
         options   (1,1) struct  % odeset options (RelTol, AbsTol).
     end
     arguments (Output)
@@ -22,6 +23,7 @@ function [x0, xp0, l_failed, s_why, me_why] = CalculateInitialCondition(o, optio
 
     M  = o.MassMatrix.MassMatrix;
     x0 = o.InitialValue;
+    t0 = o.InitialTime;
     n  = numel(x0);
 
     xp0 = zeros(0,1);
@@ -43,7 +45,7 @@ function [x0, xp0, l_failed, s_why, me_why] = CalculateInitialCondition(o, optio
     w = warning("off", "MATLAB:singularMatrix");
     w(2) = warning("off", "MATLAB:nearlySingularMatrix");
     c_warn = onCleanup(@() warning(w));
-    f = o.ODEFcn(0, x0);
+    f = o.ODEFcn(t0, x0);
     g = f(lv_eqA);
     l_done = isempty(g);
     max_iter = 50;
@@ -54,7 +56,7 @@ function [x0, xp0, l_failed, s_why, me_why] = CalculateInitialCondition(o, optio
         if ~all(isfinite(f))
             break
         end
-        J  = o.Jacobian.Jacobian(0, x0);
+        J  = o.Jacobian.Jacobian(t0, x0);
         dy = -(J(lv_eqA, lv_alg) \ g);
         if ~all(isfinite(dy))
             break
@@ -63,7 +65,7 @@ function [x0, xp0, l_failed, s_why, me_why] = CalculateInitialCondition(o, optio
         x_new = x0;
         for probe = 1:10
             x_new(lv_alg) = y + dy;
-            f_new = o.ODEFcn(0, x_new);
+            f_new = o.ODEFcn(t0, x_new);
             if norm(f_new(lv_eqA)) < norm(g) || norm(dy, inf) <= 1e-3*(rtol*norm(y, inf) + atol)
                 break
             end
@@ -93,7 +95,7 @@ function [x0, xp0, l_failed, s_why, me_why] = CalculateInitialCondition(o, optio
         xp0(lv_dif) = M(~lv_eqA, lv_dif) \ f(~lv_eqA);
     end
     if any(lv_alg) && any(lv_dif)
-        J = o.Jacobian.Jacobian(0, x0);
+        J = o.Jacobian.Jacobian(t0, x0);
         xp0(lv_alg) = -(J(lv_eqA, lv_alg) \ (J(lv_eqA, lv_dif)*xp0(lv_dif)));
         if ~all(isfinite(xp0))
             xp0(lv_alg) = 0;

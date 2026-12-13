@@ -4,7 +4,8 @@ function odeJac = getODEJacobian(ctx, t, x, RM, EM, lg)
 % Same blocks as getODEFunction: for each component [Axx, Bxv, Bxu] in its state rows and
 % -[Cix, Div, Diu] in the rows of its bus, for each controller [Axx, Bxv, Bxu]; the
 % Jacobian Js of the signals ([Cyx, Dyv] of a component, [Cyx, Dyv, Dyu] of a controller)
-% enters the input rows as I - S_var - S_sig*Js; then the current balance of the buses.
+% enters the input rows as I - S_var - S_sig*Js; then the current balance of the buses
+% (its rows of V rotated by j when the network equations are regularized, ctx.l_reg).
     arguments (Input)
         ctx                 % Context of the run.
         t    (1,1) double   % [s] Time from the start of the phase.
@@ -100,6 +101,13 @@ function odeJac = getODEJacobian(ctx, t, x, RM, EM, lg)
     odeJac(iv_I, iv_V) = odeJac(iv_I, iv_V) - ctx.Ymat;
     n_v = numel(iv_V);
     odeJac([iv_V; iv_I], iv_I) = odeJac([iv_V; iv_I], iv_I) + [eye(n_v); eye(n_v)];
+
+    % Regularized network: the rows of V rotated by j, as in getODEFunction
+    if ctx.l_reg
+        r = odeJac(ctx.iv_Vre, :);
+        odeJac(ctx.iv_Vre, :) = odeJac(ctx.iv_Vim, :);
+        odeJac(ctx.iv_Vim, :) = -r;
+    end
 
     odeJac = odeJac(lg,lg);
     if ctx.l_sparse

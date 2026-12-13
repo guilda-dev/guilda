@@ -50,6 +50,29 @@
         "Valid": "v > 0",
         "Description": "[deg] Threshold of StopOnOutOfStep: largest allowed absolute rotor angle from the reference"
     },
+    "Regularization":{
+        "Value": "auto",
+        "Type": "select",
+        "FromLogical": ["false", "true"],
+        "options":[
+            "false",
+            "true",
+            "auto"
+        ],
+        "Description": "Network equations: false algebraic; true integrated with the time constant RegularizationTime; auto algebraic, and from the last solved point with RegularizationTime when the solver fails, to judge a voltage collapse (flag = 3) when a bus voltage falls below CollapseVoltage"
+    },
+    "RegularizationTime":{
+        "Value": 1e-3,
+        "Type": "double",
+        "Valid": "v >= 1e-6 && v <= 1e-1",
+        "Description": "[s] Time constant of the regularized network equations (1e-6 <= eps <= 0.1)"
+    },
+    "CollapseVoltage":{
+        "Value": 0.02,
+        "Type": "double",
+        "Valid": "v >= 0 && v < 1",
+        "Description": "[pu] With the regularized network equations, the run stops as a voltage collapse (flag = 3) when the voltage of a bus that is not faulted falls below this value"
+    },
     "SeparateComplexParts":{
         "Value": false,
         "Type": "logical",
