@@ -1,0 +1,7 @@
+<!--This is an XML file containing error messages related to the function "tools.set_generator_models".-->
+<rsccat version="4.0" locale="en" product="GUILDA">
+    <message>
+        <entry key="GeneratorModel">Generator {0} is a ''{1}'' model and cannot become ''{2}'': only the same or a simpler model is allowed, in the order gen-park, gen-2axis, gen-1axis, gen-classical.</entry>
+        <entry key="ClassicalController">Generator="gen-classical" has no field dynamics, so generator {0} cannot keep an AVR other than "avr-static" or a PSS. Give AVR="avr-static" (and PSS="none"), or another Generator model; LocalController=true adds the AVRs (and PSSs) of the data.</entry>
+    </message>
+</rsccat>

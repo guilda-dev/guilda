@@ -65,7 +65,7 @@ classdef IEEJ_WEST10 < PowerNetwork
 %   `Vfld_max = 4`, `Vfld_min = 0`, and `kst = 0.1`, `tst = 0.5`. `Vref` takes the place of
 %   the field setting `EFS`. The equilibrium field voltages are 2.10 (peak) and 1.64 to
 %   1.97 (night). `Limiter = 1` applies both limits; set it to false to ignore them.
-% - Governors (`Governor=true`, `local_controller/gov-LPT1`): every generator has `LPT = 1`
+% - Governors (`local_controller/gov-LPT1`): every generator has `LPT = 1`
 %   with the standard constants (appendix figure 1.2 (a)), which is
 %   controller.governor.IEEJ_LPT1 with its default constants, `Prate` = the rated output
 %   of the input data (0.9 of `GMVA`) / 1000 MVA, and `PLM` = 5 % at peak and 3 % at
@@ -117,6 +117,34 @@ classdef IEEJ_WEST10 < PowerNetwork
 % agree with the GUILDA input data of the four IEEJ networks (EAST10, WEST10, EAST30 and
 % WEST30).
 %
+% Options:
+%
+% - `Generator`: the model of every generator, `"gen-park"` (default, the data),
+%   `"gen-2axis"`, `"gen-1axis"` or `"gen-classical"`. A simpler model takes the
+%   parameters of the data that it has and drops the others: gen-2axis `M`, `D`, `Xd`,
+%   `Xd_p`, `Xq`, `Xq_p`, `Td_p`, `Tq_p`; gen-1axis `M`, `D`, `Xd`, `Xq`, `Xd_p`, `Td_p`;
+%   gen-classical `M`, `D` and `Xd = Xq = Xd_p` of the data (a constant voltage behind the
+%   transient reactance). The power flow does not depend on the generator model.
+% - `LocalController`: `true` gives every role not set by the options below the
+%   controllers of `local_controller/` (the AVR avr-DC1 of every generator and the
+%   governors of the source); `false` (default) leaves the Static AVR and governor only.
+% - `AVR`: `"avr-static"` or `"avr-DC1"`. `Governor`: a string vector of `"gov-static"`,
+%   `"gov-LPT1"`: a machine gets the governor that the source gives it when that key is in
+%   the vector, and the Static governor otherwise. Every machine has LPT1 in the source.
+%   `Governor="gov-static"` gives every machine the Static governor. Each overrides
+%   `LocalController` for its role. The source has no PSS, so there is no `PSS` option.
+% - With `Generator="gen-classical"`, which has no field dynamics, an AVR other than
+%   `"avr-static"` is an error, also when `LocalController=true` asks for it; governors
+%   are allowed.
+% - `Lossless`: makes the network lossless. The series impedance `z = R + jX` of every
+%   branch (pi lines and pi_transformer transformers) becomes a pure reactance `jX'`:
+%   `"none"` (default) keeps the data, `"ignoreR"` sets `R = 0` (`y = 1/(jX)`),
+%   `"ignoreG"` keeps the susceptance of `1/z` (`y = j*imag(1/z)`, `X' = (R^2 + X^2)/X`)
+%   and `"rotate"` turns `1/z` onto the susceptance axis with its magnitude
+%   (`y = -j*abs(1/z)`, `X' = sqrt(R^2 + X^2)`). The line charging `C`, the taps and the
+%   phases stay, `Gshunt` of every bus is set to 0 and the loads do not change, so the
+%   generators supply exactly the loads (tools.set_lossless).
+%
 % <@Citations>
 % - 電気学会 電力系統モデル標準化調査専門委員会, 「電力系統の標準モデル」,
 %   電気学会技術報告 第754号, 1999.
@@ -146,47 +174,23 @@ classdef IEEJ_WEST10 < PowerNetwork
 
     methods
         function obj = IEEJ_WEST10(opt)
-            % Create the network from the CSV data of the section in the class folder.
+            % Create the network from the CSV data of one power-flow section.
             arguments (Input)
-                opt.Section (1,1) string {mustBeMember(opt.Section,["peak","night"])} = "peak"  % Power-flow section.
-                opt.LocalController (1,1) logical = false  % true to add the local controllers (AVRs, and governors with Governor=true); false keeps the default Static AVR and governor (avr-static, gov-static) on the generators.
-                opt.Governor (1,1) logical = true         % true for the governors of the report in local_controller/; false gives every generator the Static governor (needs LocalController=true).
+                opt.Section         (1,1) string {mustBeMember(opt.Section, ["peak","night"])} = "peak"  % Power-flow section: "peak" or "night".
+                opt.Generator       (1,1) string {mustBeMember(opt.Generator, ["gen-park","gen-2axis","gen-1axis","gen-classical"])} = "gen-park"  % Model of every generator: the model of the data or a simpler one (see the class help).
+                opt.LocalController (1,1) logical = false  % true: the controllers of local_controller/ (an AVR on every generator and the governors) for every role not given; false: the Static AVR and governor only.
+                opt.AVR             (1,:) string {mustBeMember(opt.AVR, ["avr-static","avr-DC1"])}  % AVR models to keep from the data; the other generators get "avr-static" (default: from LocalController).
+                opt.Governor        (1,:) string {mustBeMember(opt.Governor, ["gov-static","gov-LPT1"])}  % Governor models to keep from the data; the other generators get "gov-static" (default: from LocalController).
+                opt.Lossless        (1,1) string {mustBeMember(opt.Lossless, ["none","ignoreR","ignoreG","rotate"])} = "none"  % Branches as pure reactances: "none" (the data), "ignoreR", "ignoreG" or "rotate" (see the class help).
             end
             arguments (Output)
                 obj  % IEEJ_WEST10 network.
             end
             s_dirpath = fullfile(fileparts(mfilename("fullpath")), opt.Section);
             PowerNetwork.import(s_dirpath, Network=obj, Initialize=false);   % with the controllers of local_controller/
-            if ~opt.LocalController
-                % no controller of local_controller/: the generators keep the default Static AVR and governor
-                for b = 1:numel(obj.a_Bus)
-                    for comp = reshape(obj.a_Bus{b}.a_Component, 1, [])
-                        for con = reshape(comp{1}.a_LocalController, 1, [])
-                            if con{1}.key ~= "avr-static" && con{1}.key ~= "gov-static"
-                                s_role = con{1}.s_role;
-                                comp{1}.remove_local_controller(con{1}.s_tag, RemoveNested=true);   % the PSS under an AVR too
-                                if s_role == "avr"
-                                    comp{1}.add_local_controller("avr-static");
-                                elseif s_role == "governor"
-                                    comp{1}.add_local_controller("gov-static");
-                                end
-                            end
-                        end
-                    end
-                end
-            elseif ~opt.Governor
-                % the governors of local_controller/ go: their generators get the Static governor
-                for b = 1:numel(obj.a_Bus)
-                    for comp = reshape(obj.a_Bus{b}.a_Component, 1, [])
-                        for con = reshape(comp{1}.a_LocalController, 1, [])
-                            if con{1}.s_role == "governor" && con{1}.key ~= "gov-static"
-                                comp{1}.remove_local_controller(con{1}.s_tag);
-                                comp{1}.add_local_controller("gov-static");
-                            end
-                        end
-                    end
-                end
-            end
+            c_opt = namedargs2cell(rmfield(opt, ["Section","Lossless"]));
+            tools.set_generator_models(obj, c_opt{:});
+            tools.set_lossless(obj, opt.Lossless);
             obj.initialize;
         end
     end

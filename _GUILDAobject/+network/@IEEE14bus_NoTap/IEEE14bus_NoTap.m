@@ -70,6 +70,25 @@ classdef IEEE14bus_NoTap < PowerNetwork
 %    ///  :   Shunt (bus)
 % ```
 %
+% Options:
+%
+% - `Generator`: the model of every generator, `"gen-park"` (default, the data),
+%   `"gen-2axis"`, `"gen-1axis"` or `"gen-classical"`. A simpler model takes the
+%   parameters of the data that it has and drops the others: gen-2axis `M`, `D`, `Xd`,
+%   `Xd_p`, `Xq`, `Xq_p`, `Td_p`, `Tq_p`; gen-1axis `M`, `D`, `Xd`, `Xq`, `Xd_p`, `Td_p`;
+%   gen-classical `M`, `D` and `Xd = Xq = Xd_p` of the data (a constant voltage behind the
+%   transient reactance). The power flow does not depend on the generator model.
+% - The data has no AVR, PSS or governor: every generator keeps the Static AVR and
+%   governor, and there are no `LocalController`, `AVR`, `PSS` or `Governor` options.
+% - `Lossless`: makes the network lossless. The series impedance `z = R + jX` of every
+%   branch (pi lines and two_winding_transformer transformers) becomes a pure reactance
+%   `jX'`: `"none"` (default) keeps the data, `"ignoreR"` sets `R = 0` (`y = 1/(jX)`),
+%   `"ignoreG"` keeps the susceptance of `1/z` (`y = j*imag(1/z)`, `X' = (R^2 + X^2)/X`)
+%   and `"rotate"` turns `1/z` onto the susceptance axis with its magnitude
+%   (`y = -j*abs(1/z)`, `X' = sqrt(R^2 + X^2)`). The line charging `C`, the taps and the
+%   phases stay, `Gshunt` of every bus is set to 0 and the loads do not change, so the
+%   generators supply exactly the loads (tools.set_lossless).
+%
 % <@Citations>
 % - R. D. Zimmerman, C. E. Murillo-Sánchez, and R. J. Thomas, "MATPOWER: Steady-state
 %   operations, planning, and analysis tools for power systems research and education,"
@@ -90,21 +109,28 @@ classdef IEEE14bus_NoTap < PowerNetwork
 % sol = net.simulate("fault");
 % ```
 %
-% See also network.IEEE14bus, network.IEEE14bus_lossless
+% See also network.IEEE14bus
 
     properties(Constant) % Data
         ver = 1  % Version of the bundled network data.
     end
 
     methods
-        function obj = IEEE14bus_NoTap()
+        function obj = IEEE14bus_NoTap(opt)
             % Create the network from the CSV data in the class folder.
+            arguments (Input)
+                opt.Generator       (1,1) string {mustBeMember(opt.Generator, ["gen-park","gen-2axis","gen-1axis","gen-classical"])} = "gen-park"  % Model of every generator: the model of the data or a simpler one (see the class help).
+                opt.Lossless        (1,1) string {mustBeMember(opt.Lossless, ["none","ignoreR","ignoreG","rotate"])} = "none"  % Branches as pure reactances: "none" (the data), "ignoreR", "ignoreG" or "rotate" (see the class help).
+            end
             arguments (Output)
                 obj  % IEEE14bus_NoTap network.
             end
-            s_filepath   = mfilename("fullpath");
-            s_dirpath    = fileparts(s_filepath);
-            PowerNetwork.import(s_dirpath, Network=obj);
+            s_dirpath = fileparts(mfilename("fullpath"));
+            PowerNetwork.import(s_dirpath, Network=obj, Initialize=false);
+            c_opt = namedargs2cell(rmfield(opt, "Lossless"));
+            tools.set_generator_models(obj, c_opt{:});
+            tools.set_lossless(obj, opt.Lossless);
+            obj.initialize;
         end
     end
 end
