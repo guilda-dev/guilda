@@ -19,9 +19,7 @@ classdef ProgressGUILDA < auxiliary
 % of the bar; one stage "Calculation" by default), starts each with set_stage(k, s_detail)
 % and gives the measured part of the current stage with update(r_fraction, s_detail) (see
 % DrawerProgressDialog: the bar follows measured quantities only, never goes back, and a
-% stage that cannot be measured stays at its start). update(s_text, r_fraction), with the
-% text first, is the older form kept for the power flow analyses: the text is the detail
-% and an omitted r_fraction (NaN) does not move the bar.
+% stage that cannot be measured stays at its start).
 %
 % Time simulation: SolverODE.solve passes OutputFcn and Events to the MATLAB ode object and
 % sets timeoffset and phase before each phase. They show the time reached (the dialog: the
@@ -113,7 +111,7 @@ classdef ProgressGUILDA < auxiliary
         end
 
         set_stage(obj, k, s_detail)
-        stop = update(obj, value, s_detail)
+        stop = update(obj, r_fraction, s_detail)
         f = dialogFcn(obj,t,x,flag)
         f = dispFcn(obj,t,x,flag)
         [f,t,flag] = time_keeper(obj,t,~,flag)

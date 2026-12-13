@@ -1,8 +1,7 @@
-function stop = update(obj, value, s_detail)
+function stop = update(obj, r_fraction, s_detail)
 % Give the measured part of the current stage and a detail text: the dialog, a line, or nothing.
 %
 %   prog.update(r_fraction, s_detail)   measured part 0 to 1 (NaN: not measured), detail (kept when omitted)
-%   prog.update(s_text, r_fraction)     older form: the text is the detail, r_fraction NaN when omitted
 %
 % Every mode keeps the detail and the fraction (s_detail, r_fraction). "disp" prints the
 % detail when it differs from the last one; "dialog" passes them to the DrawerProgressDialog
@@ -11,23 +10,14 @@ function stop = update(obj, value, s_detail)
 % be the f_iter of a Method class.
     arguments (Input)
         obj
-        value          % Measured part of the current stage, 0 to 1 (NaN: not measured); in the older form, the detail text.
-        s_detail = missing  % Detail text (newline for several lines; kept when omitted); in the older form, the fraction.
+        r_fraction (1,1) {mustBeNumeric}  % Measured part of the current stage, 0 to 1 (NaN: not measured); text stops with an error.
+        s_detail   (1,1) string = missing  % Detail text (newline for several lines; kept when omitted).
     end
     arguments (Output)
         stop (1,1) logical  % Always false.
     end
     stop = false;
-    if isnumeric(value)
-        r_fraction = double(value);
-        s_detail   = string(s_detail);
-    else                                  % older form update(s_text, r_fraction)
-        r_fraction = NaN;
-        if ~ismissing(s_detail)
-            r_fraction = double(s_detail);
-        end
-        s_detail = string(value);
-    end
+    r_fraction = double(r_fraction);
     if obj.i_stage == 0
         obj.i_stage = 1;
     end
