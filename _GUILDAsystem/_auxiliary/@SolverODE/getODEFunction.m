@@ -6,7 +6,8 @@ function odeX = getODEFunction(ctx, t, x, RM, EM, lg)
 % inputs: its state derivatives, the current of a component, and its outputs into the signal
 % vector s (only the outputs of the components that a connection reads). The inputs are
 % given by the connection map: u - (e + input events + S_sig*s + S_var*z) = 0. Last, the
-% current balance of the buses.
+% current balance of the buses, rotated by j in the rows of V when the network equations
+% are regularized (ctx.l_reg, see solve).
     arguments (Input)
         ctx                 % Context of the run.
         t    (1,1) double   % [s] Time from the start of the phase.
@@ -108,6 +109,15 @@ function odeX = getODEFunction(ctx, t, x, RM, EM, lg)
     tol = 16*eps*[abs(Ib); abs(Ib) + absI];
     idx = [ctx.iv_V; ctx.iv_I];
     odeX(idx(abs(odeX(idx)) < tol)) = 0;
+
+    % Regularized network (ctx.l_reg): the rows of V hold j*(sum of I_component - Y*V)
+    % instead of the current balance, and the mass matrix RegularizationTime on them (see
+    % solve): eps*dV/dt = j*dI, the gradient flow of the energy function of a lossless network
+    if ctx.l_reg
+        r = odeX(ctx.iv_Vre);
+        odeX(ctx.iv_Vre) = odeX(ctx.iv_Vim);
+        odeX(ctx.iv_Vim) = -r;
+    end
 
     odeX = odeX(lg);
 

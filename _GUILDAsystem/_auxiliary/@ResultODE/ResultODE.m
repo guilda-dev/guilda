@@ -9,9 +9,19 @@ classdef ResultODE < ResultBase
 % get_point, export, judge_out_of_step, odeResults) work after the network is edited or
 % deleted.
 % flag is 1 when the simulation reached the end time, 2 when it stopped by StopOnOutOfStep
-% (output.outOfStep holds the stop), 0 when it stopped by TimeLimit and -1 when the solver
-% stopped early; then the trajectories end at output.tEnd. When the first phase could not
-% be solved, they have no time points.
+% (output.outOfStep holds the stop), 3 when it stopped as a voltage collapse (a bus voltage
+% fell below CollapseVoltage with the regularized network equations, see net.simulate), 0
+% when it stopped by TimeLimit and -1 when the solver stopped early; then the trajectories
+% end at output.tEnd. When the first phase could not be solved, they have no time points.
+%
+% The values from r_tRegularized on were computed with the regularized network equations
+% (Regularization of net.simulate): the bus voltages follow the current balance with the
+% time constant RegularizationTime instead of satisfying it at each time. With
+% Regularization="auto" (the default) and flag 3 this is the last few milliseconds, from
+% the time the solver failed (the network equations had no solution) to the time a bus
+% voltage fell below CollapseVoltage; they show the voltages falling, not the behaviour of
+% the algebraic model, which has no solution there. r_tRegularized is NaN when the network
+% equations were algebraic throughout, and the start time with Regularization=true.
 %
 % The trajectory is stored once, in the order of the variable map of the network
 % (rm_variable, columns = rows of tab_variable): the states of the components with their
@@ -92,6 +102,7 @@ classdef ResultODE < ResultBase
         sv_bus (:,1) string = strings(0,1)  % Bus tags, in the order of odeResults.Bus.
         c_component (:,1) cell = cell(0,1)  % Component tags of each bus, in the order of odeResults.Bus(i).Component.
         sct_network struct = struct()       % Snapshot of the network at the simulation: struct(net, false).
+        r_tRegularized (1,1) double = NaN   % [s] Time from which the network equations were integrated in the regularized form (Regularization of net.simulate): the start time with Regularization=true, the time the solver failed when "auto" judged a voltage collapse (flag 3), NaN when they were algebraic throughout.
         sct_branchY struct = struct("iv_Y", zeros(0,1), "c_Ybranch", {cell(0,1)})  % [pu] Branch admittances the run used: iv_Y (n_t x 1) is the position in c_Ybranch at each time of rv_t, c_Ybranch{k} the 2x2 matrix of each branch of sct_network.a_Branch in the k-th set of branch states (2 x 2 x n_branch; k = 1: all closed).
     end
 
@@ -112,7 +123,7 @@ classdef ResultODE < ResultBase
         % the trajectories of the solver and computes the outputs y, yc with the output
         % functions of the blocks; no network object is read.
             arguments (Input)
-                sct_sol      struct = struct()  % Solver data: rv_t, rm_variable (variable rows of sct_dae.tab_variable: x, Vre, Vim, u, uc), rm_I, rm_Icomponent (NaN when missing), rv_phase (phase of each time), iv_Y (set of branch admittances of each time).
+                sct_sol      struct = struct()  % Solver data: rv_t, rm_variable (variable rows of sct_dae.tab_variable: x, Vre, Vim, u, uc), rm_I, rm_Icomponent (NaN when missing), rv_phase (phase of each time), iv_Y (set of branch admittances of each time), r_tRegularized (NaN when missing).
                 sct_dae      struct = struct()  % Data of the run: tab_variable (the variable map), the blocks c_comp, c_lc, c_gc (iv_x, iv_u, iv_y, i_bus, f_Y, s_tag), to recompute the outputs, and c_Ybranch (branch admittances of each set of branch states).
                 sct_network  struct = struct()  % Snapshot of the network: struct(net, false).
                 sct_solver   struct = struct()  % Solver information: solver, options, flag, output, elapsed (s or a tic value).
@@ -161,6 +172,9 @@ classdef ResultODE < ResultBase
             end
             if isfield(sct_sol, "iv_Y") && isfield(sct_dae, "c_Ybranch")
                 obj.sct_branchY = struct("iv_Y", sct_sol.iv_Y, "c_Ybranch", {sct_dae.c_Ybranch});
+            end
+            if isfield(sct_sol, "r_tRegularized")
+                obj.r_tRegularized = sct_sol.r_tRegularized;
             end
             obj.rm_output   = output_trajectory(sct_sol, sct_dae);
             obj.c_index     = simulator_columns(obj.tab_variable, obj.tab_output, obj.sv_bus, obj.c_component);
