@@ -87,7 +87,7 @@
             "disp",
             "dialog"
         ],
-        "Description": "Progress display during the integration"
+        "Description": "Progress display of the simulation (preparing, the time reached by the integration, building the result): 'dialog' (opens at the start of the simulation and closes at its end), 'disp' (the stages and a text bar in the Command Window) or 'none'"
     },
     "TimeLimit":{
         "Value": Infinity,

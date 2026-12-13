@@ -34,6 +34,7 @@ function setting(s_category, varargin)
 % GUILDA.setting("Startup", ModelFolder=["/home/user/myModels", "/home/user/lab"])
 % GUILDA.setting("Startup", ModelFolder=strings(1,0))   % no folder
 % GUILDA.setting("UserInterface", OpenReport=false)    % net.export_report does not open the page
+% GUILDA.setting("Export", VideoProgress="none")      % no progress dialog when a video is written
 % ```
 %
 % See also GUILDA.config
