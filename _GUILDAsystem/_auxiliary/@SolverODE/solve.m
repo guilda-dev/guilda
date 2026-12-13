@@ -622,7 +622,8 @@ function [ev, sct_watch] = stop_event(ev_prog, odeProg, sct_dae, ctx, ph, lv_FBo
     if ~isempty(sct_stop) && sct_stop.l_angle
         lv_c = ~ismember(sct_stop.iv_deltaComp, ph.iv_tripComp) & ~ctx.lv_fault(sct_stop.iv_deltaBus);
         im_br = sct_stop.im_branchBus;
-        lv_b = all(im_br > 0, 2) & ~any(ctx.lv_fault(max(im_br, 1)), 2);
+        lm_fb = reshape(ctx.lv_fault(max(im_br(:), 1)), size(im_br));   % (a vector index of one branch would keep the column shape)
+        lv_b = all(im_br > 0, 2) & ~any(lm_fb, 2);
         if isfield(sct_dae, "c_Ybranch")
             Yb = sct_dae.c_Ybranch{ph.i_Y};
             lv_b = lv_b & reshape(Yb(1,2,:) ~= 0 | Yb(2,1,:) ~= 0, [], 1);
@@ -751,9 +752,10 @@ end
 
 
 function rv_k = start_beyond(sct_g, x, rv_dEnd)
-% The angle pair beyond StopAngle at the start of a phase, [pair, side] (empty: none). An
-% angle watched at the end of the previous phase continues from there by the smaller
-% rotation (a jump across 180 deg counts as passing it); another one is the wrapped angle.
+% The angle pair that jumped beyond StopAngle at the start of a phase, [pair, side] (empty:
+% none). An angle watched at the end of the previous phase continues from there by the
+% smaller rotation (a jump across 180 deg counts as passing it) and counts only when it was
+% within StopAngle there; another one is the wrapped angle.
     arguments (Input)
         sct_g              % Angle pairs of the phase (stop_event; empty: none).
         x       (:,1) double  % Reduced vector at the start of the phase.
@@ -771,6 +773,7 @@ function rv_k = start_beyond(sct_g, x, rv_dEnd)
     rv_p = rv_dEnd(sct_g.iv_gid);
     lv_p = ~isnan(rv_p);
     rv_d(lv_p) = rv_p(lv_p) + angle(u(lv_p).*exp(-1j*rv_p(lv_p)));
+    rv_d(lv_p & abs(rv_p) >= sct_g.r_A) = 0;     % beyond already at the end of the previous phase
     [r_max, i_p] = max(abs(rv_d));
     if r_max >= sct_g.r_A
         rv_k = [i_p, sign(rv_d(i_p))];

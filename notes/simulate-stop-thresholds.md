@@ -1,0 +1,97 @@
+# `simulate` の停止条件（脱調・電圧崩壊・回転速度）
+
+基準: ブランチ `feature/simulate-stop-thresholds`（`develop` 2ed4bc9 から、6c3b2db をマージ）、2026-12-13。数値は MATLAB R2026b で計測しました。前提: [voltage-collapse-detection.md](voltage-collapse-detection.md)。
+
+## 1. 仕様（利用者の決定）
+
+停止条件は「切り替え / 閾値」の組で読めるように並べます。
+
+| 切り替え | 閾値 | flag | 警告 `SimulationIncomplete` |
+|---|---|---|---|
+| `StopOnOutOfStep`（既定 false） | `StopAngle` [deg]（既定 **180**、0 < A ≤ 180） | 2 | 出さない |
+| `StopOnVoltageCollapse`（既定 **true**、新規） | `StopVoltage` [pu]（既定 0.02、`CollapseVoltage` を改名、別名なし） | 3 | 出す |
+| `StopOnFrequency`（既定 false、新規） | `StopFrequency` [pu]（既定 0.04、> 0、新規） | **4**（新規） | 出す |
+
+- flag の一覧: 1 完了、2 脱調、3 電圧崩壊、4 回転速度、0 `TimeLimit`、−1 ソルバーの停止。正の flag は `l_success` が true です。
+- `RegularizationTime` の既定は 1e-3 → **1e-4 s**（範囲 1e-6〜0.1 は変えていません。§4）。
+- `StopOnVoltageCollapse=false`: 電圧の判定をしません。`Regularization="auto"` は正則化に切り替えず、`false` と同じくソルバーのエラーで止まります（flag −1、軌道もメッセージも false と同じ）。`Regularization=true` では正則化した式を電圧の判定なしに積分し、最後まで、またはソルバーが止まるまで進みます（F141 の再現例では崩壊の後にソルバーが止まり flag −1）。
+- `"auto"` が正則化した式に切り替えると警告 `GUILDA:SolverODE:Regularized` を出します。文面は「t = … s で回路方程式が解けなかったので、その点から RegularizationTime = … s で正則化した回路方程式で積分を続けて電圧崩壊（StopVoltage = … pu、flag 3）を判定する。ソルバーのエラーで止めたいときは呼び出しで `Regularization=false`、または `GUILDA.setting("TimeSimulation", Regularization=false)`」です。flag 3 / −1 のメッセージはこれまでどおりです。警告は正則化した積分が終わったあとに出し、`lastwarn` はソルバーの警告に戻します（flag −1 の `output.message` がソルバーの文面を使うため）。
+- 設定ファイル `DefaultTimeSimulation.json` の version を 3 → 4 にしました。既定値の変更と改名のため、利用者の TimeSimulation の設定は一度既定に戻ります（INFO `ConfigReset`）。
+
+## 2. 脱調の判定（局所的な角）
+
+基準の発電機（以前はスラック母線の発電機）と重心（COI）は使いません。次の角のどれかが ±`StopAngle` に達したら flag 2 で止めます。
+
+- (a) 状態 `delta` を持つ機器（同期発電機、GFM インバータ `VSG_classical`・`Droop`）: 内部角 δ − 端子母線の電圧の角。位相子 e^{jδ}·conj(V)。
+- (b) 枝: from 側の電圧の角 − to 側の電圧の角 − 変圧器の位相 φ（`tab_parameter.dynamics.phase`、線路の NaN は 0）。位相子 V_from·conj(V_to)·e^{−jφ}。位相の向きは変圧器の `get_admittance_matrix`（from 側の理想変圧器 r = tap·e^{jφ}）と OPF の `branch_flow` に合わせました。
+- 区間ごとに、解列した機器、両端を結んでいない枝（`c_Ybranch` の非対角が 0: 全回線の開放や全回線の地絡）、地絡中の母線に付く機器と枝は見ません。
+- `output.outOfStep` の欄は変えていません: Time、Unit（機器か枝のタグ）、Reference（端子母線、または枝の to 側の母線）、Angle（+StopAngle か −StopAngle。Unit − Reference の向き）。メッセージは「the internal angle of B002SG1 from its terminal bus B002 reached +180 deg」「the angle across EL009 (B008 minus B009) reached +180 deg」。
+- 状態 `theta` の GFL インバータ（PLL）と誘導電動機（すべり `s`）は対象にしていません（PLL の角の追従誤差やすべりは脱調の角ではないため）。
+
+### 2.1 事象関数（180 deg ちょうどでも連続な形）
+
+折り返した角 wrap(Δ) は ±180 deg で跳ぶので、|wrap(Δ)| − A は使えません。cos Δ − cos A は A < 180 では正しく符号が変わりますが、A = 180 では −1 に接するだけで符号が変わらず、A が 180 に近いと禁止区間 (A, 360 − A) が狭く、1 ステップで飛び越えると見逃します。
+
+位相子 u = z/|z| = e^{jΔ}、A = StopAngle として、各組に 2 つの事象を置きます。
+
+- 上向き: g₊ = Im(u e^{−jA}) + Re(u e^{−jA}) − 1 = √2 sin(Δ − A + 45°) − 1。Δ が A を上へ通るとき負から正へ横切ります（`Direction` "ascending"）。
+- 下向き: g₋ = Im(u e^{jA}) − Re(u e^{jA}) + 1 = √2 sin(Δ + A − 45°) + 1。Δ が −A を下へ通るとき正から負へ横切ります（"descending"）。
+
+どちらも Δ の連続関数（周期関数）なので、A = 180 でも Δ が 180 を通る点で横断的に 0 を横切ります（+180 を上へは g₊、−180 を下へは g₋）。周期関数は円の上で符号の変わる点を 2 つ持つため、もう 1 つの零点（g₊ は Δ = A + 90、g₋ は Δ = −A − 90）があります。そこで事象は `Response` "callback" にし、コールバックが
+
+- Re(u e^{∓jA}) > 0.5（目標の点では cos 0 = 1、もう 1 つの零点では cos 90° = 0）、または
+- |wrap(Δ)| > A（もう 1 つの零点がすでに A を超えた所にある。1 ステップで目標を飛び越えた場合）
+
+のときだけ止め、ほかは積分を続けます。もう 1 つの零点を Δ = A + 90 に置いたのは、Im の形だけ（sin(Δ − A)）だと A = 180 で Δ = 0（運転点の近く）を通るたびにコールバックが呼ばれるためです。この形では |Δ| ≥ 90 deg の大きな動揺のときだけ呼ばれます。g₊ の正の帯は (A, A + 90) なので、1 ステップで角が 90 deg 以上動かない限り見逃しません（それ以上でも 2 つ目の条件で止まります）。
+
+コールバックは 3 引数 `@(t,y,ie)` にしています。4 引数にすると ode が `Parameters` を ODE 関数へ渡す形に切り替わり、`ODEFcn(t,x)` が「入力引数が多すぎます」で止まります。
+
+### 2.2 区間の始まりの跳び
+
+外乱の時刻では代数変数（母線電圧）が跳ぶので、角が連続に通らずに StopAngle を越えることがあります（IEEE9 の B007 の 0.5 s の地絡では、除去の時刻に EL009 の角が −2° から 129° に跳びます）。区間の始まり（最初の区間を除く）で、前の区間の終わりの角から小さい方の回転で角をつなぎ、前の区間の終わりで A 以内だった角が A 以上になっていたら、その区間の始まりの時刻で flag 2 にします（その区間は始まりの点だけを持ちます）。
+
+- 潮流計算の初期点では止めません（最初の区間は確かめない）。
+- 初期点ですでに A を超えている角（例: IEEE9 の B002SG1 の内部角は 66° で、StopAngle = 30 を超えています）は、区間の始まりでも止めません。事象関数は負から正への横断しか見ないので、そのまま A + 90 を越えたときに 2 つ目の条件で止まることはあります。
+- 地絡の区間で見なかった角（地絡した母線の機器・枝）は、前の区間の値が無いので折り返した角で判定します。
+
+## 3. 回転速度（flag 4）
+
+`StopOnFrequency=true` で、状態 `omega`（定格周波数からの回転速度の偏差 [pu]: 同期発電機 classical / 1axis / 2axis / park、`VSG_classical`）を持ち、解列していない機器の |ω| が `StopFrequency` に達したら止めます。事象関数は StopFrequency − max|ω|（下向き）。`output.message` は機器、時刻、ω（符号付き）を示し、警告 `SimulationIncomplete` を出します。`omega` を持たない GFM `Droop`（周波数は P の垂下で決まる）と誘導電動機は対象外です。
+
+## 4. ε（RegularizationTime）の計測
+
+F141 の再現例（IEEE39Bus、発電機はすべて gen-classical、定電力負荷、負荷と Pmech を 1 %/s で増加）。`Regularization=false` は t = 17.163742 s に flag −1（505 ステップ、実行 2.2 s）。遅れ = 判定の時刻 − false の失敗の時刻。ステップ（正則化）は r_tRegularized 以後の点の数。
+
+| ε [s] | auto の遅れ | auto のステップ（正則化） | auto の実行 | 5000 ステップの上限 | true の遅れ | true のステップ | true の実行 |
+|---|---|---|---|---|---|---|---|
+| 1e-3 | 17.50 ms | 320 | 2.1 s | 届かない | 29.41 ms | 732 | 1.2 s |
+| 1e-4（新しい既定） | 3.88 ms | 314 | 1.7 s | 届かない | 5.47 ms | 742 | 1.2 s |
+| 1e-5 | 0.85 ms | 338 | 1.5 s | 届かない | 1.09 ms | 759 | 1.2 s |
+| 1e-6（下限） | 0.18 ms | 334 | 1.5 s | 届かない | 0.22 ms | 765 | 1.2 s |
+
+- すべて flag 3。遅れはおよそ ε^{2/3} に比例します（1e-4 → 1e-6 で 3.88 → 0.18 ms、比 21.6、(100)^{2/3} = 21.5）。
+- 正則化した区間のステップ数は ε によらず約 320〜340 で、上限 5000 の 1/15 です。実行時間も ε を小さくしても増えません（ode15s が硬い系として扱うため）。
+- 1e-6 でも失敗しないので、範囲（1e-6〜0.1）は変えていません。
+
+## 5. 既存の動作の変化
+
+- `StopAngle` の既定 360 → 180、範囲は (0, 180]（181 や 360 はエラー）。設定に 360 を保存していた利用者は version 4 で既定に戻ります。
+- 脱調の停止は基準の発電機からの角ではなくなりました。IEEE9 の B007 の地絡 [1, 1.5]（F40）は、以前は StopAngle = 180 でスラックの発電機からの角が 180 に達した時刻で止まっていましたが、いまは t = 1.565 s に枝 EL009（B008−B009）の角が +180 deg で止まります（Unit = "EL009"、Reference = "B009"）。
+- 基準が無いので `GUILDA:PowerNetwork:StopNoRotorAngle` を削除しました（発電機 1 台と枝 1 本の系統でも止める条件を持ちます）。基準の解列中は止まらない、という規則も無くなりました。
+- `ResultODE.judge_out_of_step` から、flag 2 の結果の `output.outOfStep` を使う特例（基準と StopAngle ≥ Threshold が同じなら止まった機器を脱調とする）を削除しました。`Reference` が母線や枝の端になり一致しなくなったためで、判定は軌道だけで決まります。
+- `RegularizationTime` の既定 1e-4 により、auto の電圧崩壊の判定は失敗の約 4 ms 後（1e-3 では約 18 ms）、true の遅れは約 5 ms（約 29 ms）になります。
+- `"auto"` が正則化に切り替えると警告 `SolverODE:Regularized` が出ます（flag 3 ではこれと `SimulationIncomplete` の 2 つ）。
+- flag 4 は新しい値です。flag を 1, 2, 3, 0, −1 のどれかと決めつけるコードは直す必要があります。
+
+## 6. テスト（guilda-verification）
+
+- F141: 改名、`StopOnVoltageCollapse=false` の節、切り替えの警告（文面と識別子）、既定 1e-4、1e-6 の遅れと 5000 ステップ未満。
+- F40: 新しい停止位置（EL009）、既定 180 と範囲、解列した発電機を見ない節、`StopNoRotorAngle` の節を「発電機 1 台の系統も基準なしに見る」に置き換え。
+- F34: simulate のオプションの並び。F38: コメントのみ。
+- F143（新規）: 2 母線の系統で、発電機の滑り（内部角）、発電機群の分離（枝の角）、±180 の両向きと StopAngle = 120、外乱のない IEEE9・IEEE39 で止まらない、地絡中の母線を見ない、回転速度の停止（flag 4）と設定。
+
+## 7. 未対応・判断が必要なもの
+
+- flag 4 で `SimulationIncomplete` の警告を出しています（ブリーフの「flag 2/3 と同じ警告」の解釈。flag 2 と同じく利用者が頼んだ停止なので出さない、という選択もあります）。
+- 回転速度の停止の詳細（機器、ω）は `output.message` だけにあります（新しい出力の欄は加えない決定のため）。
+- 正則化した区間（auto の数 ms）の途中で角や速度の停止が起きたときは、電圧崩壊でないので flag −1 になります（まれ）。
