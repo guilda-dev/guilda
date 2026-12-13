@@ -3,7 +3,8 @@ function update_scene(obj, k)
 %
 % The automatic color limits are taken over all samples once per Tolerance and kept. A
 % NaN in ColorLimits takes that limit from them; a pair that is not increasing falls back
-% to the automatic limits.
+% to the automatic limits. "signedlog" takes the limits of log10|value| ("magnitude") and
+% draws each entry at sign(value) times its place between them, with CLim [-1 1].
     arguments (Input)
         obj
         k (1,1) double  % Index of the sample.
@@ -48,23 +49,44 @@ function update_scene(obj, k)
 
         C = full(M);
         l_show = abs(C) > r_tol;                        % NaN is not shown
+        s_auto = "rv_" + obj.Display;                   % automatic limits of the Display
+        rv_s = linspace(0, 1, 128)';
+        rm_map = [[rv_s, rv_s, ones(128, 1)]; [ones(128, 1), flipud(rv_s), flipud(rv_s)]];   % blue - white - red
         if obj.Display == "magnitude"
             C = log10(abs(C));
-            rv_lim = obj.sct_limitAuto.rv_magnitude;
             rm_map = parula(256);
             s_label = "log_{10}|value|";
+        elseif obj.Display == "signedlog"
+            s_auto = "rv_magnitude";                    % its limits are those of log10|value|
+            s_label = "sign·log_{10}|value|";
         else
-            rv_lim = obj.sct_limitAuto.rv_value;
-            rv_s = linspace(0, 1, 128)';
-            rm_map = [[rv_s, rv_s, ones(128, 1)]; [ones(128, 1), flipud(rv_s), flipud(rv_s)]];   % blue - white - red
             s_label = "value";
         end
-        C(~l_show) = NaN;
+        rv_lim = obj.sct_limitAuto.(s_auto);
         l_set = isfinite(obj.ColorLimits);
         rv_lim(l_set) = obj.ColorLimits(l_set);
         if ~(rv_lim(1) < rv_lim(2))
-            rv_lim = obj.sct_limitAuto.("rv_" + obj.Display);
+            rv_lim = obj.sct_limitAuto.(s_auto);
         end
+        plt.Colorbar.UserData = [];
+        set(plt.Colorbar, "TicksMode", "auto", "TickLabelsMode", "auto");
+        if obj.Display == "signedlog"
+            % s = sign(v) (log10|v| - L0 + r_floor) / (L1 - L0 + r_floor) in [-1 1]: the smallest
+            % entries are pale but tinted; the colorbar is labeled by the signed values at decades
+            r_floor = max(0.1 * diff(rv_lim), 0.3);
+            r_span  = diff(rv_lim) + r_floor;
+            C = sign(C) .* min(max((log10(abs(C)) - rv_lim(1) + r_floor) / r_span, 0), 1);
+            plt.Colorbar.UserData = [rv_lim, r_floor];  % the magnitude limits in use and the floor
+            rv_dec = ceil(rv_lim(1)):floor(rv_lim(2));
+            if isempty(rv_dec)
+                rv_dec = rv_lim;
+            end
+            rv_dec = flip(rv_dec(end:-ceil(numel(rv_dec) / 5):1));    % at most 5 on each side, the largest kept
+            rv_tick = (rv_dec - rv_lim(1) + r_floor) / r_span;
+            sv_tick = compose("%.3g", 10 .^ rv_dec');
+            rv_lim = [-1 1];
+        end
+        C(~l_show) = NaN;
         if isempty(C)
             set(plt.Image, "CData", NaN, "AlphaData", 0, "Visible", "off");
         else
@@ -74,6 +96,9 @@ function update_scene(obj, k)
         colormap(ax, rm_map);
         ax.CLim = rv_lim;
         set(plt.Colorbar, "Visible", "on");
+        if obj.Display == "signedlog"
+            set(plt.Colorbar, "Ticks", [-fliplr(rv_tick), rv_tick], "TickLabels", ["-" + flipud(sv_tick); sv_tick]);
+        end
         plt.Colorbar.Label.String = s_label;
     end
 

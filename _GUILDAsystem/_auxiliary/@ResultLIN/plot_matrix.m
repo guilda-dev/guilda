@@ -29,10 +29,12 @@ function [G, G_block] = plot_matrix(obj, opt)
 %
 % Clicking anywhere in a block of the matrix (a circle, an empty cell, or a data tip on
 % it: the graph turns on the data cursor mode) shows that block on the right, in G_block
-% (GraphMatrix, Display "value", a line around each cell): its title is the element tag
-% (or "row tag × column tag"), its rows and columns the variable names without the tag
-% (delta, omega, Eq) and its cells the values. It starts with the first diagonal block; a
-% gray line separates the two panels.
+% (GraphMatrix, a line around each cell): its title is the element tag (or "row tag ×
+% column tag"), its rows and columns the variable names without the tag (delta, omega,
+% Eq) and its cells the values. Its colors are Display "signedlog": red positive, blue
+% negative, the intensity by log10|value|, so the small entries stay visible next to a
+% large one (e.g. 377 of delta by omega). It starts with the first diagonal block; a gray
+% line separates the two panels.
 % With an axes as Parent only the matrix is drawn (G_block is empty). G.Display,
 % G.Tolerance and G.ColorLimits change the view later. Form chooses the view as in get_ss
 % ("hessian": the Hessian H of the energy function).
@@ -71,7 +73,7 @@ function [G, G_block] = plot_matrix(obj, opt)
     end
     arguments (Output)
         G        % The matrix (GraphMatrix), elements the groups of the rows ("rowgroup") and of the columns ("colgroup").
-        G_block  % The block clicked (GraphMatrix, Display "value"); empty for an axes as Parent.
+        G_block  % The block clicked (GraphMatrix, Display "signedlog"); empty for an axes as Parent.
     end
     n_t = numel(obj.rv_t);
     if opt.Index > n_t
@@ -224,7 +226,7 @@ function [G, G_block] = plot_matrix(obj, opt)
         uipanel(h_root, "BorderType", "none", "Units", "normalized", "Position", [0.6 0.03 0.002 0.94], ...
             "BackgroundColor", [0.7 0.7 0.7], "Tag", "GUILDA:ResultLIN:MatrixSeparator");   % the line between the two panels
         G_block = GraphMatrix(block_data(sct, sct.sv_rowGroup(1), sct.sv_colGroup(1)), ...
-            Parent=uipanel(h_root, c_panel{:}, "Position", [0.602 0 0.398 1]), Display="value");
+            Parent=uipanel(h_root, c_panel{:}, "Position", [0.602 0 0.398 1]), Display="signedlog");
         G.ElementClickedFcn = @(G, data) show_block(G, data, G_block, sct);
         if n_t > 1
             G.link(G_block);

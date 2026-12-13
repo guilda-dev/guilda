@@ -67,6 +67,9 @@ function fit_marks(G)
     else
         if G.Display == "magnitude"
             rv_v = log10(abs(rv_v));
+        elseif G.Display == "signedlog"         % as update_scene: [L0 L1 floor] in the colorbar
+            rv_p = plt.Colorbar.UserData;
+            rv_v = sign(rv_v) .* min(max((log10(abs(rv_v)) - rv_p(1) + rv_p(3)) / (rv_p(2) - rv_p(1) + rv_p(3)), 0), 1);
         end
         rm_map = colormap(ax);
         rv_lim = ax.CLim;

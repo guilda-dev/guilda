@@ -36,11 +36,19 @@ classdef GraphMatrix < GraphBase
 %   |value| <= Tolerance are blank.
 % - `"value"`: an image of the signed values with a diverging colormap (blue negative,
 %   red positive) and a colorbar; the entries with |value| <= Tolerance are blank.
+% - `"signedlog"`: the same colormap with the hue by the sign and the intensity by
+%   log10|value|, so small entries stay visible next to a large one. An entry is drawn at
+%   s = sign(value) (log10|value| - L0 + f) / (L1 - L0 + f) in [-1 1], with [L0 L1] the
+%   limits of log10|value| and f a floor (10 % of L1 - L0, at least 0.3 decade) that
+%   keeps the smallest entries pale but tinted. The colorbar ("sign·log_{10}|value|") is
+%   labeled by the signed values at the decades (-100, -10, ..., 10, 100); the entries
+%   with |value| <= Tolerance are blank.
 %
-% NaN entries are not drawn. `ColorLimits` sets the limits of the colorbar: of
-% log10|value| for "magnitude" and of the value for "value". A NaN limit (default
-% [NaN NaN]) is automatic: over the entries above Tolerance of all samples, [min max] of
-% log10|value| for "magnitude" and [-m m] (m the largest |value|) for "value".
+% NaN entries are not drawn. `ColorLimits` sets the limits of the colors: of
+% log10|value| for "magnitude" and "signedlog" and of the value for "value". A NaN limit
+% (default [NaN NaN]) is automatic: over the entries above Tolerance of all samples,
+% [min max] of log10|value| for "magnitude" and "signedlog" and [-m m] (m the largest
+% |value|) for "value".
 %
 % The tick labels are the names. When they would overlap (e.g. 300 variables in a small
 % axes), only every k-th name is shown, with k the smallest step that fits; the labels are
@@ -91,8 +99,8 @@ classdef GraphMatrix < GraphBase
 % See also GraphBase, GraphChart, GraphNetDiagram
 
     properties (SetObservable) % Appearance (controls of show_controls)
-        Display (1,1) string {mustBeMember(Display, ["pattern","magnitude","value"])} = "pattern"  % What is drawn: "pattern", "magnitude" or "value" (see the class help).
-        ColorLimits (1,2) double = [NaN NaN]                                                      % Limits of the colorbar (log10|value| for "magnitude"); NaN: automatic over all samples.
+        Display (1,1) string {mustBeMember(Display, ["pattern","magnitude","value","signedlog"])} = "pattern"  % What is drawn: "pattern", "magnitude", "value" or "signedlog" (see the class help).
+        ColorLimits (1,2) double = [NaN NaN]                                                      % Limits of the colors (log10|value| for "magnitude" and "signedlog"); NaN: automatic over all samples.
         Tolerance (1,1) double {mustBeNonnegative, mustBeFinite} = 0                              % Entries with |value| <= Tolerance are drawn as zero.
     end
     properties % Appearance of each element (one row per element, see tab_element)
@@ -115,7 +123,7 @@ classdef GraphMatrix < GraphBase
             arguments (Input)
                 sct_data (1,1) struct           % Data of the graph (see the class help).
                 opt.Parent = []                 % Container (figure, uifigure, uipanel, uitab, uigridlayout), or axes/uiaxes; [] for a new figure.
-                opt.Display (1,1) string        % What is drawn: "pattern", "magnitude" or "value".
+                opt.Display (1,1) string        % What is drawn: "pattern", "magnitude", "value" or "signedlog".
                 opt.ColorLimits (1,2) double    % Limits of the colorbar; NaN: automatic.
                 opt.Tolerance (1,1) double      % Entries with |value| <= Tolerance are drawn as zero.
             end
@@ -130,7 +138,7 @@ classdef GraphMatrix < GraphBase
         function set.Display(obj, val)
             arguments (Input)
                 obj
-                val  % "pattern", "magnitude" or "value".
+                val  % "pattern", "magnitude", "value" or "signedlog".
             end
             obj.Display = val;
             redraw(obj);
