@@ -50,8 +50,11 @@ function [sct_sol, flag, output] = solve(obj, sct_dae, sct_event, rv_x0, sct_opt
 % after the algebraic one fails, from its last solved point (the start of the phase when
 % the phase could not start, except for a phase without differential states), for at most
 % max(0.05 s, 50 eps) and 5000 solver steps and not beyond the phase, and warns
-% GUILDA:SolverODE:Regularized; without a crossing the flag stays -1 and output.message
-% says why it is not a voltage collapse.
+% GUILDA:SolverODE:Regularized. That regularized restart judges only the voltage collapse
+% (the angle and speed events of sct_stop are left out; with "true" they are watched in
+% every phase). Whatever stops it, sct_sol keeps its points up to the stop and
+% r_tRegularized is its start; without a crossing the flag is -1 (0 when TimeLimit
+% stopped it) and output.message says why it is not a voltage collapse.
 % flag is 1 when the simulation reached the end time, 0 when it stopped because the
 % run exceeded TimeLimit, and -1 when the solver stopped before the end time or could
 % not solve a phase (output.message has the reason; output.exception has the error
@@ -162,7 +165,7 @@ function [sct_sol, flag, output] = solve(obj, sct_dae, sct_event, rv_x0, sct_opt
         if ctx.l_reg
             Mass = regularized_mass(ctx, Mass, lv_FBorTC, sct_reg.r_eps);
         end
-        [o.EventDefinition, sct_watch] = stop_event(ev_prog, odeProg, sct_dae, ctx, ph, lv_FBorTC, sct_reg);
+        [o.EventDefinition, sct_watch] = stop_event(ev_prog, odeProg, sct_dae, ctx, ph, lv_FBorTC, sct_reg, true);
 
         if ~ctx.l_sparse
             Mass = full(Mass);
@@ -283,6 +286,7 @@ function [sct_sol, flag, output] = solve(obj, sct_dae, sct_event, rv_x0, sct_opt
         % solved point, for at most r_window, with the regularized network equations; the
         % run is a voltage collapse when a bus voltage falls below StopVoltage
         t_r = NaN;
+        l_regEnd = false;
         if sct_reg.s_mode == "auto" && ~ctx.l_reg
             if ~isempty(me_stop) && ~isnan(l_failed) ...
                     && (l_failed || ~endsWith(string(me_stop.cause{1}.identifier), "MassMatrixAllZero"))
@@ -305,7 +309,11 @@ function [sct_sol, flag, output] = solve(obj, sct_dae, sct_event, rv_x0, sct_opt
             end
             ctx.l_reg = true;
             Mass_r = regularized_mass(ctx, Mass, lv_FBorTC, sct_reg.r_eps);
-            [o.EventDefinition, sct_watch] = stop_event(ev_prog, odeProg, sct_dae, ctx, ph, lv_FBorTC, sct_reg);
+            % Only the voltage collapse is judged in the regularized restart: the angles and
+            % the speeds are not watched there (the phasor of a collapsing bus turns as its
+            % voltage falls, so an angle across a branch can pass StopAngle without a loss
+            % of synchronism)
+            [o.EventDefinition, sct_watch] = stop_event(ev_prog, odeProg, sct_dae, ctx, ph, lv_FBorTC, sct_reg, false);
             o = SolverODE.set_equations(o, ctx, RM, EM, ~lv_FBorTC, Mass_r);
             o.InitialTime  = t_r;
             o.InitialValue = x_r;
@@ -349,16 +357,21 @@ function [sct_sol, flag, output] = solve(obj, sct_dae, sct_event, rv_x0, sct_opt
             [s_warn_r, id_warn_r] = lastwarn();
             show_msg("warning", "GUILDA:SolverODE:Regularized", string(t1 + t_r), string(sct_reg.r_eps), string(sct_reg.r_vc));
             lastwarn(s_warn_r, id_warn_r);
-            if ~isempty(sol_r) && ismember(sct_watch.i_collapse, sol_r.EventIndex)
+            % The result keeps the regularized part up to where it stopped, whatever stopped
+            % it (the voltage collapse, the end of r_window, the solver, n_step, TimeLimit)
+            if ~isempty(sol_r)
                 if isempty(sol)
                     sol = sol_r;
                 else
                     sol = struct("Time", [sol.Time, sol_r.Time], "Solution", [sol.Solution, sol_r.Solution], ...
                                  "EventIndex", sol_r.EventIndex);
                 end
+                r_tReg = t1 + t_r;
+            end
+            if ~isempty(sol_r) && ismember(sct_watch.i_collapse, sol_r.EventIndex)
                 me_stop = [];
-                r_tReg  = t1 + t_r;
             else
+                l_regEnd = true;           % the run ends with the regularized part
                 if ~isempty(sol_r) && sol_r.Time(end) >= t_e
                     xe = sol_r.Solution(:,end);
                     [r_vmin, k] = min(hypot(xe(sct_watch.iv_re), xe(sct_watch.iv_im)));
@@ -376,7 +389,7 @@ function [sct_sol, flag, output] = solve(obj, sct_dae, sct_event, rv_x0, sct_opt
                 ctx.l_reg = false;
             end
         end
-        if ~isempty(me_stop)
+        if isempty(sol)                  % no point of the phase (it could not be solved)
             flag = -1;
             break
         end
@@ -414,7 +427,7 @@ function [sct_sol, flag, output] = solve(obj, sct_dae, sct_event, rv_x0, sct_opt
             flag = 4;
             break
         end
-        if sol.Time(end) < (t2-t1)
+        if l_regEnd || ~isempty(me_stop) || sol.Time(end) < (t2-t1)
             if odeProg.ToBeContinue
                 flag = -1;
             else
@@ -439,7 +452,7 @@ function [sct_sol, flag, output] = solve(obj, sct_dae, sct_event, rv_x0, sct_opt
         output.tEnd    = c_phase{end}.t(end);
     end
     output.nPhases     = np;
-    output.nPhasesDone = numel(c_phase) - (flag ~= 1 && isempty(me_stop));
+    output.nPhasesDone = tp - 1;
     output.isSparse    = ctx.l_sparse;
     output.exception   = me_stop;
     output.outOfStep   = sct_out;
@@ -472,14 +485,21 @@ function [sct_sol, flag, output] = solve(obj, sct_dae, sct_event, rv_x0, sct_opt
             output.message = sprintf("The simulation stopped at t = %g s of %g s in phase %d: the computation time exceeded TimeLimit = %g s. " + ...
                                      "Increase TimeLimit (Inf for no limit).", output.tEnd, te, tp, sct_options.TimeLimit);
         otherwise
-            if ~isempty(me_stop)
+            l_kept = ~isnan(r_tReg) && sct_reg.s_mode == "auto";
+            if l_kept
+                % The regularized restart ended without a voltage collapse (s_note says how)
+                output.message = sprintf("The simulation stopped at t = %g s of %g s in phase %d (t = [%g, %g] s). " + ...
+                                         "The algebraic network equations failed: %s", ...
+                                         output.tEnd, te, tp, sct_event(tp).t1, sct_event(tp).t2, s_fail);
+                output.message = output.message + newline + "Try a smaller Tolerance or MaxStep, the other Solver, or check the model.";
+            elseif ~isempty(me_stop)
                 output.message = sprintf("The simulation stopped at t = %g s of %g s. %s\n" + ...
                                          "Try a smaller Tolerance or MaxStep, the other Solver, or check the model and the events.", ...
                                          output.tEnd, te, me_stop.message);
             elseif isempty(s_warn)
                 s_warn = "(no message from the solver)";
             end
-            if isempty(me_stop)
+            if isempty(me_stop) && ~l_kept
                 output.message = sprintf("The solver stopped at t = %g s of %g s in phase %d (t = [%g, %g] s). " + ...
                                          "Solver (time from the start of the phase): %s\n" + ...
                                          "Try a smaller Tolerance or MaxStep, the other Solver, or check the model.", ...
@@ -578,9 +598,11 @@ function ctx = set_phase(ctx, ph)
 end
 
 
-function [ev, sct_watch] = stop_event(ev_prog, odeProg, sct_dae, ctx, ph, lv_FBorTC, sct_reg)
+function [ev, sct_watch] = stop_event(ev_prog, odeProg, sct_dae, ctx, ph, lv_FBorTC, sct_reg, l_watch)
 % Event definition of a phase: the progress event (TimeLimit); the local angles and the
-% speed deviations of sct_dae.sct_stop (simulateFcn_stop_condition) when they are asked;
+% speed deviations of sct_dae.sct_stop (simulateFcn_stop_condition) when they are asked
+% and l_watch is true (false in the regularized restart of "auto", which judges only the
+% voltage collapse);
 % and, while the network equations are regularized (ctx.l_reg) with StopOnVoltageCollapse,
 % the collapse event min|V| - StopVoltage over the buses that are not faulted in the phase
 % (stops when it crosses 0 downward). The speed event StopFrequency - max|omega| over the
@@ -603,6 +625,7 @@ function [ev, sct_watch] = stop_event(ev_prog, odeProg, sct_dae, ctx, ph, lv_FBo
         ph         % Data of the phase (an element of sct_event).
         lv_FBorTC  % True for the entries of the full vector left out in the phase.
         sct_reg    % Regularization settings of the run (l_vstop, r_vc [pu] StopVoltage).
+        l_watch    % False to leave out the angles and the speeds (the regularized restart of "auto").
     end
     arguments (Output)
         ev         % odeEvent of the phase.
@@ -618,7 +641,7 @@ function [ev, sct_watch] = stop_event(ev_prog, odeProg, sct_dae, ctx, ph, lv_FBo
     sv_dir = "both";
     sv_res = "stop";
     sct_stop = struct([]);
-    if isfield(sct_dae, "sct_stop")
+    if isfield(sct_dae, "sct_stop") && l_watch
         sct_stop = sct_dae.sct_stop;
     end
 

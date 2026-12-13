@@ -71,12 +71,17 @@ function [result, flag, output] = simulate(obj, s_scenario, opt)
 % the lowest bus voltages and, with "auto", why the algebraic form failed); the warning
 % GUILDA:PowerNetwork:SimulationIncomplete tells it. The result then holds the
 % regularized part, a few tens of milliseconds from the failure to the threshold, after
-% result.r_tRegularized (at the steps of the solver, also with SampleTime). When the regularized integration of "auto" keeps every voltage
-% above StopVoltage (the network settled on another solution) or cannot be
-% integrated, the run stops with flag -1 as with false, the result holds the trajectories
-% of the algebraic form up to the failure, and output.message says that this is a
-% numerical failure, not a voltage collapse. Up to the failure, "auto" gives the same
-% trajectories as false. With StopOnVoltageCollapse=false there is no voltage judgement:
+% result.r_tRegularized (at the steps of the solver, also with SampleTime). In the
+% regularized part of "auto" only the voltage collapse is judged: StopOnOutOfStep and
+% StopOnFrequency do not watch it (the phasor of a collapsing bus turns as its voltage
+% falls, so an angle across a branch can pass StopAngle without a loss of synchronism);
+% true watches them in every phase. When the regularized integration of "auto" keeps
+% every voltage above StopVoltage (the network settled on another solution) or its solver
+% stops, the run stops with flag -1 (0 when TimeLimit stops it), the result holds the
+% regularized part up to that time after result.r_tRegularized, and output.message says
+% that this is a numerical failure, not a voltage collapse; when it cannot be integrated
+% at all, the result ends at the failure as with false. Up to the failure, "auto" gives
+% the same trajectories as false. With StopOnVoltageCollapse=false there is no voltage judgement:
 % "auto" is then false (flag -1 at the failure), and true integrates the regularized
 % equations to the end or until the solver stops.
 % With SampleTime > 0 the times of the result are t0 + k*SampleTime and the start and end
