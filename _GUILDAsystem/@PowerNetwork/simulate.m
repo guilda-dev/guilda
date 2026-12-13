@@ -30,10 +30,10 @@ function [result, flag, output] = simulate(obj, s_scenario, opt)
 % is true). To write the result to a file, call result.export(...). The verdict is not
 % computed here: call result.judge_out_of_step().
 %
-% With StopOnOutOfStep=true the run stops when a local angle reaches +StopAngle or
-% -StopAngle [deg] (0 < StopAngle <= 180, default 180), without a reference machine:
-% (a) the internal angle delta of a component with that state (synchronous generators,
-% GFM inverters) minus the angle of its terminal bus voltage, (b) the angle across a
+% With StopOnOutOfStep=true (the default) the run stops when a local angle reaches
+% +StopAngle or -StopAngle [deg] (0 < StopAngle <= 180, default 180), without a reference
+% machine: (a) the internal angle delta of a component with that state (synchronous
+% generators, GFM inverters) minus the angle of its terminal bus voltage, (b) the angle across a
 % branch, the voltage angle of its from end minus that of its to end minus the phase
 % shift of a transformer. A tripped component, a branch that does not join its buses in
 % the phase (opened, or all circuits grounded) and a faulted bus are left out. The angles
@@ -42,7 +42,8 @@ function [result, flag, output] = simulate(obj, s_scenario, opt)
 % the run. flag is 2, the trajectories end at that time (output.tEnd), output.outOfStep
 % holds Time, Unit (the component or the branch), Reference (its terminal bus, or the to
 % bus of the branch) and Angle (+StopAngle or -StopAngle, Unit minus Reference), and no
-% warning is given (output.outOfStep is empty otherwise).
+% warning is given (output.outOfStep is empty otherwise). StopOnOutOfStep=false runs a
+% case that loses synchronism to the end time.
 % With StopOnFrequency=true the run stops when the speed deviation |omega| [pu] from the
 % network frequency of a component with the state omega (synchronous generators, VSG)
 % that is not tripped reaches StopFrequency: flag is 4, output.message names the
@@ -108,8 +109,9 @@ function [result, flag, output] = simulate(obj, s_scenario, opt)
 % res = net.simulate("fault", Time=[0, 20]);                   % sc.Time is not changed
 % res = net.simulate("fault", Tolerance=1e-8, MaxStep=0.01);   % this call only
 % res = net.simulate("fault", SampleTime=0.01);                % t = 0, 0.01, 0.02, ...
-% [res, flag, output] = net.simulate("fault", StopOnOutOfStep=true, StopAngle=180);
+% [res, flag, output] = net.simulate("fault", StopAngle=90);   % StopOnOutOfStep=true
 % output.outOfStep                                             % when flag == 2
+% res = net.simulate("fault", StopOnOutOfStep=false);          % to the end, also out of step
 % [res, flag] = net.simulate("fault", StopOnFrequency=true, StopFrequency=0.02);  % flag 4
 % [res, flag, output] = net.simulate("fault", Regularization=false); % flag -1 at a voltage collapse
 % res = net.simulate("fault", Regularization=true, RegularizationTime=1e-5);

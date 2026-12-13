@@ -8,7 +8,7 @@
 
 | 切り替え | 閾値 | flag | 警告 `SimulationIncomplete` |
 |---|---|---|---|
-| `StopOnOutOfStep`（既定 false） | `StopAngle` [deg]（既定 **180**、0 < A ≤ 180） | 2 | 出さない |
+| `StopOnOutOfStep`（既定 **true**、2026-12-14 に false から変更） | `StopAngle` [deg]（既定 **180**、0 < A ≤ 180） | 2 | 出さない |
 | `StopOnVoltageCollapse`（既定 **true**、新規） | `StopVoltage` [pu]（既定 0.02、`CollapseVoltage` を改名、別名なし） | 3 | 出す |
 | `StopOnFrequency`（既定 false、新規） | `StopFrequency` [pu]（既定 0.04、> 0、新規） | **4**（新規） | 出す |
 
@@ -98,3 +98,10 @@ F141 の再現例（IEEE39Bus、発電機はすべて gen-classical、定電力�
 - 回転速度の停止の詳細（機器、ω）は `output.message` だけにあります（新しい出力の欄は加えない決定のため）。
 - 正則化した区間（auto の数 ms）の途中で角や速度の停止が起きたときは、電圧崩壊でないので flag −1 になります（まれ）。
 - auto の正則化した積分は同じ区間の中のやり直しなので、進捗表示の `phase` と `timeoffset` はその区間の値のまま（明示して設定）です。
+
+## 6. `StopOnOutOfStep` の既定を true に（2026-12-14、`fix/stop-on-out-of-step-default`）
+
+- 利用者の決定で `DefaultTimeSimulation.json` の `StopOnOutOfStep` を true にしました。version 4 は未リリースなので version は上げていません。同期を外す計算は、既定で flag 2（警告なし）で止まります。終わりの時刻まで計算するには `StopOnOutOfStep=false`。
+- 停止のオプション 8 つ（`StopOnOutOfStep`、`StopAngle`、`StopOnFrequency`、`StopFrequency`、`StopOnVoltageCollapse`、`StopVoltage`、`Regularization`、`RegularizationTime`）は `GUILDA.setting("TimeSimulation", 名前=値)` で変えられ、次の `net.simulate` の既定になることを F143 で確かめました。JSON の `Valid` は `simulate` の `arguments` と同じ範囲です（変更なし）。
+- 全区間を要る呼び出しに `StopOnOutOfStep=false` を付けました: ハンズオン「過渡安定度」段階 1（除去時間 0.10/0.20 s の比較の図）と段階 2（`resFull`、止めない計算）、検証リポジトリの `time_response.m`（文献の波形と判定の再現）、F143 の止めない計算との比較。
+- **未解決（要判断）:** `judge_out_of_step` は軌道だけで判定する（基準の発電機から 360°）ので、局所的な角 180° で止まった結果（flag 2）はふつう `"incomplete"` になります。ハンズオン「過渡安定度」段階 3・4 の `is_stable`（`StopOnOutOfStep=true` を明示）は `"incomplete"` でエラーにし、`find_cct` が止まります。これは局所的な角の判定（§2）を入れた時点からで、既定の変更とは別です。段階 2 の「止めた結果も judge_out_of_step で "out-of-step"」の文も今は成り立ちません。
