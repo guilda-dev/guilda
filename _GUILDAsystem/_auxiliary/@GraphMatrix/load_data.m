@@ -4,6 +4,11 @@ function load_data(obj, sct_data)
 % The elements are the groups of rows, then the groups of columns, each in the order of
 % its first row or column. The blocks of a group are its runs of adjacent rows (columns),
 % as [first last] rows.
+%
+% With groupings (sct_grouping) the one named by Group (the first one when Group is not
+% one of them) gives sv_rowGroup and sv_colGroup, and the rows and columns are sorted by
+% group (in the order of the first row or column of each); Group is set to it. Without
+% groupings Group is "". The data given is kept (sct_source) for a change of Group.
     arguments (Input)
         obj
         sct_data (1,1) struct  % Data of the graph (see the class help).
@@ -30,6 +35,49 @@ function load_data(obj, sct_data)
     end
     if numel(rv_t) ~= n_t
         error(msg("GUILDA:GraphMatrix:FieldSize", "rv_t", "1x" + n_t + " (one time per matrix)", join(string(size(rv_t)), "x")));
+    end
+
+    % Groupings: the groups of the one chosen, the rows and columns sorted by group
+    sv_grouping = strings(1, 0);
+    s_group = "";
+    sct_given = sct_data;
+    if isfield(sct_data, "sct_grouping") && ~isempty(sct_data.sct_grouping)
+        sct_grouping = sct_data.sct_grouping;
+        if ~(isstruct(sct_grouping) && isscalar(sct_grouping))
+            error(msg("GUILDA:GraphMatrix:FieldValue", "sct_grouping", "a struct with one field per grouping"));
+        end
+        sv_grouping = string(fieldnames(sct_grouping))';
+        s_group = sv_grouping(1);
+        if any(sv_grouping == obj.Group)
+            s_group = obj.Group;
+        end
+        sct_one = sct_grouping.(s_group);
+        for s_field = ["sv_rowGroup", "sv_colGroup"]
+            if ~(isstruct(sct_one) && isfield(sct_one, s_field))
+                error(msg("GUILDA:GraphMatrix:MissingField", "sct_grouping." + s_group + "." + s_field));
+            end
+            sct_data.(s_field) = sct_one.(s_field);
+        end
+        for s_side = ["row", "col"]
+            s_name = "sv_" + s_side + "Name";
+            s_grp  = "sv_" + s_side + "Group";
+            if isfield(sct_data, s_name) && numel(sct_data.(s_name)) == numel(sct_data.(s_grp))
+                [~, ~, iv_g] = unique(reshape(string(sct_data.(s_grp)), [], 1), "stable");
+                [~, iv_perm] = sort(iv_g);
+                sct_data.(s_name) = reshape(sct_data.(s_name), [], 1);
+                sct_data.(s_name) = sct_data.(s_name)(iv_perm);
+                sct_data.(s_grp)  = reshape(sct_data.(s_grp), [], 1);
+                sct_data.(s_grp)  = sct_data.(s_grp)(iv_perm);
+                sct_perm.(s_side) = iv_perm;
+            end
+        end
+        if exist("sct_perm", "var") && all(isfield(sct_perm, ["row", "col"]))
+            for k = 1:numel(c_matrix)
+                if isequal(size(c_matrix{k}), [numel(sct_perm.row) numel(sct_perm.col)])
+                    c_matrix{k} = c_matrix{k}(sct_perm.row, sct_perm.col);
+                end
+            end
+        end
     end
 
     % Names and groups of the rows and columns
@@ -118,7 +166,13 @@ function load_data(obj, sct_data)
     sct.sv_tag  = sv_tag;
     sct.sv_kind = sv_kind;
     sct.c_block = c_block;
+    sct.sv_grouping = sv_grouping;
+    sct.s_group     = s_group;
+    sct.sct_source  = sct_given;
     obj.sct_data      = sct;
+    if obj.Group ~= s_group
+        obj.Group = s_group;          % the setter sees the grouping drawn: nothing more
+    end
     obj.sct_limitAuto = struct.empty;
     obj.rv_t   = sct.rv_t;
     obj.i_time = 1;
