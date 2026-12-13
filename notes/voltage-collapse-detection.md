@@ -2,6 +2,8 @@
 
 基準: ブランチ `feature/voltage-collapse-detection`（`develop` cbb61d6 から）、2026-12-13。数値は MATLAB R2026b（R2026a は未導入）で計測しました。
 
+> **2026-12-13 の変更（[simulate-stop-thresholds.md](simulate-stop-thresholds.md)）:** `CollapseVoltage` は `StopVoltage` に改名しました（互換の別名なし）。電圧の判定を切り替える `StopOnVoltageCollapse`（既定 true）を加え、false では電圧の判定をせず、`"auto"` は正則化に切り替えません（false と同じ flag −1）。`RegularizationTime` の既定は 1e-3 → **1e-4 s** です（下の表の「既定」と §1 の「1e-3」は当時の値）。`"auto"` が正則化した式へ切り替えるときは警告 `GUILDA:SolverODE:Regularized` を出します。
+
 ## 1. 目的と仕様
 
 負荷を増やして回路方程式（母線の電流のつり合い、機器の電流の和 = Y V）の解が無くなる（鞍点分岐、電圧崩壊）と、これまでの `simulate` は ode15s の「許容誤差を満たせない」で止まり（flag −1）、「Tolerance や MaxStep を小さくする」と表示するだけで、電圧崩壊だと分かりませんでした。崩壊のあとの挙動を調べるのではなく、「電圧が許容値を下回ったので電圧崩壊と判定した」と止めるのが目的です。
@@ -11,8 +13,8 @@
 | オプション | 値 | 既定 |
 |---|---|---|
 | `Regularization` | `false`: 代数方程式（従来どおり）。`true`: すべての相で正則化した式を積分。`"auto"`: 代数方程式で解き、ソルバーが失敗したときだけ最後に解けた点から正則化した式で積分し直す | `"auto"` |
-| `RegularizationTime` | 正則化の時定数 ε [s]（1e-6〜0.1） | 1e-3 |
-| `CollapseVoltage` | 正則化した式の積分中に、地絡していない母線の電圧がこれを下回ると flag 3 で止める [pu]（0 以上 1 未満） | 0.02 |
+| `RegularizationTime` | 正則化の時定数 ε [s]（1e-6〜0.1） | 1e-4（当初 1e-3） |
+| `StopVoltage`（旧 `CollapseVoltage`） | `StopOnVoltageCollapse` が true のとき、正則化した式の積分中に、地絡していない母線の電圧がこれを下回ると flag 3 で止める [pu]（0 以上 1 未満） | 0.02 |
 
 - flag 3 = 電圧崩壊。`output.message` に母線、時刻、閾値、電圧の低い 3 母線、（auto では）代数方程式が失敗した理由を書きます。警告 `SimulationIncomplete` も出ます（flag 2 と違い、利用者が頼んだ停止ではないため）。flag は正なので `l_success` は true です（flag 2 と同じ扱い。判定ができたという意味）。
 - `ResultODE.r_tRegularized`（新しいプロパティ）: 正則化した式で計算した区間の開始時刻。true では開始時刻、auto で flag 3 のときは失敗した時刻、ほかは NaN。auto の flag 3 の結果は、失敗の時刻から閾値を下回るまでの数十 ms をこの区間として含みます。

@@ -5,6 +5,7 @@
         <entry key="InitialConditionFailed">No consistent initial condition was found for phase {0} (t = [{1}, {2}] s): {3}</entry>
         <entry key="PhaseFailed">The simulation failed in phase {0} (t = [{1}, {2}] s): {3}</entry>
         <entry key="MassNotConstant">fcn_Mass of {0} must return a constant {1}x{2} matrix without using t, x, V or u ({3}).</entry>
+        <entry key="Regularized">The network equations could not be solved at t = {0} s (Regularization = "auto"): the run continues from that point with the network equations regularized by RegularizationTime = {1} s, to judge a voltage collapse (a bus voltage below StopVoltage = {2} pu, flag 3).&#xA;To stop with the error of the solver instead (flag -1), set Regularization=false in the call or GUILDA.setting("TimeSimulation", Regularization=false).</entry>
         <entry key="NoPropName">This property does not exist.</entry>
     </message>
 </rsccat>

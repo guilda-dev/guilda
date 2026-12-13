@@ -15,19 +15,38 @@ function [result, flag, output] = simulate(obj, s_scenario, opt)
 % they are (Progress true/false as "dialog"/"none"). A name that is not an option stops
 % with the error of the MATLAB arguments block.
 % It stops with an error naming the remedy when the network is not initialized or was
-% edited after net.initialize. flag is 1 when the simulation reached the end time, 2 when
-% it stopped by StopOnOutOfStep, 3 when it stopped as a voltage collapse (Regularization,
-% below), 0 when it stopped by TimeLimit and -1 when the solver stopped early; then result
-% holds the trajectories up to output.tEnd, and except for flag 2 a warning
-% GUILDA:PowerNetwork:SimulationIncomplete tells it, whether or not flag is requested. To write the result to a file, call
-% result.export(...). The verdict is not computed here: call result.judge_out_of_step().
+% edited after net.initialize. flag is
 %
-% With StopOnOutOfStep=true the run stops when the absolute rotor angle delta of a
-% generator from that of the generator of the slack bus exceeds StopAngle [deg]: flag is
-% 2, the trajectories end at that time (output.tEnd), output.outOfStep holds Time, Unit,
-% Reference and Angle, and no warning is given (output.outOfStep is empty otherwise). A
-% tripped generator is not compared, and while the reference is tripped the run does not
-% stop. A network without such generators stops with GUILDA:PowerNetwork:StopNoRotorAngle.
+% - 1 when the simulation reached the end time,
+% - 2 when it stopped by StopOnOutOfStep (a local angle reached StopAngle),
+% - 3 when it stopped as a voltage collapse (StopOnVoltageCollapse, Regularization, below),
+% - 4 when it stopped by StopOnFrequency (a speed deviation reached StopFrequency),
+% - 0 when it stopped by TimeLimit,
+% - -1 when the solver stopped early.
+%
+% Unless flag is 1, result holds the trajectories up to output.tEnd, and except for flag
+% 2 a warning GUILDA:PowerNetwork:SimulationIncomplete tells it, whether or not flag is
+% requested. A positive flag is a run that ended as asked or was judged (result.l_success
+% is true). To write the result to a file, call result.export(...). The verdict is not
+% computed here: call result.judge_out_of_step().
+%
+% With StopOnOutOfStep=true the run stops when a local angle reaches +StopAngle or
+% -StopAngle [deg] (0 < StopAngle <= 180, default 180), without a reference machine:
+% (a) the internal angle delta of a component with that state (synchronous generators,
+% GFM inverters) minus the angle of its terminal bus voltage, (b) the angle across a
+% branch, the voltage angle of its from end minus that of its to end minus the phase
+% shift of a transformer. A tripped component, a branch that does not join its buses in
+% the phase (opened, or all circuits grounded) and a faulted bus are left out. The angles
+% are watched as phasors, so that a crossing of exactly 180 deg (where a wrapped angle
+% jumps) is found; an angle already beyond StopAngle at the start of a phase does not stop
+% the run. flag is 2, the trajectories end at that time (output.tEnd), output.outOfStep
+% holds Time, Unit (the component or the branch), Reference (its terminal bus, or the to
+% bus of the branch) and Angle (+StopAngle or -StopAngle, Unit minus Reference), and no
+% warning is given (output.outOfStep is empty otherwise).
+% With StopOnFrequency=true the run stops when the speed deviation |omega| [pu] from the
+% network frequency of a component with the state omega (synchronous generators, VSG)
+% that is not tripped reaches StopFrequency: flag is 4, output.message names the
+% component, the time and the speed, and the warning SimulationIncomplete tells it.
 %
 % Regularization decides how the network equations (the current balance of the buses,
 % sum of the component currents = Y V) are solved. With false they are algebraic: when a
@@ -42,19 +61,23 @@ function [result, flag, output] = simulate(obj, s_scenario, opt)
 % the solver fails (it stops in a phase, or a phase cannot start; not a phase without
 % differential states) the run is integrated again from the last solved point with the
 % regularized equations, for at most max(0.05 s, 50 RegularizationTime) and 5000 steps of
-% the solver, and not beyond the phase. With true or "auto", when
-% the voltage of a bus that is not faulted falls below CollapseVoltage while the
+% the solver, and not beyond the phase; the warning GUILDA:SolverODE:Regularized tells the
+% time of the failure and how to avoid this (Regularization=false). StopOnVoltageCollapse
+% (true by default) is the voltage judgement: with true or "auto", when
+% the voltage of a bus that is not faulted falls below StopVoltage while the
 % regularized equations are integrated, the run stops with flag 3 and output.message
 % names the bus and the time ("... so the run is judged a voltage collapse"; it also gives
 % the lowest bus voltages and, with "auto", why the algebraic form failed); the warning
 % GUILDA:PowerNetwork:SimulationIncomplete tells it. The result then holds the
 % regularized part, a few tens of milliseconds from the failure to the threshold, after
 % result.r_tRegularized (at the steps of the solver, also with SampleTime). When the regularized integration of "auto" keeps every voltage
-% above CollapseVoltage (the network settled on another solution) or cannot be
+% above StopVoltage (the network settled on another solution) or cannot be
 % integrated, the run stops with flag -1 as with false, the result holds the trajectories
 % of the algebraic form up to the failure, and output.message says that this is a
 % numerical failure, not a voltage collapse. Up to the failure, "auto" gives the same
-% trajectories as false.
+% trajectories as false. With StopOnVoltageCollapse=false there is no voltage judgement:
+% "auto" is then false (flag -1 at the failure), and true integrates the regularized
+% equations to the end or until the solver stops.
 % With SampleTime > 0 the times of the result are t0 + k*SampleTime and the start and end
 % of each phase (a boundary appears twice), with the values of the solver at those times
 % (interpolated); the steps of the solver do not change (use MaxStep), and a run that
@@ -87,8 +110,9 @@ function [result, flag, output] = simulate(obj, s_scenario, opt)
 % res = net.simulate("fault", SampleTime=0.01);                % t = 0, 0.01, 0.02, ...
 % [res, flag, output] = net.simulate("fault", StopOnOutOfStep=true, StopAngle=180);
 % output.outOfStep                                             % when flag == 2
+% [res, flag] = net.simulate("fault", StopOnFrequency=true, StopFrequency=0.02);  % flag 4
 % [res, flag, output] = net.simulate("fault", Regularization=false); % flag -1 at a voltage collapse
-% res = net.simulate("fault", Regularization=true, RegularizationTime=1e-4);
+% res = net.simulate("fault", Regularization=true, RegularizationTime=1e-5);
 % res.r_tRegularized                                           % start of the regularized part
 % GUILDA.setting("TimeSimulation", Tolerance=1e-8)             % every later run
 % res.export("fault.csv");
@@ -115,11 +139,14 @@ function [result, flag, output] = simulate(obj, s_scenario, opt)
         opt.InitialStep (1,1) double {mustBePositiveOrNaN} = GUILDA.config("TimeSimulation", "InitialStep")  % [s] First step of each phase; NaN for the solver default.
         opt.SeparateComplexParts (1,1) logical = GUILDA.config("TimeSimulation", "SeparateComplexParts")  % SeparateComplexParts of the ode object (true: "on", false: "off").
         opt.SampleTime (1,1) double {simulateFcn_mustBeNonnegativeOrNaN} = GUILDA.config("TimeSimulation", "SampleTime")  % [s] Interval of the recorded times from the start time (with the start and end of each phase; the progress display does not move during a phase); NaN or 0 for the solver steps.
-        opt.StopOnOutOfStep (1,1) logical = GUILDA.config("TimeSimulation", "StopOnOutOfStep")  % Stop the run when a rotor angle from the generator of the slack bus exceeds StopAngle (flag 2).
-        opt.StopAngle (1,1) double {mustBePositive} = GUILDA.config("TimeSimulation", "StopAngle")  % [deg] Threshold of StopOnOutOfStep.
+        opt.StopOnOutOfStep (1,1) logical = GUILDA.config("TimeSimulation", "StopOnOutOfStep")  % Stop the run when the internal angle of a generator from its terminal bus, or the angle across a branch, reaches StopAngle (flag 2).
+        opt.StopAngle (1,1) double {mustBeInRange(opt.StopAngle, 0, 180, "exclude-lower")} = GUILDA.config("TimeSimulation", "StopAngle")  % [deg] Threshold of StopOnOutOfStep (0 < StopAngle <= 180).
+        opt.StopOnFrequency (1,1) logical = GUILDA.config("TimeSimulation", "StopOnFrequency")  % Stop the run when the speed deviation |omega| of a generator reaches StopFrequency (flag 4).
+        opt.StopFrequency (1,1) double {mustBePositive} = GUILDA.config("TimeSimulation", "StopFrequency")  % [pu] Threshold of StopOnFrequency (deviation from the network frequency).
         opt.Regularization (1,1) {simulateFcn_mustBeRegularization} = GUILDA.config("TimeSimulation", "Regularization")  % Network equations: false algebraic, true regularized by RegularizationTime, "auto" regularized from where the solver fails (voltage collapse, flag 3).
         opt.RegularizationTime (1,1) double {mustBeInRange(opt.RegularizationTime, 1e-6, 1e-1)} = GUILDA.config("TimeSimulation", "RegularizationTime")  % [s] Time constant of the regularized network equations.
-        opt.CollapseVoltage (1,1) double {mustBeInRange(opt.CollapseVoltage, 0, 1, "exclude-upper")} = GUILDA.config("TimeSimulation", "CollapseVoltage")  % [pu] Bus voltage below which a regularized run stops as a voltage collapse (flag 3).
+        opt.StopOnVoltageCollapse (1,1) logical = GUILDA.config("TimeSimulation", "StopOnVoltageCollapse")  % Stop a regularized run when a bus voltage falls below StopVoltage (flag 3); false: no voltage judgement ("auto" is then false).
+        opt.StopVoltage (1,1) double {mustBeInRange(opt.StopVoltage, 0, 1, "exclude-upper")} = GUILDA.config("TimeSimulation", "StopVoltage")  % [pu] Threshold of StopOnVoltageCollapse.
         opt.TimeLimit (1,1) double {mustBePositive} = GUILDA.config("TimeSimulation", "TimeLimit")  % [s] Wall-clock limit of the whole run; Inf for none.
         opt.Progress {mustBeProgress} = GUILDA.config("TimeSimulation", "Progress")  % "dialog", "disp" or "none" (true: "dialog", false: "none").
         opt.Verbose (1,1) logical = GUILDA.config("TimeSimulation", "Verbose")  % Print the phases and the outcome.
@@ -128,7 +155,7 @@ function [result, flag, output] = simulate(obj, s_scenario, opt)
     end
     arguments (Output)
         result  % Trajectories: ResultODE (Format "GUILDAorigin"; result.odeResults) or a struct that mirrors the model hierarchy, with tables (Format "struct").
-        flag    % 1 completed, 2 stopped by StopOnOutOfStep, 3 stopped as a voltage collapse (Regularization), 0 stopped by TimeLimit, -1 stopped by the solver.
+        flag    % 1 completed, 2 stopped by StopOnOutOfStep, 3 stopped as a voltage collapse (StopOnVoltageCollapse), 4 stopped by StopOnFrequency, 0 stopped by TimeLimit, -1 stopped by the solver.
         output  % Details: message, tEnd, phases, nPhases, nPhasesDone, isSparse, exception, outOfStep.
     end
 
@@ -157,9 +184,7 @@ function [result, flag, output] = simulate(obj, s_scenario, opt)
     prog.set_stage(1, "Building the data of the scenario """ + s_scenario + """");
 
     [sct_dae, sct_event, rv_x0, tab_phase] = obj.build_simulation_data(s_scenario, time);
-    if sct_options.StopOnOutOfStep
-        sct_dae.sct_stop = simulateFcn_stop_condition(obj, sct_dae, sct_options.StopAngle);
-    end
+    sct_dae.sct_stop = simulateFcn_stop_condition(obj, sct_dae, sct_options);
     if sct_options.Verbose
         simulateFcn_print_phases(tab_phase);
     end
