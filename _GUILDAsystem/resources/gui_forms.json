@@ -118,12 +118,14 @@
   "PowerNetwork.simulate": {
     "main": ["Time", "Solver", "Tolerance", "MaxStep", "SampleTime"],
     "groups": [
-      {"name": "Stop", "members": ["StopOnOutOfStep", "StopAngle", "Regularization", "RegularizationTime", "CollapseVoltage", "TimeLimit"]},
+      {"name": "Stop", "members": ["StopOnOutOfStep", "StopAngle", "StopOnFrequency", "StopFrequency", "Regularization", "RegularizationTime", "StopOnVoltageCollapse", "StopVoltage", "TimeLimit"]},
       {"name": "Advanced", "members": ["AbsoluteTolerance", "InitialStep", "SeparateComplexParts", "Progress", "Verbose", "PlotFcn", "Format"]}
     ],
     "visible": [
       {"names": ["StopAngle"], "when": [{"StopOnOutOfStep": ["true"]}]},
-      {"names": ["RegularizationTime", "CollapseVoltage"], "when": [{"Regularization": ["true", "auto"]}]}
+      {"names": ["StopFrequency"], "when": [{"StopOnFrequency": ["true"]}]},
+      {"names": ["RegularizationTime", "StopOnVoltageCollapse"], "when": [{"Regularization": ["true", "auto"]}]},
+      {"names": ["StopVoltage"], "when": [{"Regularization": ["true", "auto"], "StopOnVoltageCollapse": ["true"]}]}
     ]
   },
   "PowerSystemModel.get_sys": {

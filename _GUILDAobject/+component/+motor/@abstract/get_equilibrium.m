@@ -14,9 +14,9 @@ function [rv_Xequilibrium, rv_Uequilibrium] = get_equilibrium(obj, c_V, c_I, r_P
 % \ge 0$, where the consumed power rises with the slip (the stable side), is
 % $s = 2c_0/(-c_1 - \sqrt{c_1^2 - 4c_2c_0})$. A negative discriminant or $|V| = 0$ stops with
 % GUILDA:Component:MotorNoEquilibrium, and so does a load torque factor
-% $A\omega_r^2 + B\omega_r + C = 0$ at the slip (no $T_0$ balances the torques). With the
-% circuit current $I = V/Z(s)$ (from the bus into the motor), the inputs are
-% $T_0 = T_e/(A\omega_r^2 + B\omega_r + C)$ with the air-gap power
+% $\tau = (A\omega_r^2 + B\omega_r + C)\max(\omega_r, 0)^m = 0$ at the slip (no $T_0$ balances
+% the torques). With the circuit current $I = V/Z(s)$ (from the bus into the motor), the
+% inputs are $T_0 = T_e/\tau$ with the air-gap power
 % $T_e = \mathrm{Re}(V\bar{I}) - R_s|I|^2$, and $B_c = (Q + \mathrm{Im}(V\bar{I}))/|V|^2$. The
 % transient voltage of the third-order model is $E' = V - (R_s + jX')I$. The object is not
 % changed.
@@ -48,8 +48,13 @@ function [rv_Xequilibrium, rv_Uequilibrium] = get_equilibrium(obj, c_V, c_I, r_P
     c0  = p.Rr^2*(p.Rs - g*abs(Za)^2);
     r_D = c1^2 - 4*c2*c0;
     if r_D < 0
+        if r_P > 0
+            s_reason = "the power is beyond the largest power the machine can generate at this voltage";
+        else
+            s_reason = "the power is beyond the largest power of the motor at this voltage";
+        end
         error(msg("GUILDA:Component:MotorNoEquilibrium", char(obj.s_tag), char(string(r_P)), char(string(r_V)), ...
-                  "the power is beyond the largest power of the motor at this voltage"))
+                  s_reason))
     end
     r_den = -c1 - sqrt(r_D);
     if r_den ~= 0
@@ -58,10 +63,10 @@ function [rv_Xequilibrium, rv_Uequilibrium] = get_equilibrium(obj, c_V, c_I, r_P
         s = (-c1 + sqrt(r_D))/(2*c2);
     end
     r_wr  = 1 - s;
-    r_tau = p.A*r_wr^2 + p.B*r_wr + p.C;
+    r_tau = (p.A*r_wr^2 + p.B*r_wr + p.C)*max(r_wr, 0)^p.m;
     if r_tau == 0
         error(msg("GUILDA:Component:MotorNoEquilibrium", char(obj.s_tag), char(string(r_P)), char(string(r_V)), ...
-                  "the load torque factor A*wr^2 + B*wr + C is 0 at the slip " + s))
+                  "the load torque factor (A*wr^2 + B*wr + C)*max(wr,0)^m is 0 at the slip " + s))
     end
     c_Z  = p.Rs + 1j*p.Xs + 1j*p.Xm*(p.Rr + 1j*s*p.Xr)/(p.Rr + 1j*s*Xrr);
     c_Im = c_V/c_Z;

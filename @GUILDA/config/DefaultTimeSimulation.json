@@ -1,5 +1,5 @@
 {
-    "version": 3,
+    "version": 4,
     "Solver":{
         "Value": "ode15s",
         "Type": "select",
@@ -40,15 +40,26 @@
         "Description": "[s] Interval of the recorded times on a uniform grid from the start time; the start and end of each phase are also recorded. NaN or 0 records the steps of the solver"
     },
     "StopOnOutOfStep":{
-        "Value": false,
+        "Value": true,
         "Type": "logical",
-        "Description": "Stop the simulation when the rotor angle of a generator from the generator of the slack bus exceeds StopAngle (flag = 2)"
+        "Description": "Stop the simulation when a local angle reaches StopAngle (flag = 2): the internal angle of a generator from its terminal bus voltage, or the voltage angle across a branch (minus its phase shift); false: run to the end time"
     },
     "StopAngle":{
-        "Value": 360,
+        "Value": 180,
+        "Type": "double",
+        "Valid": "v > 0 && v <= 180",
+        "Description": "[deg] Threshold of StopOnOutOfStep (0 < StopAngle <= 180)"
+    },
+    "StopOnFrequency":{
+        "Value": false,
+        "Type": "logical",
+        "Description": "Stop the simulation when the speed deviation |omega| of a generator (synchronous generator, VSG) reaches StopFrequency (flag = 4)"
+    },
+    "StopFrequency":{
+        "Value": 0.04,
         "Type": "double",
         "Valid": "v > 0",
-        "Description": "[deg] Threshold of StopOnOutOfStep: largest allowed absolute rotor angle from the reference"
+        "Description": "[pu] Threshold of StopOnFrequency: speed deviation from the network frequency"
     },
     "Regularization":{
         "Value": "auto",
@@ -59,19 +70,24 @@
             "true",
             "auto"
         ],
-        "Description": "Network equations: false algebraic; true integrated with the time constant RegularizationTime; auto algebraic, and from the last solved point with RegularizationTime when the solver fails, to judge a voltage collapse (flag = 3) when a bus voltage falls below CollapseVoltage"
+        "Description": "Network equations: false algebraic; true integrated with the time constant RegularizationTime; auto algebraic, and from the last solved point with RegularizationTime when the solver fails (with a warning), to judge a voltage collapse (flag = 3) when a bus voltage falls below StopVoltage; auto is false without StopOnVoltageCollapse"
     },
     "RegularizationTime":{
-        "Value": 1e-3,
+        "Value": 1e-4,
         "Type": "double",
         "Valid": "v >= 1e-6 && v <= 1e-1",
         "Description": "[s] Time constant of the regularized network equations (1e-6 <= eps <= 0.1)"
     },
-    "CollapseVoltage":{
+    "StopOnVoltageCollapse":{
+        "Value": true,
+        "Type": "logical",
+        "Description": "With the regularized network equations, stop the simulation as a voltage collapse (flag = 3) when the voltage of a bus that is not faulted falls below StopVoltage; false: no voltage judgement (Regularization auto is then false)"
+    },
+    "StopVoltage":{
         "Value": 0.02,
         "Type": "double",
         "Valid": "v >= 0 && v < 1",
-        "Description": "[pu] With the regularized network equations, the run stops as a voltage collapse (flag = 3) when the voltage of a bus that is not faulted falls below this value"
+        "Description": "[pu] Threshold of StopOnVoltageCollapse"
     },
     "SeparateComplexParts":{
         "Value": false,

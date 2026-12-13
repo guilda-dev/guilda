@@ -179,11 +179,14 @@
       {"name":"InitialStep","kind":"namevalue","type":["double","scalar"],"purpose":"[s] First step of each phase; NaN for the solver default. Default: GUILDA.config(\"TimeSimulation\",\"InitialStep\")."},
       {"name":"SeparateComplexParts","kind":"namevalue","type":["logical","scalar"],"purpose":"SeparateComplexParts of the ode object (true: \"on\", false: \"off\"). Default: GUILDA.config(\"TimeSimulation\",\"SeparateComplexParts\")."},
       {"name":"SampleTime","kind":"namevalue","type":["double","scalar"],"purpose":"[s] Interval of the recorded times from the start time (with the start and end of each phase; the progress display does not move during a phase); NaN or 0 for the solver steps. Default: GUILDA.config(\"TimeSimulation\",\"SampleTime\")."},
-      {"name":"StopOnOutOfStep","kind":"namevalue","type":["logical","scalar"],"purpose":"Stop the run when a rotor angle from the generator of the slack bus exceeds StopAngle (flag 2). Default: GUILDA.config(\"TimeSimulation\",\"StopOnOutOfStep\")."},
-      {"name":"StopAngle","kind":"namevalue","type":["double","scalar"],"purpose":"[deg] Threshold of StopOnOutOfStep. Default: GUILDA.config(\"TimeSimulation\",\"StopAngle\")."},
+      {"name":"StopOnOutOfStep","kind":"namevalue","type":["logical","scalar"],"purpose":"Stop the run when the internal angle of a generator from its terminal bus, or the angle across a branch, reaches StopAngle (flag 2). Default: GUILDA.config(\"TimeSimulation\",\"StopOnOutOfStep\")."},
+      {"name":"StopAngle","kind":"namevalue","type":["double","scalar"],"purpose":"[deg] Threshold of StopOnOutOfStep (0 < StopAngle <= 180). Default: GUILDA.config(\"TimeSimulation\",\"StopAngle\")."},
+      {"name":"StopOnFrequency","kind":"namevalue","type":["logical","scalar"],"purpose":"Stop the run when the speed deviation |omega| of a generator reaches StopFrequency (flag 4). Default: GUILDA.config(\"TimeSimulation\",\"StopOnFrequency\")."},
+      {"name":"StopFrequency","kind":"namevalue","type":["double","scalar"],"purpose":"[pu] Threshold of StopOnFrequency (deviation from the network frequency). Default: GUILDA.config(\"TimeSimulation\",\"StopFrequency\")."},
       {"name":"Regularization","kind":"namevalue","type":["scalar"],"purpose":"Network equations: false algebraic, true regularized by RegularizationTime, \"auto\" regularized from where the solver fails (voltage collapse, flag 3). Default: GUILDA.config(\"TimeSimulation\",\"Regularization\")."},
       {"name":"RegularizationTime","kind":"namevalue","type":["double","scalar"],"purpose":"[s] Time constant of the regularized network equations. Default: GUILDA.config(\"TimeSimulation\",\"RegularizationTime\")."},
-      {"name":"CollapseVoltage","kind":"namevalue","type":["double","scalar"],"purpose":"[pu] Bus voltage below which a regularized run stops as a voltage collapse (flag 3). Default: GUILDA.config(\"TimeSimulation\",\"CollapseVoltage\")."},
+      {"name":"StopOnVoltageCollapse","kind":"namevalue","type":["logical","scalar"],"purpose":"Stop a regularized run when a bus voltage falls below StopVoltage (flag 3); false: no voltage judgement (\"auto\" is then false). Default: GUILDA.config(\"TimeSimulation\",\"StopOnVoltageCollapse\")."},
+      {"name":"StopVoltage","kind":"namevalue","type":["double","scalar"],"purpose":"[pu] Threshold of StopOnVoltageCollapse. Default: GUILDA.config(\"TimeSimulation\",\"StopVoltage\")."},
       {"name":"TimeLimit","kind":"namevalue","type":["double","scalar"],"purpose":"[s] Wall-clock limit of the whole run; Inf for none. Default: GUILDA.config(\"TimeSimulation\",\"TimeLimit\")."},
       {"name":"Progress","kind":"namevalue","purpose":"\"dialog\", \"disp\" or \"none\" (true: \"dialog\", false: \"none\"). Default: GUILDA.config(\"TimeSimulation\",\"Progress\")."},
       {"name":"Verbose","kind":"namevalue","type":["logical","scalar"],"purpose":"Print the phases and the outcome. Default: GUILDA.config(\"TimeSimulation\",\"Verbose\")."},
@@ -192,7 +195,7 @@
     ],
     "outputs": [
       {"name":"result","purpose":"Trajectories: ResultODE (Format \"GUILDAorigin\"; result.odeResults) or a struct that mirrors the model hierarchy, with tables (Format \"struct\")."},
-      {"name":"flag","purpose":"1 completed, 2 stopped by StopOnOutOfStep, 3 stopped as a voltage collapse (Regularization), 0 stopped by TimeLimit, -1 stopped by the solver."},
+      {"name":"flag","purpose":"1 completed, 2 stopped by StopOnOutOfStep, 3 stopped as a voltage collapse (StopOnVoltageCollapse), 4 stopped by StopOnFrequency, 0 stopped by TimeLimit, -1 stopped by the solver."},
       {"name":"output","purpose":"Details: message, tEnd, phases, nPhases, nPhasesDone, isSparse, exception, outOfStep."}
     ]
   },

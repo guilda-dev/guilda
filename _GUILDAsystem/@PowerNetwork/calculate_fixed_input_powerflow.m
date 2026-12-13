@@ -32,7 +32,7 @@ function [result, flag, output] = calculate_fixed_input_powerflow(obj, opt)
 % - `Tolerance` — Largest residual of a converged solution. Default: GUILDA.setting (1e-8).
 % - `MaxIteration` — Maximum number of iterations; NaN for the automatic value (50 "newton", 100 "levenberg-marquardt", 400 "fsolve"). Default: GUILDA.setting (NaN).
 % - `Verbose` — Print the progress of each iteration. Default: GUILDA.setting (false).
-% - `Progress` — Progress display: "dialog" (a dialog that opens at the start of the calculation and closes at its end, showing the iteration; inside the GUILDA app a dialog of the app window), "disp" (one line per iteration in the Command Window) or "none"; true is "dialog" and false "none". Default: GUILDA.setting ("dialog").
+% - `Progress` — Progress display: "dialog" (a dialog that opens at the start of the calculation and closes at its end, with the stages Preparing, Iteration and Building the result; during the iteration the bar follows the largest residual toward Tolerance, log(r0/r)/log(r0/Tolerance), or the iteration toward MaxIteration when that is further; inside the GUILDA app a panel of the app window), "disp" (the stages and a line per iteration with its residual in the Command Window) or "none"; true is "dialog" and false "none". Default: GUILDA.setting ("dialog").
 % - `WarmStart` — true starts from the held equilibrium when every component holds one; false, or a component without one, from a power flow that is not written. A run from the held equilibrium that ends with flag 0 or -2 is solved once more from that power flow; flag, output and the history are those of that run, and output.message says so (Verbose=true also prints one line). Default: GUILDA.setting (true).
 %
 % output.tab_component is the solution of each component: one row per component (row
@@ -75,9 +75,9 @@ function [result, flag, output] = calculate_fixed_input_powerflow(obj, opt)
         error(msg("GUILDA:PowerNetwork:InitializeFixedInputSolver", char(opt.Solver)))
     end
     % The progress display (the iteration) closes at the end of the calculation or on an error
-    prog   = ProgressGUILDA(opt.Progress, "Power flow");
+    prog   = ProgressGUILDA(opt.Progress, "Fixed-input power flow", Stages=["Preparing", "Iteration", "Building the result"], Weights=[0.2, 0.7, 0.1]);
     c_prog = onCleanup(@() delete(prog));
-    prog.update("Fixed-input power flow (" + opt.Solver + ")...");
+    prog.set_stage(1, "Gathering the equations of the components and the buses");
     sct_PFcondition = obj.get_pf_condition(Display=false);   % slack bus and Y
 
     %% Solve the equations of all components and buses for z = [x; I of each component; V; Pmech]
@@ -108,8 +108,17 @@ function [result, flag, output] = calculate_fixed_input_powerflow(obj, opt)
                 MaxIter=n_max, MaxFunEvals=n_fev, UseParallel=GUILDA.config("PowerFlowCalculation", "FsolveUseParallel"), Display=s_display, ...
                 Feature='Method="FixedInput" of initialize');
     end
+    % Meter of the iteration (show_iteration): the largest residual is computed from the
+    % iterate in f_iter, which gets only the iterate
+    f_r = @(z) full(max(abs(f_F(z))));
+    if l_held
+        prog.set_stage(2, "Solver " + opt.Solver + ", from the held equilibrium (WarmStart)");
+    else
+        prog.set_stage(2, "Solver " + opt.Solver + ", from a power flow");
+    end
     if prog.mode ~= "none"
-        mt.f_iter = @(x, k, ~) prog.update(sprintf("Fixed-input power flow (%s): iteration %d", opt.Solver, k));
+        r0 = f_r(z0);
+        mt.f_iter = @(z, k, ~) show_iteration(prog, f_r(z), r0, opt.Tolerance, k, n_max, opt.Solver);
     end
     [z, flag, output, rm_history] = mt.solve();
     if l_held && any(flag == [0 -2])   % the held equilibrium did not converge: once more from the power flow start
@@ -117,11 +126,16 @@ function [result, flag, output] = calculate_fixed_input_powerflow(obj, opt)
             fprintf("Fixed-input power flow: the held equilibrium (WarmStart) did not converge; solving again from a power flow.\n");
         end
         mt.InitVal = initial_point(obj, eq, false);
+        prog.set_stage(2, "Solver " + opt.Solver + ": the held equilibrium did not converge; again from a power flow");
+        if prog.mode ~= "none"
+            r0 = f_r(mt.InitVal);
+            mt.f_iter = @(z, k, ~) show_iteration(prog, f_r(z), r0, opt.Tolerance, k, n_max, opt.Solver);
+        end
         [z, flag, output, rm_history] = mt.solve();
         output.message = append(output.message, ' The calculation from the held equilibrium (WarmStart) did not converge, so it was solved again from a power flow (WarmStart=false).');
     end
     r_elapsed = toc(t0);
-    delete(c_prog);
+    prog.set_stage(3, output.message);
 
     %% Per component values, and V, I, P, Q of each bus
     c_X  = cell(eq.n_comp,1);
@@ -140,12 +154,14 @@ function [result, flag, output] = calculate_fixed_input_powerflow(obj, opt)
     cv_V = rv_V(1:2:end) + 1j*rv_V(2:2:end);
     if opt.Format == "V"
         result = cv_V;
+        prog.update(1);
         return
     end
     cv_Ibus = accumarray(eq.iv_bus, cv_I, [eq.n_bus 1]);
     cv_S    = cv_V .* conj(cv_Ibus);
     if opt.Format == "powerflow(mat)"
         result = [cv_V, cv_Ibus, real(cv_S), imag(cv_S)];
+        prog.update(1);
         return
     end
     tab_pf = table(cv_V, cv_Ibus, real(cv_S), imag(cv_S), 'VariableNames', ["V","I","P","Q"], 'RowNames', eq.sv_bus);
@@ -158,6 +174,21 @@ function [result, flag, output] = calculate_fixed_input_powerflow(obj, opt)
                 "elapsed", r_elapsed, "cm_Vhistory", cm_Vhistory, "rv_step", 0:size(rm_history,2)-1);
             result = ResultPF(tab_pf, eq.cm_Y, struct(obj, false), sct_solver);
     end
+    prog.update(1);
+end
+
+
+function stop = show_iteration(prog, r, r0, r_tol, k, n_max, s_solver)
+% Give the iteration stage its measured fraction: the larger of the log distance of the
+% largest residual r from its start r0 to r_tol, log(r0/r)/log(r0/r_tol), and k/n_max,
+% clipped to [0, 1] (1 once r <= r_tol), with the iteration and the residual as the detail
+    stop   = false;
+    r_frac = 1;
+    if ~(r <= r_tol)           % NaN too: the iteration part only
+        r_ref  = max(r0, r);       % a residual above its start gives 0
+        r_frac = min(max(max(log(r_ref/r)/log(r_ref/r_tol), k/n_max), 0), 1);
+    end
+    prog.update(r_frac, sprintf("%s: iteration %d, residual %.2e (tolerance %.1e)", s_solver, k, r, r_tol));
 end
 
 

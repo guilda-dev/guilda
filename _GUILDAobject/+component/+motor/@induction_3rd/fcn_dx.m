@@ -2,7 +2,8 @@ function dx = fcn_dx(t, x, V, u, param, omega0)
 % Calculate the right side of the state equation.
 %
 % The state equation is `M*dx/dt = fcn_dx(...)`, with `M = diag([2H; 1; 1])` from
-% `fcn_Mass`. The class description gives the equations.
+% `fcn_Mass`. The class description gives the equations; the factor $\omega_r^m$ of the load
+% torque is $\max(\omega_r, 0)^m$, so it stays real when the rotor stops or turns backwards.
 %
 % See also fcn_Mass, Jacobi_dx
     arguments (Input)
@@ -29,7 +30,7 @@ function dx = fcn_dx(t, x, V, u, param, omega0)
     Ii  = imag(c_I);
     wr  = 1 - s;
     Te  = Er*Ir + Ei*Ii;
-    Tm  = u(1)*(param(7)*wr^2 + param(8)*wr + param(9));
+    Tm  = u(1)*(param(7)*wr^2 + param(8)*wr + param(9))*max(wr, 0)^param(10);
     dx  = [Tm - Te;
            -k*(Er + dX*Ii) + wb*s*Ei;
            -k*(Ei - dX*Ir) - wb*s*Er];

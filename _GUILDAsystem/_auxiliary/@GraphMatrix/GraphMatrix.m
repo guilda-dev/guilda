@@ -28,6 +28,12 @@ classdef GraphMatrix < GraphBase
 % - `s_sampleName`, `sv_sampleText` (optional): the name of the samples (e.g. "Section")
 %   and the text of each sample (1 x n_t), shown in the title and the playback bar
 %   instead of the time (see GraphBase).
+% - `sct_grouping` (optional): other groupings of the same rows and columns, a struct
+%   with one field per grouping (its name, e.g. "element" and "variable"), each a struct
+%   with `sv_rowGroup` (n_row) and `sv_colGroup` (n_col) in the order of the data. The
+%   grouping named by Group (the first one by default) replaces sv_rowGroup and
+%   sv_colGroup, which may then be left out, and the rows and columns are sorted by its
+%   groups (in the order of the first row or column of each).
 %
 % Display:
 %
@@ -73,8 +79,13 @@ classdef GraphMatrix < GraphBase
 % | rowgroup | Color, LineWidth |
 % | colgroup | Color, LineWidth |
 %
+% Group: with groupings in the data, the name of the grouping drawn ("" without them);
+% setting it draws the matrix again with the other groups (as set_data: the sample, the
+% Display, ColorLimits and Tolerance stay, the appearance of the groups that are still
+% there too).
+%
 % show_controls shows Display, ColorLimits (with an Auto checkbox; disabled for
-% "pattern") and Tolerance; for two or more samples the time is in the playback bar below
+% "pattern"), Tolerance and, with groupings, Group; for two or more samples the time is in the playback bar below
 % the axes (see GraphBase).
 %
 % Parent: a container gives a tiled layout with one axes; an axes or uiaxes is used
@@ -102,6 +113,7 @@ classdef GraphMatrix < GraphBase
         Display (1,1) string {mustBeMember(Display, ["pattern","magnitude","value","signedlog"])} = "pattern"  % What is drawn: "pattern", "magnitude", "value" or "signedlog" (see the class help).
         ColorLimits (1,2) double = [NaN NaN]                                                      % Limits of the colors (log10|value| for "magnitude" and "signedlog"); NaN: automatic over all samples.
         Tolerance (1,1) double {mustBeNonnegative, mustBeFinite} = 0                              % Entries with |value| <= Tolerance are drawn as zero.
+        Group (1,1) string = ""                                                                   % Grouping drawn, one of the groupings of the data (sct_grouping); "" without them.
     end
     properties % Appearance of each element (one row per element, see tab_element)
         SeparatorColor (:,3) double = zeros(0, 3)                                                 % RGB color of the separator lines of each group.
@@ -126,11 +138,21 @@ classdef GraphMatrix < GraphBase
                 opt.Display (1,1) string        % What is drawn: "pattern", "magnitude", "value" or "signedlog".
                 opt.ColorLimits (1,2) double    % Limits of the colorbar; NaN: automatic.
                 opt.Tolerance (1,1) double      % Entries with |value| <= Tolerance are drawn as zero.
+                opt.Group (1,1) string          % Grouping drawn first (see sct_grouping of the data).
             end
             arguments (Output)
                 obj  % The graph.
             end
+            s_group = string.empty;
+            if isfield(opt, "Group")              % chosen before the data is sorted by it
+                s_group = opt.Group;
+                obj.Group = s_group;
+                opt = rmfield(opt, "Group");
+            end
             obj.load_data(sct_data);
+            if ~isempty(s_group) && obj.Group ~= s_group
+                obj.Group = s_group;              % not a grouping of the data: stops with the choices
+            end
             obj.build(opt);
         end
 
@@ -142,6 +164,29 @@ classdef GraphMatrix < GraphBase
             end
             obj.Display = val;
             redraw(obj);
+        end
+        function set.Group(obj, val)
+            arguments (Input)
+                obj
+                val  % Name of a grouping of the data; "" without them.
+            end
+            if ~isempty(obj.sct_data)
+                sv_choice = obj.sct_data.sv_grouping;
+                if isempty(sv_choice)
+                    sv_choice = "";
+                end
+                if ~any(sv_choice == val)
+                    error(msg("GUILDA:GraphMatrix:StyleValue", "Group", "one of """ + join(sv_choice, """, """) + """"));
+                end
+            end
+            obj.Group = val;
+            if ~isempty(obj.sct_data) && obj.sct_data.s_group ~= val
+                if is_drawn(obj)
+                    obj.set_data(obj.sct_data.sct_source);    % the groups of val, the view kept
+                else
+                    obj.load_data(obj.sct_data.sct_source);
+                end
+            end
         end
         function set.ColorLimits(obj, val)
             arguments (Input)

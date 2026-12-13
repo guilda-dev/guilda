@@ -75,7 +75,7 @@ function [result, flag, output] = calculate_optimal_powerflow(obj, opt)
 % - `Tolerance` — OptimalityTolerance of the solver; NaN = solver default. Default: GUILDA.setting (NaN).
 % - `MaxIteration` — MaxIterations of the solver; NaN = solver default. Default: GUILDA.setting (NaN).
 % - `Verbose` — Print the progress of the solver (Display "iter"; false: "none"). Default: GUILDA.setting (false).
-% - `Progress` — Progress display: "dialog" (a dialog that opens at the start of the calculation and closes at its end, showing the solver and, for fmincon, the iteration, the cost and the constraint violation; the outer iteration of the stability-constrained OPF; inside the GUILDA app a dialog of the app window), "disp" (one line per step in the Command Window) or "none"; true is "dialog" and false "none". Default: GUILDA.setting ("dialog").
+% - `Progress` — Progress display: "dialog" (a dialog that opens at the start of the calculation and closes at its end, with the stages Building the problem, Solving and Building the result; while fmincon solves, the bar follows the slower of the relative first-order optimality and the relative constraint violation (the measures of the stopping test of fmincon) toward their tolerances (log distance from their start), or the iteration toward MaxIteration when that is further; linprog and quadprog give no iterations, so the bar stays at the start of Solving; the stability-constrained OPF shows its outer iterations over StabilityMaxIteration instead of Solving; inside the GUILDA app a panel of the app window), "disp" (the stages and the measured quantities in the Command Window) or "none"; true is "dialog" and false "none". Default: GUILDA.setting ("dialog").
 % - `Cost` — Function handle @(v, p) returning a scalar added to the objective; [] = none. v holds the variables by tag: v.Component.(tag).P/.Q, v.Bus.(tag).Varg/.V, v.Branch.(tag).Pfrom/.Pto/...; p holds p.Method and p.base (see SolverOPF). Default: [].
 % - `Constraint` — Function handle @(v, p) returning struct(name1, constraint1, ...); field <name> becomes prob.Constraints.<name> and result.lambda.Constraints.<name>; [] = none. Default: [].
 % - `DefaultCost` — false leaves out the costs HP, fP, HQ, fQ, c of tab_parameter.OPF of all components. Default: true.
@@ -159,9 +159,15 @@ function [result, flag, output] = calculate_optimal_powerflow(obj, opt)
     t0 = tic;
     % The progress display starts before the problem is built and goes to the solver; it
     % closes at the end of the calculation or on an error
-    prog   = ProgressGUILDA(opt.Progress, "Optimal power flow");
+    % (stages: building the problem, solving it (SolverOPF measures the iterations of fmincon)
+    % or the outer iterations of the stability-constrained OPF, building the result)
+    sv_stage = ["Building the problem", "Solving", "Building the result"];
+    if l_stability
+        sv_stage(2) = "Stability iterations";
+    end
+    prog   = ProgressGUILDA(opt.Progress, "Optimal power flow", Stages=sv_stage, Weights=[0.15, 0.75, 0.1]);
     c_prog = onCleanup(@() delete(prog));
-    prog.update("Optimal power flow (" + opt.Method + "): building the problem...");
+    prog.set_stage(1, opt.Method);
 
     % 1. Build the problem; a given Problem is solved as it is, and the problem built
     % without the user terms gives its initial point and data
@@ -265,8 +271,10 @@ function [result, flag, output] = calculate_optimal_powerflow(obj, opt)
         tab_it  = table();
         tab_mode = table();
         sct_solve.Progress = "none";     % the outer iterations are shown instead
-        for it = 1:opt.StabilityMaxIteration
-            prog.update(sprintf("Stability-constrained OPF: outer iteration %d of %d", it, opt.StabilityMaxIteration));
+        n_outer = opt.StabilityMaxIteration;
+        prog.set_stage(2, sprintf("Outer iteration 1 of at most %d: solving the OPF", n_outer));
+        for it = 1:n_outer
+            prog.update((it-1)/n_outer, sprintf("Outer iteration %d of at most %d: solving the OPF", it, n_outer));
             % the OPF with the cuts of the last iteration (their penalty r_w*sum(slack) is
             % taken out of the cost of the result)
             [sct_solution, flag, output] = obj.solver_OPF.solve(prob, x0, sct_data.Bus, sct_data.Component, sct_data.Branch, sct_solve);
@@ -342,6 +350,10 @@ function [result, flag, output] = calculate_optimal_powerflow(obj, opt)
             sv_crit = sct_mode.owner(iv_list) + compose(" %.3g Hz", sct_mode.frequency(iv_list));
             r_violPrev = r_viol;
             r_viol = max([r_min - r_zeta, r_re - r_max, 0], [], "omitnan");
+            sv_lim = [sprintf("minimum damping ratio %.4g (limit %g)", r_zeta, r_min), ...
+                      sprintf("largest real part %.4g 1/s (limit %g)", r_re, r_max)];
+            prog.update(it/n_outer, sprintf("Outer iteration %d of at most %d: ", it, n_outer) + ...
+                join(sv_lim(~isnan([r_min, r_max])), ", "));
             if it > 1 && r_viol > r_violPrev
                 rv_step = rv_step / 2;
             end
@@ -415,10 +427,14 @@ function [result, flag, output] = calculate_optimal_powerflow(obj, opt)
         sct_solution.sct_stability = struct("tab_iteration", tab_it, "tab_mode", tab_mode);
     end
 
-    delete(c_prog);
-
     % 3. Build the result from a snapshot of the network and the solution
+    s_end = extractBefore(strip(string(output.message)) + newline, newline);   % the first line of the message
+    if l_stability
+        s_end = s_end + newline + prog.s_detail;                             % and the last outer iteration
+    end
+    prog.set_stage(3, s_end);
     sct_solver = struct("solver", string(class(obj.solver_OPF)), "options", opt, ...
         "flag", flag, "output", output, "elapsed", toc(t0));
     result = ResultOPF(struct(obj, false), sct_solution, sct_solver);
+    prog.update(1);
 end

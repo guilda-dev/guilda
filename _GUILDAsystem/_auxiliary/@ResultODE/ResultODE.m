@@ -9,17 +9,18 @@ classdef ResultODE < ResultBase
 % get_point, export, judge_out_of_step, odeResults) work after the network is edited or
 % deleted.
 % flag is 1 when the simulation reached the end time, 2 when it stopped by StopOnOutOfStep
-% (output.outOfStep holds the stop), 3 when it stopped as a voltage collapse (a bus voltage
-% fell below CollapseVoltage with the regularized network equations, see net.simulate), 0
-% when it stopped by TimeLimit and -1 when the solver stopped early; then the trajectories
-% end at output.tEnd. When the first phase could not be solved, they have no time points.
+% (a local angle reached StopAngle; output.outOfStep holds the stop), 3 when it stopped as
+% a voltage collapse (a bus voltage fell below StopVoltage with the regularized network
+% equations, see net.simulate), 4 when it stopped by StopOnFrequency (a speed deviation
+% reached StopFrequency), 0 when it stopped by TimeLimit and -1 when the solver stopped
+% early; then the trajectories end at output.tEnd. When the first phase could not be solved, they have no time points.
 %
 % The values from r_tRegularized on were computed with the regularized network equations
 % (Regularization of net.simulate): the bus voltages follow the current balance with the
 % time constant RegularizationTime instead of satisfying it at each time. With
 % Regularization="auto" (the default) and flag 3 this is the last few milliseconds, from
 % the time the solver failed (the network equations had no solution) to the time a bus
-% voltage fell below CollapseVoltage; they show the voltages falling, not the behaviour of
+% voltage fell below StopVoltage; they show the voltages falling, not the behaviour of
 % the algebraic model, which has no solution there. r_tRegularized is NaN when the network
 % equations were algebraic throughout, and the start time with Regularization=true.
 %
@@ -35,7 +36,8 @@ classdef ResultODE < ResultBase
 % picture of the phasors and plot_diagram a 3D network diagram of every output time.
 % plot_pqv draws the path of each bus in (P, Q, |V|) as a 3D line over the output times.
 % export writes all trajectories as a table (CSV, Excel) or as a MAT-file.
-% judge_out_of_step judges the rotor angles (stable, out of step).
+% judge_out_of_step judges the rotor angles (stable, out of step; a run stopped by
+% StopOnOutOfStep is out of step).
 %
 % - `tab_variable` has one row per variable with Index, Kind ("x" | "Vre" | "Vim" | "u" |
 %   "uc"), Role, Owner, Name, Label, Bus and Equilibrium: the leading rows of
