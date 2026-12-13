@@ -3,8 +3,7 @@ classdef abstract < LocalController
 % A governor is attached to the generator beside its AVR (role "governor"). It
 % observes the speed deviation `omega` [pu] of the generator and takes the input
 % signals `u = [omega; Pref; Plimit]`: `Pref` is the load setting (65M) and `Plimit` the
-% load limiter (77M), in pu of the rated MW of the machine (TGOV1 has no load limiter:
-% `u = [omega; Pref]`). They match no output
+% load limiter (77M), in pu of the rated MW of the machine. They match no output
 % of the generator, so they stay at their equilibrium. Its output signal `Pmech` [pu on
 % the system base] is the mechanical power input of the generator.
 %
@@ -12,7 +11,7 @@ classdef abstract < LocalController
 % `Pmech = Prate*Pt` for the turbine output `Pt` [pu of the rated MW]. Its default NaN
 % uses the operation `Pmax` of the generator, which stands in for the rated MW (1 when
 % `Pmax` is not finite and positive); the parameter table keeps NaN. `PLM` [%]
-% of the IEEJ governors is the governor margin of the report (the Y-method data):
+% is the governor margin of the report (the Y-method data):
 %
 % - `PLM > 0` (governor-free operation): `Pref` = the initial output, and
 %   `Plimit = Pref + PLM/100`
@@ -27,10 +26,10 @@ classdef abstract < LocalController
 % A governor that does not move ("locked", e.g. a pumping machine in the report) is
 % simply no governor: the generator then keeps `Pmech` at its equilibrium.
 %
-% See also controller.governor.IEEJ_LPT1, controller.governor.IEEJ_LPT3, controller.governor.IEEJ_LPT4, controller.governor.TGOV1, Component.add_local_controller
+% See also controller.governor.IEEJ_LPT1, controller.governor.IEEJ_LPT3, controller.governor.IEEJ_LPT4, Component.add_local_controller
     properties (SetAccess=protected, Hidden) % Model definition
         sv_x                              % Names of the states (set by the concrete governors).
-        sv_u = ["omega";"Pref";"Plimit"]  % Names of the inputs: speed deviation, load setting and load limiter (TGOV1: no limiter).
+        sv_u = ["omega";"Pref";"Plimit"]  % Names of the inputs: speed deviation, load setting and load limiter.
         sv_y = "Pmech"                    % Names of the outputs: mechanical power of the generator.
         sv_para                           % Names of the dynamic parameters (set by the concrete governors).
     end
