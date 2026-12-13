@@ -85,9 +85,11 @@ function update_scene(obj, k)
         rv_v = M(sub2ind(size(M), iv_i, iv_j));
         if numel(rv_v) <= 900
             obj.sct_plt.Text = text(ax, iv_j, iv_i, compose("%.3g", full(rv_v)), "HorizontalAlignment", "center", ...
-                "FontSize", 8, "HitTest", "off", "PickableParts", "none", "Interpreter", "none", "Tag", "Value");
+                "FontWeight", "bold", "HitTest", "off", "PickableParts", "none", "Interpreter", "none", "Tag", "Value");
         end
     end
+
+    fit_marks(obj);                    % the size and color of the values written
 
     % Title: the title of the data and the sample (not for one sample at t = 0 without a text)
     s_title = d.s_title;
