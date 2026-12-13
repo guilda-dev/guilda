@@ -153,4 +153,5 @@ F141 の再現例（IEEE39Bus、発電機はすべて gen-classical、定電力�
 
 - F141: 共通設定の `StopOnOutOfStep=false` を外し既定（true）に戻しました（IEEE39 の auto はそのままで flag 3）。`Regularization=true` の 3 か所（ランプ、3 母線の地絡、`StopOnVoltageCollapse=false`）には `StopOnOutOfStep=false` を付け、ランプの節に「既定の true は ET040 で flag 2」を加えました。load-ZIP の flag −1 の節は、正則化した区間（失敗 + 0.05 s まで）を持つ、`r_tRegularized` = 失敗の時刻、新しいメッセージ、に直しました。
 - F141 の新しい節 `AutoJudgesOnlyTheVoltageCollapseInItsRegularizedPart`: 上の 6 母線の例（既定で flag 3・B004・8.6167 s、正則化した区間を持ち r_tRegularized = 失敗の時刻、その区間で EL005 の角が 180 deg を越える、true は EL005 で flag 2、true で止めなければ直後に flag 3）。
+- I61・I62: 相の始まりの初期条件が解けない巨大な入力（Pload = 1e6 pu）は、auto では正則化した式で積分し直して 5000 ステップの上限で止まり（flag −1）、その区間（1 s をわずかに越える所まで）を結果に残すようになったので、`tEnd == 1`（I61 は 0.4）を「失敗の時刻以上、+0.05 s 未満、`nPhasesDone` = 1、`r_tRegularized` = 失敗の時刻」に直しました。I62 には `Regularization=false` で完了した相までで終わることも加えました。
 - `TimeLimit` で正則化した区間が止まる経路は、壁時計に依存するのでテストにしていません（コードでは flag 0 で区間を残します）。
