@@ -4,10 +4,15 @@ classdef abstract < Component
 % An induction motor has the single-cage equivalent circuit: the stator (`Rs`, `Xs`), the
 % magnetizing reactance `Xm` and the rotor (`Rr/s`, `Xr`), with the slip
 % $s = 1 - \omega_r$ ($\omega_r$ [pu] the rotor speed). The motor drives a mechanical load of
-% torque $T_m = T_0 (A\omega_r^2 + B\omega_r + C)$ (Kundur Eq. 7.81). Subclasses define the states and the
-% electrical equations: `induction_1st` (the slip only, the circuit in steady state) and
-% `induction_3rd` (the slip and the transient voltage behind the transient reactance). Add
-% a motor with `Bus.add_component` and the key `"motor-induction1"` or
+% torque $T_m = T_0 (A\omega_r^2 + B\omega_r + C)\,\omega_r^m$, the product of the quadratic
+% and the exponential forms (Kundur Eqs. 7.80, 7.81): `m` = 0 gives the quadratic form and
+% `A` = `B` = 0, `C` = 1 the exponential form $T_0\omega_r^m$. When the rotor stops or turns
+% backwards ($\omega_r \le 0$) the factor $\omega_r^m$ is taken as $\max(\omega_r, 0)^m$: it is
+% 1 everywhere for `m` = 0 and 0 there for `m` > 0, and its derivative is 0 there. For
+% 0 < `m` < 1 the derivative grows without bound as $\omega_r$ falls to 0. Subclasses define
+% the states and the electrical equations: `induction_1st` (the slip only, the circuit in
+% steady state) and `induction_3rd` (the slip and the transient voltage behind the transient
+% reactance). Add a motor with `Bus.add_component` and the key `"motor-induction1"` or
 % `"motor-induction3"`. Its tag is the bus tag + `"IM"` + a number, e.g. `"B001IM1"`. Its
 % power-flow `P` and `Q` are the power injected into the bus, negative for consumption.
 %
@@ -38,25 +43,34 @@ classdef abstract < Component
 % - `Xr` [pu]: Rotor leakage reactance.
 % - `H` [s]: Inertia constant of the motor and its load (on the system base).
 % - `A`, `B`, `C`: Coefficients of the load torque in $\omega_r^2$, $\omega_r^1$, $\omega_r^0$.
+% - `m`: Exponent of the load torque in $\omega_r$.
 %
-% `Rs`, `Xs` and `Xr` must be nonnegative, `Xm`, `Rr` and `H` positive, and `A`, `B`, `C`
-% finite and not all 0. The `parameter` argument of `add_component` is a table whose
-% columns include `sv_para`, a scalar struct with some of them (a missing field or a NaN
-% value takes the value of the first row of the bundled `parameter.csv`, another field
-% stops with an error, `ParameterID` is ignored), a name in the column `Name` of
-% `parameter.csv`, or anything else but text (default NaN) for its first row. The rows of
-% `parameter.csv` (`LargeIndustrial`, `SmallIndustrial`) are typical values of a large and a
-% small industrial motor on the rating of the motor, with a constant load torque
-% (`C` = 1): they are on the system base for a motor whose rating is the system base.
-% Scale them for another rating $S$: impedances by $S_\mathrm{base}/S$, `H` by
-% $S/S_\mathrm{base}$.
+% `Rs`, `Xs` and `Xr` must be nonnegative, `Xm`, `Rr` and `H` positive, `A`, `B`, `C`
+% finite and not all 0, and `m` finite and nonnegative. The `parameter` argument of
+% `add_component` is a table whose columns include `sv_para`, a scalar struct with some of
+% them (a missing field or a NaN value takes the value of the first row of the bundled
+% `parameter.csv`, another field stops with an error, `ParameterID` is ignored), a name in
+% the column `Name` of `parameter.csv`, or anything else but text (default NaN) for its
+% first row. The rows of
+% `parameter.csv` are the three typical sets of Kundur Sect. 7.4.3(c) (p. 311), in per unit
+% on the rating of the motor, with the load torque $T_0\omega_r^m$ (`A` = `B` = 0, `C` = 1):
+% - `LargeIndustrial` (the first row, the default): a large industrial motor, `m` = 2
+%   (Kundur's set (ii)). Kundur gives it with a deep-bar rotor and saturation; this model
+%   has neither and uses the unsaturated reactances (equal to the saturated ones there), an
+%   approximation of that motor.
+% - `Commercial`: the aggregate of a feeder that serves mostly commercial loads, `m` = 5
+%   (Kundur's set (i)).
+% - `SmallIndustrial`: a small industrial motor, `m` = 2 (Kundur's set (iii)).
+%
+% They are on the system base for a motor whose rating is the system base. Scale them for
+% another rating $S$: impedances by $S_\mathrm{base}/S$, `H` by $S/S_\mathrm{base}$.
 %
 % The motor is not limited: a slip above 1 (the rotor turning backwards) is computed as
 % it is. A protection that trips a stalled motor is a trip event of the scenario.
 %
 % <@Citations>
 % - P. Kundur, *Power System Stability and Control*. New York, NY, USA: McGraw-Hill, 1994,
-%   Sect. 7.2, pp. 279–306, ISBN 0-07-035958-X.
+%   Sects. 7.2, 7.4.3, pp. 279–306, 311, ISBN 0-07-035958-X.
 % - F. Milano, *Power System Modelling and Scripting* (Power Systems). Berlin Heidelberg,
 %   Germany: Springer, 2010, Sect. 15.2.1, pp. 348–349, doi:
 %   [10.1007/978-3-642-13669-6](https://doi.org/10.1007/978-3-642-13669-6).
@@ -66,7 +80,9 @@ classdef abstract < Component
 % net = PowerNetwork();
 % bus = net.add_bus();
 % im  = bus.add_component("motor-induction3", "P", -0.5, "Q", -0.2);
-% im.tab_parameter.dynamics        % Rs, Xs, Xm, Rr, Xr, H, A, B, C
+% im.tab_parameter.dynamics        % Rs, Xs, Xm, Rr, Xr, H, A, B, C, m (LargeIndustrial)
+% im2 = bus.add_component("motor-induction1", "P", -0.2, "Q", -0.1, ...
+%                         "parameter", "Commercial");   % a row of parameter.csv by name
 % ```
 %
 % See also component.motor.induction_1st, component.motor.induction_3rd, Bus.add_component
@@ -74,7 +90,7 @@ classdef abstract < Component
     properties (Constant) % Model definition
         sv_u = ["T0";"Bc"];                                        % Input port names.
         sv_y = strings(0,1);                                       % Output names (none).
-        sv_para = ["Rs";"Xs";"Xm";"Rr";"Xr";"H";"A";"B";"C"];       % Dynamic parameter names.
+        sv_para = ["Rs";"Xs";"Xm";"Rr";"Xr";"H";"A";"B";"C";"m"];  % Dynamic parameter names.
     end
 
     methods (Access={?Component})
@@ -167,5 +183,8 @@ function check_motor(tab, s_owner)
     rm_abc = [tab.A, tab.B, tab.C];
     if ~all(isfinite(rm_abc), "all") || any(all(rm_abc == 0, 2))
         error(msg("GUILDA:Component:MotorParameterValue", char(s_owner), "A, B and C must be finite and not all 0"))
+    end
+    if ~all(tab.m >= 0 & isfinite(tab.m))
+        error(msg("GUILDA:Component:MotorParameterValue", char(s_owner), "m must be finite and nonnegative"))
     end
 end
