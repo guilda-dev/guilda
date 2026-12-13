@@ -1174,7 +1174,7 @@
     ],
     "outputs": [
       {"name":"G","purpose":"The matrix (GraphMatrix), elements the groups of the rows (\"rowgroup\") and of the columns (\"colgroup\")."},
-      {"name":"G_block","purpose":"The block clicked (GraphMatrix, Display \"value\"); empty for an axes as Parent."}
+      {"name":"G_block","purpose":"The block clicked (GraphMatrix, Display \"signedlog\"); empty for an axes as Parent."}
     ]
   },
   "ResultLIN.plot_kernel": {
