@@ -13,8 +13,7 @@ function f = dispFcn(obj,t,x,flag)
 
     switch char(flag)
         case 'init'
-            obj.phase = obj.phase +1;
-            if obj.phase==1
+            if isempty(obj.tlast)       % the first phase (a phase solved again prints its line again)
                 obj.disp_header(t)
             end
             obj.disp_init(t)

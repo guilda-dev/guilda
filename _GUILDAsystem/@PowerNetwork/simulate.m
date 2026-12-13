@@ -175,13 +175,13 @@ function [result, flag, output] = simulate(obj, s_scenario, opt)
     sct_options.PlotFcn = tools.check_plotfcn(opt.PlotFcn, "simulate");
     sct_options.Regularization = string(opt.Regularization);
 
-    % The progress display starts before the data of the run is built (the dialog opens
-    % when the run lasts 0.5 s), and goes to the solver; it closes at the end or on an error
-    prog   = ProgressGUILDA(sct_options.Progress, "Time simulation", time, sct_options.TimeLimit);
+    % The progress display starts before the data of the run is built and goes to the
+    % solver; it closes at the end or on an error. Stages: preparing the data (not
+    % measured), the integration (the time reached, SolverODE.solve) and the result
+    prog   = ProgressGUILDA(sct_options.Progress, "Time simulation", time, sct_options.TimeLimit, ...
+                            Stages=["Preparing", "Integration", "Building the result"], Weights=[0.1, 0.8, 0.1]);
     c_prog = onCleanup(@() delete(prog));
-    if prog.mode == "dialog"
-        prog.update("Preparing the simulation...");
-    end
+    prog.set_stage(1, "Building the data of the scenario """ + s_scenario + """");
 
     [sct_dae, sct_event, rv_x0, tab_phase] = obj.build_simulation_data(s_scenario, time);
     sct_dae.sct_stop = simulateFcn_stop_condition(obj, sct_dae, sct_options);
@@ -190,8 +190,9 @@ function [result, flag, output] = simulate(obj, s_scenario, opt)
     end
     sct_solve = sct_options;
     sct_solve.Progress = prog;
+    prog.set_stage(2, sprintf("t = %.2f s / %.2f s", time(1), time(end)));
     [sct_sol, flag, output] = obj.solver_ODE.solve(sct_dae, sct_event, rv_x0, sct_solve);
-    delete(c_prog);
+    prog.set_stage(3);
     output.phases = tab_phase;
     output = orderfields(output, ["tEnd", "nPhases", "nPhasesDone", "phases", "isSparse", "exception", "outOfStep", "message"]);
 
@@ -201,6 +202,7 @@ function [result, flag, output] = simulate(obj, s_scenario, opt)
         result = ResultODE(sct_sol, sct_dae, struct(obj, false), struct("solver", obj.solver_ODE, ...
                            "options", sct_options, "flag", flag, "output", output, "elapsed", t0));
     end
+    delete(c_prog);
 
     if flag ~= 1 && flag ~= 2         % flag 2: the stop asked by StopOnOutOfStep
         show_msg("warning", "GUILDA:PowerNetwork:SimulationIncomplete", string(flag), output.message);

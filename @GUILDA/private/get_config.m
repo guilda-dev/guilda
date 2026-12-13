@@ -53,10 +53,10 @@ function [out, sv_reset, sm_invalid] = get_config(varargin)
     end
 
     % order of the sections (GUILDA.config, the settings window): startup, messages, the
-    % user interface, the model, then the analyses; a section not listed here follows in
-    % alphabetical order
+    % user interface, the model, the analyses, then the exports; a section not listed here
+    % follows in alphabetical order
     first = {'Startup','Message','UserInterface','PowerSystemModel','PowerFlowCalculation','OptimalPowerFlow', ...
-             'ContinuationPowerFlow','TimeSimulation','ApproximateLinearization'};
+             'ContinuationPowerFlow','TimeSimulation','ApproximateLinearization','Export'};
     first = first(isfield(out, first));
     out   = orderfields(out,[first,reshape(setdiff(fieldnames(out),first,'stable'),1,[])]);
     if numel(varargin)>0
