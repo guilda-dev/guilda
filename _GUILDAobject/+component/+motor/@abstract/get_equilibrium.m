@@ -3,20 +3,20 @@ function [rv_Xequilibrium, rv_Uequilibrium] = get_equilibrium(obj, c_V, c_I, r_P
 %
 % Called by `set_equilibrium` with the power-flow solution. The circuit takes the power
 % $g|V|^2$ with $g = -P/|V|^2$ when its admittance $Y(s) = 1/Z(s)$ has $\mathrm{Re}\,Y(s) = g$.
-% With $R = R_r/s$, $Z = (AR + B)/(R + jX_{rr})$, $A = R_s + jX_0$,
-% $B = jR_sX_{rr} - X_sX_{rr} - X_mX_r$ and $X_{rr} = X_r + X_m$, multiplied by $s^2$ this is
+% With $R = R_r/s$, $Z = (Z_aR + Z_b)/(R + jX_{rr})$, $Z_a = R_s + jX_0$,
+% $Z_b = jR_sX_{rr} - X_sX_{rr} - X_mX_r$ and $X_{rr} = X_r + X_m$, multiplied by $s^2$ this is
 % ```math
 % q(s) = c_2 s^2 + c_1 s + c_0 = 0, \quad
-% c_2 = R_sX_{rr}^2 - g|B|^2, \quad c_1 = R_r\left(X_m^2 - 2g\,\mathrm{Re}(A\bar{B})\right), \quad
-% c_0 = R_r^2\left(R_s - g|A|^2\right)
+% c_2 = R_sX_{rr}^2 - g|Z_b|^2, \quad c_1 = R_r\left(X_m^2 - 2g\,\mathrm{Re}(Z_a\bar{Z}_b)\right), \quad
+% c_0 = R_r^2\left(R_s - g|Z_a|^2\right)
 % ```
-% and $\mathrm{Re}\,Y(s) - g = q(s)/|AR_r + Bs|^2$. The root with $q'(s) = \sqrt{c_1^2 - 4c_2c_0}
+% and $\mathrm{Re}\,Y(s) - g = q(s)/|Z_aR_r + Z_bs|^2$. The root with $q'(s) = \sqrt{c_1^2 - 4c_2c_0}
 % \ge 0$, where the consumed power rises with the slip (the stable side), is
 % $s = 2c_0/(-c_1 - \sqrt{c_1^2 - 4c_2c_0})$. A negative discriminant or $|V| = 0$ stops with
 % GUILDA:Component:MotorNoEquilibrium, and so does a load torque factor
-% $a + b\omega_r + c\omega_r^2 = 0$ at the slip (no $T_0$ balances the torques). With the
+% $A\omega_r^2 + B\omega_r + C = 0$ at the slip (no $T_0$ balances the torques). With the
 % circuit current $I = V/Z(s)$ (from the bus into the motor), the inputs are
-% $T_0 = T_e/(a + b\omega_r + c\omega_r^2)$ with the air-gap power
+% $T_0 = T_e/(A\omega_r^2 + B\omega_r + C)$ with the air-gap power
 % $T_e = \mathrm{Re}(V\bar{I}) - R_s|I|^2$, and $B_c = (Q + \mathrm{Im}(V\bar{I}))/|V|^2$. The
 % transient voltage of the third-order model is $E' = V - (R_s + jX')I$. The object is not
 % changed.
@@ -40,12 +40,12 @@ function [rv_Xequilibrium, rv_Uequilibrium] = get_equilibrium(obj, c_V, c_I, r_P
                   "the bus voltage is 0"))
     end
     Xrr = p.Xr + p.Xm;
-    A   = p.Rs + 1j*(p.Xs + p.Xm);
-    B   = 1j*p.Rs*Xrr - p.Xs*Xrr - p.Xm*p.Xr;
+    Za  = p.Rs + 1j*(p.Xs + p.Xm);
+    Zb  = 1j*p.Rs*Xrr - p.Xs*Xrr - p.Xm*p.Xr;
     g   = -r_P/r_V^2;
-    c2  = p.Rs*Xrr^2 - g*abs(B)^2;
-    c1  = p.Rr*(p.Xm^2 - 2*g*real(A*conj(B)));
-    c0  = p.Rr^2*(p.Rs - g*abs(A)^2);
+    c2  = p.Rs*Xrr^2 - g*abs(Zb)^2;
+    c1  = p.Rr*(p.Xm^2 - 2*g*real(Za*conj(Zb)));
+    c0  = p.Rr^2*(p.Rs - g*abs(Za)^2);
     r_D = c1^2 - 4*c2*c0;
     if r_D < 0
         error(msg("GUILDA:Component:MotorNoEquilibrium", char(obj.s_tag), char(string(r_P)), char(string(r_V)), ...
@@ -58,10 +58,10 @@ function [rv_Xequilibrium, rv_Uequilibrium] = get_equilibrium(obj, c_V, c_I, r_P
         s = (-c1 + sqrt(r_D))/(2*c2);
     end
     r_wr  = 1 - s;
-    r_tau = p.a + p.b*r_wr + p.c*r_wr^2;
+    r_tau = p.A*r_wr^2 + p.B*r_wr + p.C;
     if r_tau == 0
         error(msg("GUILDA:Component:MotorNoEquilibrium", char(obj.s_tag), char(string(r_P)), char(string(r_V)), ...
-                  "the load torque factor a + b*wr + c*wr^2 is 0 at the slip " + s))
+                  "the load torque factor A*wr^2 + B*wr + C is 0 at the slip " + s))
     end
     c_Z  = p.Rs + 1j*p.Xs + 1j*p.Xm*(p.Rr + 1j*s*p.Xr)/(p.Rr + 1j*s*Xrr);
     c_Im = c_V/c_Z;

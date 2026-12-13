@@ -29,7 +29,7 @@ function dx = fcn_dx(t, x, V, u, param, omega0)
     Ii  = imag(c_I);
     wr  = 1 - s;
     Te  = Er*Ir + Ei*Ii;
-    Tm  = u(1)*(param(7) + param(8)*wr + param(9)*wr^2);
+    Tm  = u(1)*(param(7)*wr^2 + param(8)*wr + param(9));
     dx  = [Tm - Te;
            -k*(Er + dX*Ii) + wb*s*Ei;
            -k*(Ei - dX*Ir) - wb*s*Er];

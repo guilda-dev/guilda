@@ -21,7 +21,7 @@ classdef induction_1st < component.motor.abstract
 % into the circuit, $\omega_r = 1 - s$)
 % ```math
 % 2H\dot{s} = T_m - T_e, \quad
-% T_m = T_0\,(a + b\omega_r + c\omega_r^2), \quad
+% T_m = T_0\,(A\omega_r^2 + B\omega_r + C), \quad
 % T_e = |I|^2\,\mathrm{Re}\,Z_p(s) = \frac{|I_r|^2 R_r}{s}
 % ```
 % ```math
@@ -29,13 +29,20 @@ classdef induction_1st < component.motor.abstract
 % Z_p(s) = \frac{jX_m (R_r + jsX_r)}{R_r + js(X_m + X_r)}
 % ```
 % with $I_r$ the rotor current. $T_e$ is the air-gap power, the torque in per unit at
-% synchronous speed. The current injected into the bus is $-I - jB_cV$.
+% synchronous speed. The current injected into the bus is $-I - jB_cV$. The rotor equation
+% is Kundur Eq. 7.104, the load torque Eq. 7.81, the circuit Fig. 7.7 and the torque-slip
+% relation Eq. 7.55 (Kundur Sect. 7.2.2).
+%
+% This model is the simplified representation of Kundur Sect. 7.2.6 (p. 304): the rotor
+% circuit transients are left out and the steady circuit sets the torque at each slip. The
+% first-order model of Milano (Sect. 15.2.3) moves the magnetizing branch to the terminal
+% (an approximate L-shaped circuit), so its values differ from those of this model.
 %
 % <@Citations>
 % - P. Kundur, *Power System Stability and Control*. New York, NY, USA: McGraw-Hill, 1994,
-%   Sect. 7.1, ISBN 978-0-07-035958-1.
+%   Sect. 7.2, pp. 279–306, ISBN 0-07-035958-X.
 % - F. Milano, *Power System Modelling and Scripting* (Power Systems). Berlin Heidelberg,
-%   Germany: Springer, 2010, doi:
+%   Germany: Springer, 2010, Sects. 15.2.1, 15.2.3, pp. 348–350, doi:
 %   [10.1007/978-3-642-13669-6](https://doi.org/10.1007/978-3-642-13669-6).
 %
 % <@Examples>
@@ -44,7 +51,7 @@ classdef induction_1st < component.motor.abstract
 % bus = net.add_bus();
 % im  = bus.add_component("motor-induction1", "P", -0.5, "Q", -0.2);
 % im.sv_x                          % s
-% im.tab_parameter.dynamics        % Rs, Xs, Xm, Rr, Xr, H, a, b, c
+% im.tab_parameter.dynamics        % Rs, Xs, Xm, Rr, Xr, H, A, B, C
 % ```
 %
 % See also component.motor.abstract, component.motor.induction_3rd, Bus.add_component

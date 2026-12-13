@@ -33,7 +33,7 @@ function [Axx,Bxv,Bxu] = Jacobi_dx(t, x, V, u, param, omega0)
     w  = V(1)^2 + V(2)^2;
     wr = 1 - s;
 
-    Axx = -u(1)*(param(8) + 2*param(9)*wr) - w*(dN*D - N*dD)/D^2;
+    Axx = -u(1)*(param(8) + 2*param(7)*wr) - w*(dN*D - N*dD)/D^2;
     Bxv = -2*[V(1), V(2)]*N/D;
-    Bxu = [param(7) + param(8)*wr + param(9)*wr^2, 0];
+    Bxu = [param(7)*wr^2 + param(8)*wr + param(9), 0];
 end
