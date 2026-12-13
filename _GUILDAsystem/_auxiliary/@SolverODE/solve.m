@@ -38,8 +38,9 @@ function [sct_sol, flag, output] = solve(obj, sct_dae, sct_event, rv_x0, sct_opt
 % (getODEFunction), so that eps*dV/dt = j*dI; the integration stops with flag 3 when the
 % voltage of a bus that is not faulted in the phase falls below CollapseVoltage. "auto"
 % integrates the regularized form only after the algebraic one fails, from its last
-% solved point (the start of the phase when the phase could not start), for at most
-% max(0.05 s, 50 eps) and not beyond the phase; without a crossing the flag stays -1 and
+% solved point (the start of the phase when the phase could not start, except for a phase
+% without differential states), for at most max(0.05 s, 50 eps) and 5000 solver steps
+% and not beyond the phase; without a crossing the flag stays -1 and
 % output.message says why it is not a voltage collapse.
 % flag is 1 when the simulation reached the end time, 0 when it stopped because the
 % run exceeded TimeLimit, and -1 when the solver stopped before the end time or could
@@ -108,6 +109,7 @@ function [sct_sol, flag, output] = solve(obj, sct_dae, sct_event, rv_x0, sct_opt
     end
     sct_reg.s_mode   = string(sct_reg.s_mode);
     sct_reg.r_window = max(0.05, 50*sct_reg.r_eps);
+    sct_reg.n_step   = 5000;
     ctx.l_reg = sct_reg.s_mode == "true";
     r_tReg    = NaN;         % [s] time from which the network equations were regularized
     if ctx.l_reg
@@ -250,8 +252,9 @@ function [sct_sol, flag, output] = solve(obj, sct_dae, sct_event, rv_x0, sct_opt
         % run is a voltage collapse when a bus voltage falls below CollapseVoltage
         t_r = NaN;
         if sct_reg.s_mode == "auto" && ~ctx.l_reg
-            if ~isempty(me_stop) && ~isnan(l_failed)
-                t_r = 0;                   % at the start of the phase
+            if ~isempty(me_stop) && ~isnan(l_failed) ...
+                    && (l_failed || ~endsWith(string(me_stop.cause{1}.identifier), "MassMatrixAllZero"))
+                t_r = 0;                   % at the start of the phase (not a phase without differential states)
                 x_r = x0_ic;
                 if l_failed
                     x_r = x0;
@@ -283,6 +286,11 @@ function [sct_sol, flag, output] = solve(obj, sct_dae, sct_event, rv_x0, sct_opt
                 o.InitialSlope = xp_ic;
                 [s_warn_r, id_warn_r] = lastwarn();  % the message of the algebraic form
                 lastwarn("");
+                % At most n_step solver steps (a collapse takes a few hundred): a load far
+                % beyond the network makes the steps tiny and the integration endless
+                f_out = o.SolverOptions.OutputFcn;
+                m_step = containers.Map('n', 0);
+                o.SolverOptions.OutputFcn = @(t,y,s_flag) count_steps(f_out, m_step, sct_reg.n_step, t, y, s_flag);
                 try
                     sol_r = phase_points(solve(o, t_r, t_e));
                 catch me
@@ -292,8 +300,12 @@ function [sct_sol, flag, output] = solve(obj, sct_dae, sct_event, rv_x0, sct_opt
                     end
                     s_why_r = me.message;
                 end
+                o.SolverOptions.OutputFcn = f_out;
                 if ~isempty(sol_r)
                     s_why_r = lastwarn();
+                    if m_step("n") > sct_reg.n_step
+                        s_why_r = sprintf("more than %d steps of the solver", sct_reg.n_step);
+                    end
                 end
                 lastwarn(s_warn_r, id_warn_r);
                 o.InitialSlope = zeros(0,1);
@@ -570,6 +582,28 @@ function [ev, sct_watch] = stop_event(ev_prog, odeProg, sct_stop, ctx, ph, lv_FB
         otherwise
             [f2, f3] = c_fcn{2:3};
             ev = odeEvent("EventFcn", @(t,x) [odeProg.Events(t); f2(t,x); f3(t,x)], "Response", "stop", "Direction", sv_dir);
+    end
+end
+
+
+function l_stop = count_steps(f_out, m_step, n_step, t, y, s_flag)
+% OutputFcn of the regularized integration of "auto": the progress display f_out, and a
+% stop after n_step steps of the solver (the count is in the handle m_step("n")).
+    arguments (Input)
+        f_out         % OutputFcn of the progress display.
+        m_step        % containers.Map with the count "n".
+        n_step (1,1) double  % Largest number of steps.
+        t             % Times of the step (empty at "done").
+        y             % Values of the step.
+        s_flag        % "init", "done" or empty.
+    end
+    arguments (Output)
+        l_stop (1,1) logical  % True to stop the solver.
+    end
+    l_stop = logical(f_out(t, y, s_flag));
+    if isempty(s_flag)
+        m_step("n") = m_step("n") + numel(t);
+        l_stop = l_stop || m_step("n") > n_step;
     end
 end
 

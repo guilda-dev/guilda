@@ -39,9 +39,10 @@ function [result, flag, output] = simulate(obj, s_scenario, opt)
 % are the solutions of the network equations and the normal (high-voltage) solution is
 % asymptotically stable; as eps -> 0 the trajectories approach those of false. With
 % "auto" (the default) the network equations are algebraic as with false, and only when
-% the solver fails (it stops in a phase, or a phase cannot start) the run is integrated
-% again from the last solved point with the regularized equations, for at most
-% max(0.05 s, 50 RegularizationTime) and not beyond the phase. With true or "auto", when
+% the solver fails (it stops in a phase, or a phase cannot start; not a phase without
+% differential states) the run is integrated again from the last solved point with the
+% regularized equations, for at most max(0.05 s, 50 RegularizationTime) and 5000 steps of
+% the solver, and not beyond the phase. With true or "auto", when
 % the voltage of a bus that is not faulted falls below CollapseVoltage while the
 % regularized equations are integrated, the run stops with flag 3 and output.message
 % names the bus and the time ("... so the run is judged a voltage collapse"; it also gives
