@@ -57,9 +57,11 @@ function set_generator_models(net, opt)
         pss = gen.pss;
         if ~l_keep("AVR", avr)
             if ~isempty(pss) && l_keep("PSS", pss)
-                % the PSS moves under the Static AVR (no ReplaceController warning: the data is changed on purpose)
+                % the PSS moves under the Static AVR (no ReplaceController warning, not even in
+                % lastwarn: the data is changed on purpose)
+                [s_lastmsg, s_lastid] = lastwarn();
                 sct_warn  = warning("off", "GUILDA:Component:ReplaceController");
-                c_restore = onCleanup(@() warning(sct_warn));
+                c_restore = {onCleanup(@() warning(sct_warn)), onCleanup(@() lastwarn(s_lastmsg, s_lastid))};
                 gen.add_local_controller("avr-static");
                 clear c_restore
             else
