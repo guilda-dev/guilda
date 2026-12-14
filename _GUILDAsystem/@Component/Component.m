@@ -179,11 +179,11 @@ classdef Component < PowerSystemModel
             % - dynamics: model parameters, per unit on the system base; the sv_para columns are passed to the model functions
             % - operation: operating limits and rating: Pmin, Pmax, Qmin, Qmax [pu]: output limits (-Inf/Inf: none), also used by the "Qmax" rule of set_equilibrium; baseMVA [MVA]: rating, to share Q on a bus and exported to MATPOWER (not the system base)
             % - powerflow: P, Q [pu]: injection settings of the power flow (negative for a load); Q = NaN makes the bus a PV bus
-            % - OPF: P0, Q0 [pu]: OPF initial values; HP, fP, HQ, fQ: cost coefficients (default 1, 1, 0, 0; 0 for a load or a grid-following inverter); c: constant cost (default 0); startup, shutdown: reserved
+            % - OPF: P0, Q0 [pu]: OPF initial values; HP, fP, HQ, fQ: cost coefficients (default 1, 1, 0, 0; 0 for a load, an induction motor or a grid-following inverter); c: constant cost (default 0); startup, shutdown: reserved
             % - graph: DX, DY: position in network diagrams, from the center of the bus (NaN: placed around the bus); Shape: "circle", "square", "^", "v", "<", ">" or "none"; Path: bend points of the connection line, from the center of the bus, "x y; x y" ("": none); Offset: position on the bar of the bus, from the bar center (NaN: from the last bend point); MarkerSize: marker size (NaN: drawer default); Color: color name or "#RRGGBB" ("": drawer default). check_graph checks every write.
             a_Pd = Parameter(obj,"dynamics");
-            % Default cost (NaN): 0 for a load or a grid-following inverter (a fixed injection adds nothing to the cost), 1 otherwise
-            r_cost0 = double(~isa(obj,"component.load.abstract") && ~isa(obj,"component.GFLInverter.abstract"));
+            % Default cost (NaN): 0 for a load, an induction motor or a grid-following inverter (a fixed injection adds nothing to the cost), 1 otherwise
+            r_cost0 = double(~isa(obj,"component.load.abstract") && ~isa(obj,"component.motor.abstract") && ~isa(obj,"component.GFLInverter.abstract"));
             if isnan(opt.OPFcost_HP); opt.OPFcost_HP = r_cost0; end
             if isnan(opt.OPFcost_fP); opt.OPFcost_fP = r_cost0; end
 

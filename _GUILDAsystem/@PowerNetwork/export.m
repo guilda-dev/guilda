@@ -278,7 +278,7 @@ function s_code = class_file(s_class, net)
 
     a_comp   = tools.vcellfun(@(bus) bus.a_Component, net.a_Bus);
     l_isgen  = tools.vcellfun(@(comp) isa(comp, "component.generator.abstract"), a_comp);
-    l_isload = tools.vcellfun(@(comp) isa(comp, "component.load.abstract"), a_comp);
+    l_isload = tools.vcellfun(@(comp) isa(comp, "component.load.abstract") || isa(comp, "component.motor.abstract"), a_comp);
     l_others = ~(l_isgen|l_isload);
 
     n_count = [numel(net.a_Bus), numel(net.a_Branch), numel(a_comp), ...

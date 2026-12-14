@@ -8,8 +8,8 @@ function varargout = get_opf_condition(obj, opt)
 %   Type ("slack", "PV" or "PQ", from get_pf_condition), V, Varg (powerflow: the set
 %   values of the start and of the reference angle).
 % - tab_component (one row per component): Bus (tag of this bus), HP, fP, HQ, fQ, c, P0,
-%   Q0 (OPF), Pmin, Pmax, Qmin, Qmax (operation). A load or a grid-following inverter
-%   whose Pmin and Pmax (Qmin and Qmax) are both infinite is fixed to its P (Q) of tab_parameter.powerflow: both bounds and
+%   Q0 (OPF), Pmin, Pmax, Qmin, Qmax (operation). A load, an induction motor or a
+%   grid-following inverter whose Pmin and Pmax (Qmin and Qmax) are both infinite is fixed to its P (Q) of tab_parameter.powerflow: both bounds and
 %   the start show that value.
 %
 % With Display=true (default) the tables are printed under the headings "Bus" and
@@ -48,8 +48,8 @@ function varargout = get_opf_condition(obj, opt)
         lb  = [tp.operation.Pmin; tp.operation.Qmin];
         ub  = [tp.operation.Pmax; tp.operation.Qmax];
         PQ0 = [tp.OPF.P0; tp.OPF.Q0];
-        if isa(com, "component.load.abstract") || isa(com, "component.GFLInverter.abstract")
-            % a load or a grid-following inverter without bounds keeps its power-flow P (Q)
+        if isa(com, "component.load.abstract") || isa(com, "component.motor.abstract") || isa(com, "component.GFLInverter.abstract")
+            % a load, an induction motor or a grid-following inverter without bounds keeps its power-flow P (Q)
             PQ = [tp.powerflow.P; tp.powerflow.Q];
             lv_fix = ~isnan(PQ) & isinf(lb) & isinf(ub);
             lb(lv_fix)  = PQ(lv_fix);

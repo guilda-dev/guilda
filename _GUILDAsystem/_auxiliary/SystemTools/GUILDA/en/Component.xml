@@ -28,5 +28,7 @@
         <entry key="ZIPParameterValue">ZIP load ''{0}'': {1}. Nothing was changed.</entry>
         <entry key="ZIPCoefficientSum">ZIP load ''{0}'': the coefficients sum to {1} (kPZ + kPI + kPP) and {2} (kQZ + kQI + kQP), not 1, so Pload and Qload are not the power at 1 pu. The power flow is still met.</entry>
         <entry key="ZIPNoPower">ZIP load ''{0}'' cannot take {1} = {2} at |V| = {3}: its voltage factor is 0 there (zero voltage or zero coefficients). Change the coefficients or the power-flow setting.</entry>
+        <entry key="MotorParameterValue">Induction motor ''{0}'': {1}. Nothing was changed.</entry>
+        <entry key="MotorNoEquilibrium">Induction motor ''{0}'' has no equilibrium at P = {1}, |V| = {2}: {3}. Change the power-flow setting or the parameters.</entry>
     </message>
 </rsccat>
